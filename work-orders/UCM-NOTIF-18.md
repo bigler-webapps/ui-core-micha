@@ -63,3 +63,5 @@ Gustav owns its icons, grouping rules, localized labels and update of the import
 The operator confirmed the session, expiry and failure-handling requirements in the Gustav Notifications chat on 2026-11-25.
 
 The operator requested integration of the review findings on 2026-11-25. The masked CSRF token route and the revised Envelope await Gate #1 for implementation.
+
+Gate #1 approved by the operator 2026-11-28 (in chat; the companion `DCM-NOTIF-32` now fixes the origin source and token model, no change to this Envelope).
