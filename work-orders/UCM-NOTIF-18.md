@@ -76,6 +76,6 @@ Implemented by codex/gpt-5.6-terra (medium), release 4.43.0. The fix worker was 
 
 **Own pass against Part A:** done; the worker matches the wire contract of `DCM-NOTIF-32`, closes only on a confirmed 204, opens no window on `done`, and keeps base-only payloads unchanged.
 
-**Not verified (Part C):** the synthetic push against a running DCM with a real session cookie and no open window was not run; both sides are covered by unit tests of the exact request shapes. Consumer acceptance (Android, desktop, iOS tap) belongs to `GUS-NOTIF-5`. Status stays `in-review`.
+**Part C verification (2026-11-28):** the worker source of this release was run in Node against a live DCM 3.47.0 server through `test_push_worker_integration.py` (django-core-micha): real session cookie, masked CSRF bootstrap, enforced CSRF, no app window. Signed-in owner: 200 then 204, notification closed; different signed-in account: 403, notification kept; logged out: bootstrap refused, no completion request. The built package artefact was not inspected (carried). Consumer acceptance (Android, desktop, iOS tap) belongs to `GUS-NOTIF-5`.
 
 Part B: accurate.
