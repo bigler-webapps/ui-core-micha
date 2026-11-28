@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.43.0 - UCM-NOTIF-18
+
+The canonical copyable push service worker now supports DCM-provided localized
+`open` and `done` notification actions. `open` retains same-origin navigation;
+`done` obtains a per-click masked CSRF token and posts the opaque completion
+token without opening an app window. Existing base-only push payloads retain
+their display and tap-to-open behaviour. Gustav can pin this additive release.
+
 ## 4.42.0 - UCM-CHAT-21
 
 In managed mode the chat model picker lists the offered families grouped by

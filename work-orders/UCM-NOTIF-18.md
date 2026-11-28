@@ -65,3 +65,17 @@ The operator confirmed the session, expiry and failure-handling requirements in 
 The operator requested integration of the review findings on 2026-11-25. The masked CSRF token route and the revised Envelope await Gate #1 for implementation.
 
 Gate #1 approved by the operator 2026-11-28 (in chat; the companion `DCM-NOTIF-32` now fixes the origin source and token model, no change to this Envelope).
+
+## Completion
+
+Implemented by codex/gpt-5.6-terra (medium), release 4.43.0. The fix worker was blocked by a runtime hook (it tried to write the file through a shell script), so the Orchestrator closed the test findings directly.
+
+**Review:** two rounds, lenses envelope, regression, duplication, tests, sec_review, ui_review. Round 1 raised 6 (5 test gaps accepted and fixed; the UI finding about silent done failure rejected, since Part A prescribes keeping the notification and the bell as fallback). Round 2 (closing) raised 3: the fallback-retry test gap (fixed as a post-review test delta), the package-artefact check (carried) and the UI finding again (rejected). Carried: 1 (the package test is static; no built package was inspected).
+
+**Tests:** frontend gate 186/186 green; the worker test file 14/14. Two package tests (`packageEntries`, `packageTreeShaking`) were red once and green on the single rerun (flake entries recorded in `work-orders/flakes.jsonl`).
+
+**Own pass against Part A:** done; the worker matches the wire contract of `DCM-NOTIF-32`, closes only on a confirmed 204, opens no window on `done`, and keeps base-only payloads unchanged.
+
+**Not verified (Part C):** the synthetic push against a running DCM with a real session cookie and no open window was not run; both sides are covered by unit tests of the exact request shapes. Consumer acceptance (Android, desktop, iOS tap) belongs to `GUS-NOTIF-5`. Status stays `in-review`.
+
+Part B: accurate.
