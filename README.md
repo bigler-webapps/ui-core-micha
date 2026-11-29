@@ -68,6 +68,14 @@ choices inline when a `PrivacyProvider` is mounted. `CookieConsentStep` remains 
 deprecated. The host manifest supplies purposes and localized notice links; empty optional configuration has no choice
 banner or settings entry.
 
+### Playwright helper for the privacy banner
+
+Import `setPrivacyChoice` from `@micha.bigler/ui-core-micha/e2e` and call
+`await setPrivacyChoice(page)` to allow all, or `await setPrivacyChoice(page, 'necessary')`
+for necessary functions only. It waits for the banner to disappear and returns `true`
+when it submitted a choice, or `false` when no banner was visible. The package needs
+no Playwright dependency: the helper only uses the `page` it is given.
+
 ## Account page: extra tabs in a navigation group
 
 An entry of `AccountPage`'s `extraTabs` (`{ value, label, render, visible? }`) may carry an optional `group` naming one of

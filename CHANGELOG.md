@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.44.0 - UCM-TEST-2
+
+Add the Playwright `e2e` entry with a shared privacy banner choice helper.
+
 ## 4.43.0 - UCM-NOTIF-18
 
 The canonical copyable push service worker now supports DCM-provided localized

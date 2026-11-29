@@ -107,3 +107,11 @@ Register row and review line via `wo.py`. After landing, tell the operator that 
 
 ## Gate record
 Gate #1 approved by the operator 2026-11-29 (chat reply "Ja, Orchestrator starten" to the handover question for UCM-TEST-2)
+
+## Completion
+
+- Implemented by codex/gpt-6.1-terra (medium) after one hook-blocked attempt (here-string write denied, retried with an edit-tool note). Helper src/e2e/privacyChoice.js, entry src/entries/e2e.js, ./e2e export, README, CHANGELOG, 4.44.0.
+- Tests: frontend scope green 189/189 (full run 1510 tests, then selected reruns). tests/packageTreeShaking.test.js flaked once and passed on its rerun (flake recorded, rebuild case flagged; not touched by this WO).
+- Review: round 1 raised 3 (2 distinct defects: no rendered-banner role check, package test not built); both fixed (privacyChoiceBanner.test.jsx, privacyChoiceBuild.test.js). Round 2 closing pass: no blocker; re-raised build via package config (fixed post-review: build test now uses tsconfig.build.json) and no end-to-end click of the real banner (carried).
+- Envelope pass: matches Part A; PrivacyBanner untouched; no Playwright dependency; nothing beyond scope.
+- Part B: accurate
