@@ -106,3 +106,4 @@ Authoritative run: the new unit, guard and package tests plus the existing priva
 Register row and review line via `wo.py`. After landing, tell the operator that PG-QA-16 (Photogallery) is unblocked.
 
 ## Gate record
+Gate #1 approved by the operator 2026-11-29 (chat reply "Ja, Orchestrator starten" to the handover question for UCM-TEST-2)
