@@ -85,3 +85,7 @@ UCM already renders assistant responses and operational errors through ChatWorks
 > instance described below; do NOT launch or dispatch another implementer.
 
 - Collect focused component and client contract evidence and the required independent reviews. Verify the released npm package before the Maana pin.
+
+## Gate record
+
+Gate #1 approved by the operator 2026-11-30 (approved the complete masking work-order package and the existing chat surface without an additional prototype).
