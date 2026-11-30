@@ -38,4 +38,10 @@ Gate #1 approved by the operator 2026-11-29 for the plan in chat, without protot
 
 ## Completion
 
-Pending.
+Part B: accurate. Configured correction and test workers: codex/gpt-6.1-terra, medium.
+
+Review: rounds 1 and 2 collected; round 1 reviewed only the WO, round 2 identified five findings addressed by the correction. Round 3 explicitly released by the operator on 2026-11-30; six lenses completed. Three test findings addressed. The mixed unresolved identity regression is rejected: the approved handling avoids inferring a change from missing identity. The provider-label suggestion is outside the preservation of existing selection display.
+
+Frontend gate: 1,520 tests passed on the corrected product tree; after test-only additions, chatThread 17 and chatWorkspace 29 passed through tests.py, with the remaining 187 files green from the earlier tree. Two new test failures were repaired and rerun successfully.
+
+Security/exposure: no permissions, API or sensitive-data changes. No prototype was adopted.

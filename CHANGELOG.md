@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.44.1 - UCM-CHAT-23
+
+Keep the managed chat model divider stable while sending and show the selected
+family when it changes between completed replies.
+
 ## 4.44.0 - UCM-TEST-2
 
 Add the Playwright `e2e` entry with a shared privacy banner choice helper.

@@ -58,6 +58,84 @@ beforeEach(() => { globalThis.WebSocket = FakeSocket; });
 afterEach(() => { cleanup(); delete globalThis.WebSocket; FakeSocket.instances = []; });
 
 describe('ChatWorkspace streaming', () => {
+  it('changes the selected managed family before sending and completing a reply', async () => {
+    const previous = { id: 1, seq: 1, user_text: 'Earlier', assistant_text: 'Previous', state: 'completed', sources: [], provider: 'openai', family: 'sol', effort: 'low' };
+    const terra = { id: 'openai:terra', provider: 'openai', family: 'terra', label: 'Terra', efforts: ['low'], billing: 'subscription' };
+    const api = makeApi({
+      getCatalogue: vi.fn().mockResolvedValue(managedCatalogue([managedEntries[0], terra])),
+      listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, selection: { entry: 'openai:sol', effort: 'low' } }], next: null }),
+      listTurns: vi.fn().mockResolvedValue({ results: [previous], next: null }),
+    });
+    const socket = await openChat(api);
+    await screen.findByText('Previous');
+    fireEvent.click(await screen.findByRole('button', { name: /Sol.*Chat.effort.low/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'OpenAI Terra' }));
+    await waitFor(() => expect(api.updateChat).toHaveBeenCalledWith(7, { selection: { entry: 'openai:terra', effort: 'low' } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.close' }));
+    await screen.findByRole('button', { name: /Terra.*Chat.effort.low/ });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
+    expect(socket.sent).toEqual([{ type: 'send', message: 'Hello' }]);
+    expect(screen.getByRole('separator').textContent).toContain('Chat.modelChanged:Terra · Chat.effort.low');
+    act(() => socket.push({ type: 'turn', turn: { id: 2, seq: 2, user_text: 'Hello', assistant_text: 'Done', state: 'completed', sources: [], provider: 'openai', family: 'terra', effort: 'low' } }));
+    expect(screen.getByText('Done')).toBeTruthy();
+    expect(screen.getByRole('separator').textContent).toContain('Chat.modelChanged:Terra · Chat.effort.low');
+  });
+
+  it.each([
+    ['provider', managedEntries[0], 'claude', 'Sol'],
+    ['family', { id: 'openai:terra', provider: 'openai', family: 'terra', label: 'Terra', efforts: ['low'] }, 'openai', 'Terra'],
+  ])('propagates a pending %s change independently', async (_changed, selected, previousProvider, dividerLabel) => {
+    const previous = { id: 1, seq: 1, user_text: 'Earlier', assistant_text: 'Previous', state: 'completed', sources: [], provider: previousProvider, family: 'sol', effort: 'low' };
+    const api = makeApi({
+      getCatalogue: vi.fn().mockResolvedValue(managedCatalogue([managedEntries[0], selected])),
+      listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, selection: { entry: selected.id, effort: 'low' } }], next: null }),
+      listTurns: vi.fn().mockResolvedValue({ results: [previous], next: null }),
+    });
+    await openChat(api);
+    await screen.findByText('Previous');
+    await screen.findByRole('button', { name: new RegExp(`${selected.label}.*Chat.effort.low`) });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
+    expect(screen.getByText('Chat.typing')).toBeTruthy();
+    expect(screen.getByRole('separator').textContent).toContain(`Chat.modelChanged:${dividerLabel} · Chat.effort.low`);
+  });
+
+  it('keeps the managed divider stable while sending and shows a completed family change', async () => {
+    const previous = { id: 1, seq: 1, user_text: 'Earlier', assistant_text: 'Previous', state: 'completed', sources: [], provider: 'openai', family: 'sol', effort: 'low' };
+    const api = makeApi({
+      getCatalogue: vi.fn().mockResolvedValue(managedCatalogue()),
+      listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, selection: { entry: 'openai:sol', effort: 'low' } }], next: null }),
+      listTurns: vi.fn().mockResolvedValue({ results: [previous], next: null }),
+    });
+    const socket = await openChat(api);
+    await screen.findByText('Previous');
+    await screen.findByRole('button', { name: /Sol.*Chat.effort.low/ });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
+    expect(screen.getByText('Chat.typing')).toBeTruthy();
+    expect(screen.queryByRole('separator')).toBeNull();
+    act(() => socket.push({ type: 'turn', turn: { id: 2, seq: 2, user_text: 'Hello', assistant_text: 'Done', state: 'completed', sources: [], provider: 'openai', family: 'terra', effort: 'low' } }));
+    expect(screen.getByText('Done')).toBeTruthy();
+    expect(screen.getByRole('separator').textContent).toContain('Chat.modelChanged:Terra · Chat.effort.low');
+  });
+
+  it('shows a managed family change during generation from a stored turn', async () => {
+    const previous = { id: 1, seq: 1, user_text: 'Earlier', assistant_text: 'Previous', state: 'completed', sources: [], provider: 'openai', family: 'sol', effort: 'low' };
+    const api = makeApi({
+      getCatalogue: vi.fn().mockResolvedValue(managedCatalogue()),
+      listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, selection: { entry: 'claude:sonnet', effort: 'low' } }], next: null }),
+      listTurns: vi.fn().mockResolvedValue({ results: [previous], next: null }),
+    });
+    await openChat(api);
+    await screen.findByText('Previous');
+    await screen.findByRole('button', { name: /Sonnet.*Chat.effort.low/ });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
+    expect(screen.getByText('Chat.typing')).toBeTruthy();
+    expect(screen.getByRole('separator').textContent).toContain('Chat.modelChanged:Sonnet · Chat.effort.low');
+  });
+
   it('streams deltas into the answer and replaces them with the final turn and its sources', async () => {
     const socket = await openChat(makeApi());
     fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Hello' } });

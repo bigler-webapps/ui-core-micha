@@ -11,8 +11,21 @@ export const CHAT_THREAD_TOOL_CHIP_SX = { alignSelf: 'flex-start' };
 export const CHAT_THREAD_NOTICE_SX = { mb: 2 };
 export const CHAT_THREAD_TOOL_STEPS_SX = { alignItems: 'flex-start' };
 
+const managedFamilyLabel = (family) => typeof family === 'string'
+  ? family.split(/[-_]+/).filter(Boolean).map((word) => `${word[0].toUpperCase()}${word.slice(1)}`).join(' ')
+  : '';
 const selectionLine = (turn, t) => [turn.model, turn.effort && t(`Chat.effort.${turn.effort}`)].filter(Boolean).join(' · ');
-const sameSelection = (a, b) => a.driver === b.driver && a.model === b.model && a.effort === b.effort;
+const dividerLine = (turn, t) => selectionLine({ ...turn, model: turn.model || managedFamilyLabel(turn.family) }, t);
+const sameSelection = (a, b) => {
+  if (a.effort !== b.effort) return false;
+  if (a.provider || a.family || b.provider || b.family) {
+    if (['provider', 'family'].some((key) => a[key] && b[key] && a[key] !== b[key])) return false;
+    if (a.provider && a.family && b.provider && b.family) return true;
+    if (a.model && b.model) return a.driver === b.driver && a.model === b.model;
+    return true;
+  }
+  return a.driver === b.driver && a.model === b.model;
+};
 
 function SourceChips({ sources }) {
   const { t } = useTranslation();
@@ -152,7 +165,7 @@ export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = 
             {previous && !sameSelection(previous, turn) ? (
               <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 2, color: 'text.secondary' }} role="separator">
                 <Box sx={{ flex: 1, borderTop: 1, borderColor: 'divider' }} />
-                <Typography variant="caption">{t('Chat.modelChanged', { model: selectionLine(turn, t) })}</Typography>
+                <Typography variant="caption">{t('Chat.modelChanged', { model: dividerLine(turn, t) })}</Typography>
                 <Box sx={{ flex: 1, borderTop: 1, borderColor: 'divider' }} />
               </Stack>
             ) : null}

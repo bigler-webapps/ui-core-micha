@@ -58,6 +58,51 @@ describe('ChatThread', () => {
     expect(screen.queryByRole('separator')).toBeNull();
   });
 
+  it('formats a hyphen and underscore managed family in the divider', () => {
+    const first = turn({ model: undefined, provider: 'openai', family: 'sol', effort: 'low' });
+    const second = turn({ id: 2, seq: 2, model: undefined, provider: 'openai', family: 'terra-fast_mode', effort: 'low' });
+    render(<ChatThread turns={[first, second]} />);
+    expect(screen.getByRole('separator').textContent).toContain('Chat.modelChanged:Terra Fast Mode · Chat.effort.low');
+  });
+
+  it('compares managed provider, family and effort instead of display models', () => {
+    const managedTurn = (extra = {}) => ({
+      id: 1, seq: 1, user_text: 'Question', assistant_text: 'Answer', state: 'completed', sources: [],
+      provider: 'openai', family: 'sol', effort: 'low', ...extra,
+    });
+    const first = managedTurn();
+    const second = managedTurn({ id: 2, seq: 2 });
+    const { rerender } = render(<ChatThread turns={[first, second]} />);
+    expect(screen.queryByRole('separator')).toBeNull();
+    for (const change of [{ family: 'terra' }, { provider: 'other' }, { effort: 'high' }]) {
+      rerender(<ChatThread turns={[first, { ...second, ...change }]} />);
+      expect(screen.getByRole('separator')).toBeTruthy();
+    }
+    rerender(<ChatThread turns={[first, { ...second, provider: undefined, family: undefined }]} />);
+    expect(screen.queryByRole('separator')).toBeNull();
+  });
+
+  it('distinguishes missing effort and legacy models when managed identity is incomplete', () => {
+    const first = turn({ provider: 'openai', family: 'sol', model: 'Legacy A', effort: 'low' });
+    const second = turn({ id: 2, seq: 2, provider: 'openai', family: undefined, model: 'Legacy B', effort: 'low' });
+    const { rerender } = render(<ChatThread turns={[first, { ...second, model: 'Legacy A', effort: undefined }]} />);
+    expect(screen.getByRole('separator')).toBeTruthy();
+    rerender(<ChatThread turns={[first, second]} />);
+    expect(screen.getByRole('separator')).toBeTruthy();
+    rerender(<ChatThread turns={[first, { ...second, family: 'sol' }]} />);
+    expect(screen.queryByRole('separator')).toBeNull();
+  });
+
+  it('keeps managed family fallback in dividers only, with and without tokens', () => {
+    const saved = turn({ driver: undefined, model: undefined, provider: 'openai', family: 'sol', effort: 'low' });
+    const { rerender, container } = render(<ChatThread turns={[saved]} />);
+    expect(container.textContent).not.toContain('Sol');
+    expect(container.textContent).toContain('Chat.effort.low');
+    rerender(<ChatThread turns={[{ ...saved, usage: { total: 3 } }]} usageToTokens={(usage) => usage.total} />);
+    expect(container.textContent).not.toContain('Sol');
+    expect(container.textContent).toContain('Chat.replyTokens');
+  });
+
   it('shows a typing indicator, then the tool label, for a generating turn', () => {
     const generating = turn({ id: 2, seq: 2, assistant_text: '', state: 'generating' });
     const { rerender } = render(<ChatThread turns={[generating]} />);

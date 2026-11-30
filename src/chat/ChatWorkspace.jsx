@@ -550,6 +550,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     setTurns((current) => [...current, {
       id: PENDING_ID, user_text: message, assistant_text: '', state: 'generating', sources: [],
       driver: activeEntry?.driver, model: activeEntry?.label || activeEntry?.model, effort: selection?.effort,
+      provider: activeEntry?.provider, family: activeEntry?.family,
     }]);
     return true;
   };
