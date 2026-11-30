@@ -86,6 +86,14 @@ UCM already renders assistant responses and operational errors through ChatWorks
 
 - Collect focused component and client contract evidence and the required independent reviews. Verify the released npm package before the Maana pin.
 
+## Completion
+
+- Checked the response contract with DCM-PRIV-4 before implementation. The shared chat renders `assistant_text`, reconciles turns marked `protected_response`, and uses the existing failed-turn presentation for `protected_content_unavailable`. Apps can change the optional `authorizationVersion` prop to invalidate protected display text. Conflicting protected snapshots stay hidden until a fresh server read resolves them.
+- Part B: accurate. The new focused cases are in `tests/chatProtectedDisplay.test.jsx` beside the existing workspace and thread tests.
+- Frontend gate passed for all 190 listed files. The final `tests.py --repo ui-core-micha --scope frontend --wo UCM-CHAT-24 --select tests/chat` run passed 276 tests and refreshed 32 files, including protected delivery, authorization changes, reconnect, failures, unmanaged streaming and model selection. The initial full run exposed a first-page call signature regression, corrected in the closing fix. The two package-test retries passed and their repeat failures are tracked under UCM-TEST-3.
+- Both independent rounds completed using configured OpenAI Codex routes. The envelope, regression, tests, security and UI lenses ran on `gpt-6.1-terra` and duplication ran on `gpt-6-luna`. Round 1 produced three distinct accepted defects. Round 2 produced four findings. The disclosure conflict was treated as a blocker and corrected with the closing test delta. The socket-history duplication finding is carried for custom transports that deliver another history snapshot during a local send. DCM sends initial history before processing sends. The delta finding was declined because the protected wire contract permits only masked deltas.
+- Release version 4.45.0 is a minor update for the optional prop and protected response support. The operator selected the existing chat surface, so the UI evidence is the existing and new component coverage.
+
 ## Gate record
 
 Gate #1 approved by the operator 2026-11-30 (approved the complete masking work-order package and the existing chat surface without an additional prototype).

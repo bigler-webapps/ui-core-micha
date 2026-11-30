@@ -30,7 +30,8 @@ const isGenerating = (turn) => turn.state === 'generating';
 
 /** Replaces the turn that was generating (or has the same id) with the final one; appends it when neither exists. */
 const settleTurn = (turns, final) => {
-  const index = turns.findIndex((turn) => turn.id === final.id || isGenerating(turn));
+  let index = turns.findIndex((turn) => turn.id === final.id);
+  if (index < 0) index = turns.findIndex((turn) => turn.id === PENDING_ID && isGenerating(turn));
   if (index < 0) return chronological([...turns, final]);
   return [...turns.slice(0, index), final, ...turns.slice(index + 1)];
 };
@@ -78,7 +79,7 @@ const validCatalogue = (value) => {
  */
 export const CHAT_WORKSPACE_SIDE_PANEL_SX = { borderLeft: 1, borderColor: 'divider', minHeight: 0, overflow: 'auto', contain: 'strict' };
 
-export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloadedChats, sx, unavailableReasonText, sidePanel, sidePanelLabel, renderAnswerExtra, renderTurnError, renderComposerExtra, composerLayout = 'standard', renderComposerContext, onAppFrame, onNavigate, activeChatId, onActiveChatChange, onComposeStart, composerPrefill, getSendContext, sendRequest, onSendRequestHandled, layout = 'viewport', compactBelow = 720, tokenBalance = null, usageToTokens, longChatTokens = 40000, isChatInUse, showReplyCaption = true }) {
+export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloadedChats, sx, unavailableReasonText, sidePanel, sidePanelLabel, renderAnswerExtra, renderTurnError, renderComposerExtra, composerLayout = 'standard', renderComposerContext, onAppFrame, onNavigate, activeChatId, onActiveChatChange, onComposeStart, composerPrefill, getSendContext, sendRequest, onSendRequestHandled, layout = 'viewport', compactBelow = 720, tokenBalance = null, usageToTokens, longChatTokens = 40000, isChatInUse, showReplyCaption = true, authorizationVersion }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const viewportNarrow = useMediaQuery(theme.breakpoints.down('md'));
@@ -144,6 +145,18 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   const [problem, setProblem] = useState(null);
   const [unavailableReason, setUnavailableReason] = useState(null);
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
+  const historyEpoch = useRef(0);
+  const socketRevision = useRef(0);
+  const socketTurnRevision = useRef(new Map());
+  const socketSnapshots = useRef(new Map());
+  const restSnapshots = useRef(new Map());
+  const conflictingTurns = useRef(new Set());
+  const resolvedSocketSnapshots = useRef(new Map());
+  const conflictSocketText = useRef(new Map());
+  const suppressProtectedSocket = useRef(false);
+  const freshSocketAfterClose = useRef(false);
+  const accessLost = useRef(false);
+  const localTurnPending = useRef(false);
   const turnsRef = useRef(turns);
   useEffect(() => { turnsRef.current = turns; }, [turns]);
   const activeChangeCallback = useRef(onActiveChatChange);
@@ -363,20 +376,92 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
 
   // Clear the previous chat's content before the browser paints, so a host-driven switch never flashes it under the new title.
   useLayoutEffect(() => {
+    historyEpoch.current += 1;
+    socketRevision.current = 0;
+    socketTurnRevision.current.clear();
+    socketSnapshots.current.clear(); restSnapshots.current.clear(); conflictingTurns.current.clear(); resolvedSocketSnapshots.current.clear(); conflictSocketText.current.clear();
+    suppressProtectedSocket.current = false;
+    freshSocketAfterClose.current = false;
+    accessLost.current = false;
+    localTurnPending.current = false;
     connectedChatId.current = null; // the socket of the new chat has not opened yet
     shownChatId.current = chat?.id ?? null;
     composeChatRef.current = chat?.id ?? null;
     setTurns([]); setOlderCursor(null); setTool(null); setProblem(null); setSidePanelOpen(false); setOpenedOnce(false); setSummary(null);
   }, [chat?.id]);
 
+  const refreshTurns = useCallback(async (chatId, allLoaded = false, terminalId = null, revalidation = false) => {
+    const epoch = ++historyEpoch.current;
+    const revision = socketRevision.current;
+    const wanted = allLoaded ? new Set(turnsRef.current.filter((turn) => turn.id !== PENDING_ID).map((turn) => turn.id)) : new Set();
+    if (terminalId != null) wanted.add(terminalId);
+    let cursor; let next; const results = []; let summary = null;
+    try {
+      do {
+        const page = cursor ? await api.listTurns(chatId, { cursor }) : await api.listTurns(chatId);
+        if (epoch !== historyEpoch.current || !sameChatId(shownChatId.current, chatId) || accessLost.current) return;
+        results.push(...(page.results || []));
+        (page.results || []).forEach((turn) => wanted.delete(turn.id));
+        next = page.next || null;
+        if (!cursor) summary = page.summary || null;
+        cursor = next;
+      } while (allLoaded && wanted.size && cursor);
+      const restrictToKnown = localTurnPending.current;
+      const known = new Set(turnsRef.current.map((turn) => turn.id));
+      const acceptedResults = restrictToKnown ? results.filter((turn) => known.has(turn.id)) : results;
+      const collisions = new Set();
+      acceptedResults.forEach((turn) => {
+        const snapshot = socketSnapshots.current.get(turn.id);
+        if (!suppressProtectedSocket.current && turn.protected_response && snapshot?.turn.protected_response
+          && snapshot.revision > revision && snapshot.turn.assistant_text !== turn.assistant_text) collisions.add(turn.id);
+        restSnapshots.current.set(turn.id, turn);
+      });
+      if (revalidation) acceptedResults.forEach((turn) => {
+        if (conflictingTurns.current.has(turn.id)) resolvedSocketSnapshots.current.set(turn.id, socketSnapshots.current.get(turn.id)?.turn.assistant_text);
+        conflictingTurns.current.delete(turn.id);
+      });
+      collisions.forEach((id) => { conflictingTurns.current.add(id); conflictSocketText.current.set(id, socketSnapshots.current.get(id)?.turn.assistant_text); });
+      const hidden = new Set(conflictingTurns.current);
+      setTurns((current) => {
+        const existing = new Map(current.map((turn) => [turn.id, turn]));
+        // A local send is settled by its socket frame, not by a REST snapshot
+        // that can contain the same turn before its ID is known locally.
+        const accepted = restrictToKnown
+          ? results.filter((turn) => existing.has(turn.id))
+          : results;
+        const incoming = new Set(accepted.map((turn) => turn.id));
+        const merged = accepted.map((turn) => {
+          const old = existing.get(turn.id);
+          if (hidden.has(turn.id)) return { ...turn, assistant_text: '', appFrames: old?.appFrames || [] };
+          if ((socketTurnRevision.current.get(turn.id) || 0) > revision && old) return old;
+          if (allLoaded && old && !turn.protected_response) return old;
+          return { ...turn, appFrames: old?.appFrames || [] };
+        });
+        return chronological([...merged, ...current.filter((turn) => !incoming.has(turn.id))]);
+      });
+      setOlderCursor(next); if (revision === socketRevision.current) setSummary(summary);
+      if (collisions.size) refreshTurns(chatId, true, null, true);
+    } catch {
+      if (epoch === historyEpoch.current && sameChatId(shownChatId.current, chatId) && !accessLost.current) setProblem('load_error');
+    }
+  }, [api]);
+
   useEffect(() => {
-    if (!chat?.id) return undefined;
-    let live = true;
-    api.listTurns(chat.id)
-      .then((page) => { if (live) { setTurns(chronological((page.results || []).map((turn) => ({ ...turn, appFrames: [] })))); setOlderCursor(page.next || null); setSummary(page.summary || null); } })
-      .catch(() => { if (live) setProblem('load_error'); });
-    return () => { live = false; };
-  }, [api, chat?.id]);
+    if (chat?.id) refreshTurns(chat.id);
+    return () => { historyEpoch.current += 1; };
+  }, [chat?.id, refreshTurns]);
+
+  const previousAuthorization = useRef(authorizationVersion);
+  useLayoutEffect(() => {
+    if (Object.is(previousAuthorization.current, authorizationVersion)) return;
+    previousAuthorization.current = authorizationVersion;
+    if (!chat?.id || accessLost.current) return;
+    suppressProtectedSocket.current = true;
+    socketSnapshots.current.clear(); restSnapshots.current.clear(); conflictingTurns.current.clear(); resolvedSocketSnapshots.current.clear(); conflictSocketText.current.clear();
+    historyEpoch.current += 1;
+    setTurns((current) => current.map((turn) => turn.protected_response ? { ...turn, assistant_text: '' } : turn));
+    refreshTurns(chat.id, true);
+  }, [authorizationVersion, chat?.id, refreshTurns]);
 
   // Chats that still carry the server's default title may be empty ones left behind by earlier "New chat" presses: read their first
   // page once and keep the empty ones out of the list. A failed read keeps the chat listed (never hide what might hold a conversation).
@@ -397,8 +482,46 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   }, [api, chats, archived]);
 
   const onFrame = useCallback((frame, chatId) => {
-    if (chatId !== chat?.id) return;
-    if (frame.type === 'history') { setTurns(chronological((frame.turns || []).map((turn) => ({ ...turn, appFrames: [] })))); setSummary(frame.summary || null); }
+    if (chatId !== chat?.id || accessLost.current) return;
+    const noteProtectedConflict = (turn) => {
+      const rest = restSnapshots.current.get(turn.id);
+      if (suppressProtectedSocket.current || !turn.protected_response || !rest?.protected_response
+        || rest.assistant_text === turn.assistant_text
+        || (resolvedSocketSnapshots.current.has(turn.id) && resolvedSocketSnapshots.current.get(turn.id) === turn.assistant_text)
+        || (conflictingTurns.current.has(turn.id) && conflictSocketText.current.get(turn.id) === turn.assistant_text)) return false;
+      conflictingTurns.current.add(turn.id);
+      conflictSocketText.current.set(turn.id, turn.assistant_text);
+      return true;
+    };
+    if (['history', 'turn', 'delta'].includes(frame.type)) {
+      socketRevision.current += 1;
+      const snapshots = frame.type === 'history' ? (frame.turns || []) : frame.type === 'turn' && frame.turn ? [frame.turn] : [];
+      snapshots.filter((turn) => !suppressProtectedSocket.current || !turn.protected_response).forEach((turn) => {
+        socketTurnRevision.current.set(turn.id, socketRevision.current);
+        socketSnapshots.current.set(turn.id, { turn, revision: socketRevision.current });
+      });
+    }
+    if (frame.type === 'history') {
+      let collision = false;
+      (frame.turns || []).forEach((turn) => { if (noteProtectedConflict(turn)) collision = true; });
+      const hidden = new Set(conflictingTurns.current);
+      const resolved = new Map(resolvedSocketSnapshots.current);
+      const suppressProtected = suppressProtectedSocket.current;
+      setTurns((current) => {
+        const existing = new Map(current.map((turn) => [turn.id, turn]));
+        const incoming = (frame.turns || []).map((turn) => {
+          const old = existing.get(turn.id);
+          const keepDisplay = turn.protected_response && (suppressProtected
+            || (resolved.has(turn.id) && resolved.get(turn.id) === turn.assistant_text));
+          const assistantText = keepDisplay ? (old?.assistant_text ?? '') : turn.assistant_text;
+          return { ...turn, assistant_text: hidden.has(turn.id) ? '' : assistantText, appFrames: old?.appFrames || [] };
+        });
+        const ids = new Set(incoming.map((turn) => turn.id));
+        return chronological([...incoming, ...current.filter((turn) => !ids.has(turn.id))]);
+      });
+      setSummary(frame.summary || null);
+      if (collision) refreshTurns(chatId, true, null, true);
+    }
     else if (frame.type === 'delta') setTurns((current) => appendDelta(current, frame.text || ''));
     else if (frame.type === 'app') {
       setTurns((current) => attachAppFrame(current, frame));
@@ -409,19 +532,52 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     else if (frame.type === 'tool') setTool(frame.phase === 'start' ? { label: frame.label, name: frame.name } : null);
     else if (frame.type === 'turn' && frame.turn) {
       setTool(null);
-      setTurns((current) => { const pending = current.findLast(isGenerating); return settleTurn(current, { ...frame.turn, appFrames: pending?.appFrames || [] }); });
+      const needsRefresh = frame.turn.protected_response && suppressProtectedSocket.current;
+      const previousConflict = frame.turn.protected_response && resolvedSocketSnapshots.current.has(frame.turn.id)
+        && resolvedSocketSnapshots.current.get(frame.turn.id) === frame.turn.assistant_text;
+      const changedConflict = noteProtectedConflict(frame.turn);
+      const hideDisplay = needsRefresh || conflictingTurns.current.has(frame.turn.id);
+      localTurnPending.current = false;
+      setTurns((current) => {
+        const matching = current.find((turn) => turn.id === frame.turn.id)
+          || current.find((turn) => turn.id === PENDING_ID && isGenerating(turn));
+        const assistantText = previousConflict ? (matching?.assistant_text ?? '') : frame.turn.assistant_text;
+        return settleTurn(current, {
+          ...frame.turn,
+          assistant_text: hideDisplay ? '' : assistantText,
+          appFrames: matching?.appFrames || [],
+        });
+      });
+      if (needsRefresh) refreshTurns(chatId, true, frame.turn.id);
+      else if (changedConflict) refreshTurns(chatId, true, frame.turn.id, true);
       refreshCatalogue(chatId);
       refreshLimit(chatId);
       if (frame.turn.error_code === 'quota_exceeded') setProblem('quota_exceeded');
     } else if (frame.type === 'error') {
+      localTurnPending.current = false;
       setTool(null);
       setTurns((current) => failGenerating(current, frame.code));
       setProblem(frame.code); if (frame.code === 'unavailable') setUnavailableReason(frame.reason || unavailableReason);
       if (frame.code === 'quota_exceeded') refreshLimit(chatId);
     }
-  }, [chat?.id, api, refreshCatalogue, refreshLimit]);
-  const onOpen = useCallback((chatId) => { connectedChatId.current = String(chatId); setOpenedOnce(true); setProblem((current) => (current === 'connection_lost' ? null : current)); }, []);
-  const onClose = useCallback(({ reason, retrying }) => { connectedChatId.current = null; if (!retrying) setProblem(reason); }, []);
+  }, [chat?.id, api, refreshCatalogue, refreshLimit, refreshTurns]);
+  const onOpen = useCallback((chatId, reconnected) => { if (reconnected || freshSocketAfterClose.current) suppressProtectedSocket.current = false; freshSocketAfterClose.current = false; if (reconnected) refreshTurns(chatId, true); connectedChatId.current = String(chatId); setOpenedOnce(true); setProblem((current) => (current === 'connection_lost' ? null : current)); }, [refreshTurns]);
+  const onClose = useCallback(({ reason, retrying }) => {
+    const wasOpen = connectedChatId.current != null;
+    connectedChatId.current = null;
+    freshSocketAfterClose.current = true;
+    if (wasOpen || reason === 'access_lost' || reason === 'session_ended') {
+      localTurnPending.current = false;
+      historyEpoch.current += 1;
+      socketSnapshots.current.clear(); restSnapshots.current.clear(); conflictingTurns.current.clear(); resolvedSocketSnapshots.current.clear(); conflictSocketText.current.clear();
+      suppressProtectedSocket.current = true;
+      setTurns((current) => current
+        .filter((turn) => turn.id !== PENDING_ID)
+        .map((turn) => (turn.protected_response ? { ...turn, assistant_text: '' } : turn)));
+    }
+    if (reason === 'access_lost' || reason === 'session_ended') accessLost.current = true;
+    if (!retrying) setProblem(reason);
+  }, []);
   const socket = useChatSocket(chat?.id, { wsUrl, onFrame, onOpen, onClose });
 
   useEffect(() => {
@@ -534,10 +690,28 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   });
   const loadOlder = guarded(async () => {
     setOlderBusy(true);
+    const epoch = historyEpoch.current; const id = chat.id;
     try {
-      const page = await api.listTurns(chat.id, { cursor: olderCursor });
-      setTurns((current) => chronological([...(page.results || []), ...current]));
+      const page = await api.listTurns(id, { cursor: olderCursor });
+      if (epoch !== historyEpoch.current || !sameChatId(shownChatId.current, id) || accessLost.current) return;
+      const results = page.results || [];
+      const displayed = new Map(turnsRef.current.map((turn) => [turn.id, turn]));
+      const collisions = new Set();
+      results.forEach((turn) => {
+        restSnapshots.current.set(turn.id, turn);
+        const old = displayed.get(turn.id);
+        if (!turn.protected_response || !old?.protected_response || old.assistant_text === turn.assistant_text) return;
+        conflictingTurns.current.add(turn.id);
+        conflictSocketText.current.set(turn.id, socketSnapshots.current.get(turn.id)?.turn.assistant_text);
+        collisions.add(turn.id);
+      });
+      setTurns((current) => {
+        const ids = new Set(current.map((turn) => turn.id));
+        const retained = current.map((turn) => (collisions.has(turn.id) ? { ...turn, assistant_text: '' } : turn));
+        return chronological([...results.filter((turn) => !ids.has(turn.id)), ...retained]);
+      });
       setOlderCursor(page.next || null);
+      if (collisions.size) refreshTurns(id, true, results[0]?.id, true);
     } finally { setOlderBusy(false); }
   });
 
@@ -545,6 +719,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     const built = buildSendFrame(message, getSendContextRef.current);
     if (built.error) { setProblem('action_error'); return false; }
     if (!socket.send(built.frame)) return false;
+    localTurnPending.current = true;
     setProblem(null);
     if (chat) markUsed(chat.id);
     setTurns((current) => [...current, {

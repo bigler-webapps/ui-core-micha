@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.45.0 - UCM-CHAT-24
+
+Display server-authorised protected assistant replies in the shared chat.
+Apps can change the optional `ChatWorkspace.authorizationVersion` prop when
+the active chat's authorization changes to refresh its protected replies.
+
 ## 4.44.1 - UCM-CHAT-23
 
 Keep the managed chat model divider stable while sending and show the selected
