@@ -38,6 +38,7 @@ import { BulkInviteCsvTab } from '../components/BulkInviteCsvTab';
 import { fetchAuthPolicy, updateUserProfile } from '../auth/authApi'; // Ggf. Pfad anpassen
 import { defaultBillingApi } from '../billing/api';
 import { useBillingUsersColumn } from '../billing/useBillingUsersColumn';
+import { ExternalAiConnections } from '../externalAi/ExternalAiConnections';
 
 // Central mode: the same two privacy choices as the banner, directly on the account page. Footer and menu entries
 // reopen that banner. Renders nothing without a ready privacy provider or when the app has no optional purpose.
@@ -109,6 +110,7 @@ export function AccountPage({
   extraTabs = [],
   showProfileStatements = true,
   privacyMode = 'legacy',
+  externalAiConnections = false,
   billingUsers = false,
   billingOperator,
   groups: groupsProp,
@@ -407,6 +409,7 @@ export function AccountPage({
             privacyMode={privacyMode}
           />
           {privacyMode === 'central' && <AccountPrivacySection />}
+          {externalAiConnections && <ExternalAiConnections {...(typeof externalAiConnections === 'object' ? externalAiConnections : {})} />}
         </Box>
       )}
 

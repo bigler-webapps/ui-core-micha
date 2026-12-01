@@ -191,3 +191,7 @@ export {
   isPurposeGranted,
 } from './privacy/serviceRegistry';
 export { privacyTranslations } from './i18n/privacyTranslations';
+
+export { ExternalAiConsent } from './externalAi/ExternalAiConsent';
+export { ExternalAiConnections } from './externalAi/ExternalAiConnections';
+export { externalAiTranslations } from './i18n/externalAiTranslations';

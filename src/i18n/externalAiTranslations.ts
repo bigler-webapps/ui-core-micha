@@ -1,0 +1,18 @@
+export const externalAiTranslations = {
+  'ExternalAi.consentTitle': { de: 'Zugriff freigeben', en: 'Grant access', fr: 'Autoriser l’accès', sw: 'Ruhusu ufikiaji' },
+  'ExternalAi.project': { de: 'Projekt', en: 'Project', fr: 'Projet', sw: 'Mradi' },
+  'ExternalAi.requestedAccess': { de: 'Angefragter Lesezugriff', en: 'Requested read access', fr: 'Accès en lecture demandé', sw: 'Ufikiaji wa kusoma ulioombwa' },
+  'ExternalAi.memberUnavailable': { de: 'Nicht verfügbar', en: 'Unavailable', fr: 'Indisponible', sw: 'Haipatikani' },
+  'ExternalAi.loading': { de: 'Wird geladen', en: 'Loading', fr: 'Chargement', sw: 'Inapakia' },
+  'ExternalAi.unavailable': { de: 'Die Anfrage ist abgelaufen oder nicht verfügbar. Bitte starten Sie sie erneut.', en: 'The request has expired or is unavailable. Please start again.', fr: 'La demande a expiré ou est indisponible. Veuillez recommencer.', sw: 'Ombi limeisha muda au halipatikani. Tafadhali anza tena.' },
+  'ExternalAi.deny': { de: 'Ablehnen', en: 'Deny', fr: 'Refuser', sw: 'Kataa' },
+  'ExternalAi.approve': { de: 'Zugriff freigeben', en: 'Grant access', fr: 'Autoriser l’accès', sw: 'Ruhusu ufikiaji' },
+  'ExternalAi.connections': { de: 'KI-Verbindungen', en: 'AI connections', fr: 'Connexions IA', sw: 'Miunganisho ya AI' },
+  'ExternalAi.connected': { de: 'Verbunden', en: 'Connected', fr: 'Connecté', sw: 'Imeunganishwa' },
+  'ExternalAi.revoke': { de: 'Zugriff widerrufen', en: 'Revoke access', fr: 'Révoquer l’accès', sw: 'Batilisha ufikiaji' },
+  'ExternalAi.revokeFor': { de: 'Zugriff für {{client}} auf {{project}} widerrufen', en: 'Revoke access for {{client}} to {{project}}', fr: 'Révoquer l’accès de {{client}} à {{project}}', sw: 'Batilisha ufikiaji wa {{client}} kwa {{project}}' },
+  'ExternalAi.retry': { de: 'Erneut versuchen', en: 'Retry', fr: 'Réessayer', sw: 'Jaribu tena' },
+  'ExternalAi.revoked': { de: 'Zugriff widerrufen.', en: 'Access revoked.', fr: 'Accès révoqué.', sw: 'Ufikiaji umebatilishwa.' },
+  'ExternalAi.error': { de: 'Die Verbindung konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.', en: 'The connection could not be updated. Please try again.', fr: 'La connexion n’a pas pu être actualisée. Veuillez réessayer.', sw: 'Muunganisho haukuweza kusasishwa. Tafadhali jaribu tena.' },
+  'ExternalAi.empty': { de: 'Keine aktiven Verbindungen.', en: 'No active connections.', fr: 'Aucune connexion active.', sw: 'Hakuna miunganisho inayotumika.' },
+};

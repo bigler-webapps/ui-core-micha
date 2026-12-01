@@ -50,7 +50,7 @@ describe('package sub-path entries', () => {
       'PrivacySettingsLink', 'PrivacyFooterLinks', 'buildLegalReaderUrl', 'legalDocumentLanguage',
       'PublicFooter', 'useLegalEntries', 'PrivacyNoticeLink', 'safePrivacyDocumentUrl',
       'registerPrivacyService', 'useGrantedPurpose', 'guardedImport', 'createPrivacyGuard',
-      'isPurposeGranted', 'privacyTranslations',
+      'isPurposeGranted', 'privacyTranslations', 'ExternalAiConsent', 'ExternalAiConnections', 'externalAiTranslations',
     ];
 
     expect(exports.sort()).toEqual([...expected].sort());
