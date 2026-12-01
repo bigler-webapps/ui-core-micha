@@ -42,7 +42,13 @@ Cinevia's [living prototype](../../Cinevia/work-orders/assets/app-prototype.html
 - Existing UI primitives and integration seams: `src/chat/ChatGroupGrants.jsx`, `src/chat/ChatWorkspace.jsx` and `src/pages/AccountPage.jsx`.
 - Theme and localization conventions: `DESIGN.md`, `src/theme/` and the shared translation resources.
 - Existing test conventions: `tests/`, including `tests/chatProtectedDisplay.test.jsx`.
-- Pilot consumer and design source: `Cinevia/work-orders/assets/app-prototype.html` at `766339d`.
+- Pilot consumer and design source: `Cinevia/work-orders/assets/app-prototype.html` at `766339d` (section `mcp-freigabe`; fetched via `git -C Cinevia show 766339d:work-orders/assets/app-prototype.html`).
+- Browser contract (read-only source): `django-core-micha/docs/design/assistant-mcp.md`, "Browser contract for UCM" (3.52); views in `django-core-micha/src/django_core_micha/assistant/mcp_views.py`.
+- `GET /api/mcp/authorize/?<OAuth params>&project_id=` returns `client {client_id,name}`, `scope_choices [{id,label}]`, `selected_scope {id,label,groups [{id,label,kind:"read",members [{id,label,available}]}]}`, `selected_group_ids []`.
+- `POST /api/mcp/authorize/` is a native form post (CSRF token, OAuth params, `project_id`, repeated `group_ids`, `approved=true|false`); it redirects to the client callback. Page JavaScript never reads the code.
+- `GET /api/mcp/connections/` returns `{connections [{id,client_id,client_name,project_id,group_ids,created_at}]}`; `POST /api/mcp/connections/<id>/revoke/` returns `{revoked:true}`. No project or group labels there: the app supplies a label lookup from its catalogue.
+- Failures: `{code, error}` with `invalid_client`, `invalid_request`, `consent_unavailable`, `configuration_unavailable`, `not_found`; show a generic translated message only.
+- Export new components from `src/index.js` (AccountPage is exported at line 55); adoption is opt-in and default off.
 
 ## Preamble
 
@@ -105,3 +111,16 @@ Use the Tier 3 shared-core frontend review and scoped frontend tests. Review the
 ## Gate record
 
 Gate #1 approved by the operator 2026-12-01 (requested all three handover texts and explicitly asked to set Gate #1 in this chat).
+
+## Completion
+
+Tier 3 · built against DCM-CHAT-28 (django-core-micha 3.52.0) browser contract; Cinevia prototype pinned at 766339d (`mcp-freigabe`). Routed two-width acceptance on screens is CIN-UX-10.
+
+- Delivered: `ExternalAiConsent` (native form post, unchecked read groups, project switch keeps form mounted, safe unavailable state) and `ExternalAiConnections` (list, per-connection revoke, server-confirmed removal, focus to status, retry on load failure) in `src/externalAi/`; opt-in `AccountPage` prop `externalAiConnections` (default off); `externalAiTranslations` (de/en/fr/sw) exported; tests in `tests/externalAiConnections.test.jsx` and `tests/externalAiAdoption.test.jsx`.
+- Implementer: codex/gpt-6.1-terra effort medium; three fix dispatches (test gap, round-1 findings and structural tests, round-2 test delta) plus own single-line corrections (selector shows server-selected project; broken de/fr accents).
+- Review: round 1 (6 lenses) and closing round 2; round 2 raised a blocker (selector showed requested instead of server-selected project), fixed directly, no further review per round limit. 16 raised, 15 accepted, 1 rejected (server-side group summary: contract has none, host callback `groupSummary` is the catalogue path), 2 carried.
+- Tests: final gate `tests.py` PASS (frontend 190/191 green, one known flake `packageTreeShaking` with rebuild UCM-TEST-3; `auth_translations` and `managed_picker` green). Load-induced flakes in chat/package-entry files linked to defect row UCM-TEST-4. Pre-existing red: none.
+- Carried (see `work-orders/carried.md`): consent test does not assert an approval request is sent (native form, no JS request); no retry control when loading a newly chosen project fails.
+- Environment: `node_modules` reinstalled with `pnpm install --frozen-lockfile` (Vitest was missing; no lockfile change). Hook canary was not available to the workers: hook coverage unverified.
+- Not verified: no real Claude Desktop run; no browser-rendered two-width check here (CIN-UX-10).
+- Part B: accurate (Orchestrator added contract facts before dispatch).
