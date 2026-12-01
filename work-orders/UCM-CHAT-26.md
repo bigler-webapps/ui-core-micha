@@ -108,3 +108,6 @@ Register row, completion, single-line commit, push to `main`.
 ## Gate record
 
 Gate #1 approved by the operator 2026-12-02 (chat in the coordination session: "Ja, 4.46.0" on publishing UCM-CHAT-25 as ucm 4.46.0 through a WO with Luna).
+## Completion
+
+No change made. 0d9aea9 (UCM-CHAT-25: release 4.46.0, pushed 2026-12-01 23:09 UTC, before this WO was dispatched) already carries package.json 4.46.0; its diff against 6eee3ad is CHANGELOG, package.json and register only. Publish run 46767087177 on 0d9aea9 succeeded and npm lists @micha.bigler/ui-core-micha 4.46.0. The implementer (codex/gpt-6.1-terra, medium) found the version already set and made no edit. Tier 1: diff read, no tests needed. Part B: accurate except that the bump had already landed.
