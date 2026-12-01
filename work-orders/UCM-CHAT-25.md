@@ -101,3 +101,7 @@ Cinevia's [living prototype](../../Cinevia/work-orders/assets/app-prototype.html
 > instance described below; do NOT launch or dispatch another implementer.
 
 Use the Tier 3 shared-core frontend review and scoped frontend tests. Review the component output against the pinned Cinevia reference. CIN-UX-10 supplies the two-width integration evidence on routed screens.
+
+## Gate record
+
+Gate #1 approved by the operator 2026-12-01 (requested all three handover texts and explicitly asked to set Gate #1 in this chat).
