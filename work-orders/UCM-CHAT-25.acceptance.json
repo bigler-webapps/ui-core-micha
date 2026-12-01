@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "wo": "UCM-CHAT-25",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:4173",
+    "scope": "frontend"
+  },
+  "criteria": [
+    {
+      "id": "MCP-UI-03",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/chatMcpConsent.test.jsx"
+    },
+    {
+      "id": "MCP-UI-04",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/chatMcpConnections.test.jsx"
+    }
+  ]
+}
