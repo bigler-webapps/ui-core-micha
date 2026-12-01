@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.46.0 - UCM-CHAT-25
+
+Add `ExternalAiConsent` and `ExternalAiConnections` for the DCM 3.52 external
+AI connection contract: a signed-in consent card with one project and the
+catalogue groups, and an opt-in account section listing active connections
+with revocation. Hidden unless the app opts in; existing consumers need no
+change.
+
 ## 4.45.0 - UCM-CHAT-24
 
 Display server-authorised protected assistant replies in the shared chat.
