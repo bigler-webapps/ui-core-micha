@@ -54,3 +54,34 @@ To be written at handover (planned stub).
 Gate #1 approved by the operator 2026-12-05 (weekly-pr-followup chat: "Ja, moeglichst breit erweitern und gleich lokal loesen ohne Renovate", scope: broad dependency wave in ui-core-micha, done locally, Tier 3).
 
 ## Completion
+Tier 3, Orchestrator-implemented (dependency, lockfile and workflow edits are repo-state work; no `src` change, no implementer dispatch). Tier 1 style self-check: the diff equals Part A, nothing unasked, jsdom 31 and the MUI 9 majors deliberately not taken.
+
+Steps, each built and tested green on its own snapshot before the next (build `tsc`, `tests.py` frontend 1551 tests / 0 failures; baseline before any change identical):
+1. i18next `^26.7.2` to `^27.2.11` (resolved 27.2.11). No `src` init call exists, no test needed adaptation.
+2. react-i18next `^17.1.13` to `^18.0.3` (resolved 18.0.3) and peer range `^16.3.5 || ^17.0.0 || ^18.0.0` as in Renovate PR #33.
+3. vite 8.4.1, @vitejs/plugin-react 6.3.1, @testing-library/user-event 14.6.14, vitest `^5.1.2` (lock already 5.1.2).
+4. Workflows `ci.yml`, `publish.yml`: Node 26.12.1 to 26.13.1, pnpm 12.17.0 to 12.24.0 (read PR #28 and the pnpm 12.24 notes: version pins only, no structural change; the publish flow, permissions and `npm publish` step are untouched).
+5. Release 4.47.0 (minor: widened peer range, no export or behaviour change) with CHANGELOG entry. No git tag: the repo does not tag releases (last tag v2.41.1); publish is `publish.yml` on the push to `main` when the version rises.
+
+CI proof of step 4: `ci.yml` dispatched on main at 0cad4d3 (Node 26.13.1, pnpm 12.24.0), run 47552020886, green.
+
+Final state: build ok; all scopes green (frontend 1551, auth_translations 23, managed_picker 53, 0 failures); `pnpm outdated` shows only the three rejected or deferred entries below.
+
+Peer matrix (packed 4.47.0 tarball installed into throwaway consumers, no repo script exists for it): react-i18next 18.0.3 + i18next 27.2.11, 17.1.13 + 27.2.11, 17.1.13 + 26.7.2 install without peer issue and resolve the requested react-i18next (18.0.3 for the first: consumer install check passed). 16.3.5 + 26.7.2 installs; its only warning is the throwaway consumer's TypeScript 7 against react-i18next 16's `typescript ^5` peer, not this package.
+
+Dependency table (every outdated entry of `pnpm outdated` plus the audit):
+- i18next 26.7.2 to 27.2.11: taken (release notes read; changed defaults and removals do not touch this package, its tests stay green).
+- react-i18next 17.1.13 to 18.0.3: taken, peer range widened, i18next peer left `>= 26.2.0`. Note for consumers: react-i18next 18 itself needs i18next >= 27.0.1.
+- vite 8.3.8 to 8.4.1, @vitejs/plugin-react 6.3.0 to 6.3.1, @testing-library/user-event 14.6.13 to 14.6.14, vitest 5.1.1 to 5.1.2: taken (non-major).
+- github-actions node 26.13.1 and pnpm 12.24.0 (PR #28): taken. Node 26.14.0 and pnpm 12.26.0 pending in Renovate: not taken, PR #28 scope only.
+- jsdom 30.1.3 to 31.0.1: deferred. With 31 five tests fail (AccountPage, MobileBottomNav, SectionNav, billingOriginsTable, exportChart) because jsdom 31 serialises computed/inline CSS differently (`minmax(0px, ...)`, line-height, percentage rounding, SVG inline styles); same family as jg-ferien#154. Needs an own WO adapting those assertions.
+- @mui/icons-material 7.3.11 to 9.6.0 and @mui/x-charts 8.29.3 to 9.19.0: rejected. They are the dev copies of peers declared `^7` and `^8`; icons 9 needs @mui/material ^9 and charts 9 a MUI 9 move, so taking them means widening or raising consumer-facing peer ranges (breaking, major release). Needs an own WO and an operator decision.
+- Everything else (typescript, react, MUI 7, axios, react-router-dom, react-markdown, remark-gfm, axe-core, qrcode.react, emotion, @testing-library/react, @fontsource/dm-sans): current within its range per `pnpm outdated`.
+
+Renovate PRs superseded (not closed by the Orchestrator, operator decides): #28 (workflows), #31 (i18next 27), #33 (react-i18next 18); #32 (jsdom 31) stays closed, jsdom deferred above. Consumer pins untouched.
+
+Review (round 1, infra lane, one cumulative diff of steps 1 to 5): envelope, regression, duplication, tests, sec_review on codex gpt-6.1-terra (duplication gpt-6-luna). 1 raised (envelope: Completion table and evidence missing, which this section supplies), 1 accepted and fixed, 4 lenses no findings. Steps landed in order from the tested snapshots; the review covered the cumulative final content.
+
+Part B map (stub in the file, `land.py` refuses WO edits outside Completion): `package.json` devDependencies and the react-i18next peer range plus `pnpm-lock.yaml`; workflows `ci.yml` and `publish.yml` (Node and pnpm pins; publish runs on a push to main that raises the version); test scopes `frontend`, `auth_translations`, `managed_picker` in `project.yaml`; no `i18next.init` in `src`; version 4.46.0 to 4.47.0 with CHANGELOG. No peer-matrix script exists in the repo.
+
+Part B: errors: it was still the planned stub at handover (found by the Orchestrator); the map above replaces it.

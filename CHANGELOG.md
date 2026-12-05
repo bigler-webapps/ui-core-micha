@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.47.0 - UCM-DEP-6
+
+The `react-i18next` peer range now also accepts `^18.0.0`
+(`^16.3.5 || ^17.0.0 || ^18.0.0`); the `i18next` peer range stays
+`>= 26.2.0`. Note that react-i18next 18 itself needs i18next 27.0.1 or later,
+so an app moving to react-i18next 18 moves to i18next 27 first. The package is
+built and tested against i18next 27 and react-i18next 18. No export or
+behaviour of this package changed.
+
 ## 4.46.0 - UCM-CHAT-25
 
 Add `ExternalAiConsent` and `ExternalAiConnections` for the DCM 3.52 external
