@@ -65,6 +65,9 @@ Steps, each built and tested green on its own snapshot before the next (build `t
 
 CI proof of step 4: `ci.yml` dispatched on main at 0cad4d3 (Node 26.13.1, pnpm 12.24.0), run 47552020886, green.
 
+Publish: landed on main as 623023e (release commit) and eaeaf4d (register); `publish.yml` run 47552373610 green, `npm publish` with provenance, `@micha.bigler/ui-core-micha@4.47.0` visible on the registry about 10 minutes after the run (npm metadata lag; `npm view` first still showed 4.46.0). Earlier commits of the wave on main: 718cdfa (i18next 27), 7c9c854 (react-i18next 18 and peer range), 8bb0a72 (vite, plugin-react, vitest, user-event), 0cad4d3 (workflows). No git tag (repo convention).
+Registry consumer check: a throwaway consumer with `@micha.bigler/ui-core-micha@4.47.0`, react-i18next 18.0.3, i18next 27.2.11 (MUI 7.3.11, react 19.2.6) installs from npm and `pnpm peers check` reports no peer issues.
+
 Final state: build ok; all scopes green (frontend 1551, auth_translations 23, managed_picker 53, 0 failures); `pnpm outdated` shows only the three rejected or deferred entries below.
 
 Peer matrix (packed 4.47.0 tarball installed into throwaway consumers, no repo script exists for it): react-i18next 18.0.3 + i18next 27.2.11, 17.1.13 + 27.2.11, 17.1.13 + 26.7.2 install without peer issue and resolve the requested react-i18next (18.0.3 for the first: consumer install check passed). 16.3.5 + 26.7.2 installs; its only warning is the throwaway consumer's TypeScript 7 against react-i18next 16's `typescript ^5` peer, not this package.
