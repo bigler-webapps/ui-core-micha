@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "wo": "UCM-CHAT-28",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:4173",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": { "user": {} },
+  "criteria": [
+    {"id": "UCM-CHAT-28-T1", "type": "T", "scope": "frontend", "select": "tests/chatObjectScope.test.jsx"},
+    {"id": "UCM-CHAT-28-T2", "type": "T", "scope": "frontend", "select": "tests/externalAiConsentObjects.test.jsx"},
+    {"id": "UCM-CHAT-28-T3", "type": "T", "scope": "frontend", "select": [
+      "tests/chatGroupGrants.test.jsx", "tests/chatGroupReauthorization.test.jsx", "tests/chatGrantLocaleRefresh.test.jsx",
+      "tests/externalAiConnections.test.jsx", "tests/externalAiAdoption.test.jsx", "tests/chatTranslations.test.js",
+      "tests/chatExports.test.js", "tests/packageEntries.test.js", "tests/i18nAggregate.test.js"
+    ]},
+    {"id": "OBJ-V1", "type": "V", "actor": "user", "state": "Chat-Freigaben, 3 of 12 interviews selected, picker collapsed",
+     "criterion": "The Lesen section starts with the Interviews scope row (3 von 12 ausgewählt, Auswählen); groups using the scope carry a 3 Interviews chip; Interessante Stellen shows its requirement when expanded; Abbrechen and Speichern visible.",
+     "route": "/#chat-object-grants", "widths": [375, 1280],
+     "prototype": "app-prototype.html?scene=object-grants",
+     "prototype_target_by_width": {
+       "375": {"text": "Scene grants · OBJ-V1", "capture": "section[aria-labelledby=\"s-grants\"] .og-frames > div:nth-child(2) .og-frame"},
+       "1280": {"text": "Scene grants · OBJ-V1", "capture": "section[aria-labelledby=\"s-grants\"] .og-frames > div:nth-child(3) .og-frame"}
+     }},
+    {"id": "OBJ-V2", "type": "V", "actor": "user", "state": "Chat-Freigaben with the interview picker open",
+     "criterion": "The scope row expands in place to a search field, Alle, Keine and a checklist with the current selection checked, inside the same dialog.",
+     "route": "/?fixture=picker#chat-object-grants", "widths": [375, 1280],
+     "prototype": "app-prototype.html?scene=object-grants",
+     "prototype_target_by_width": {
+       "375": {"text": "Scene picker · OBJ-V2", "capture": "section[aria-labelledby=\"s-picker\"] .og-frames > div:nth-child(2) .og-frame"},
+       "1280": {"text": "Scene picker · OBJ-V2", "capture": "section[aria-labelledby=\"s-picker\"] .og-frames > div:nth-child(3) .og-frame"}
+     }},
+    {"id": "OBJ-V3", "type": "V", "actor": "user", "state": "Zugriff freigeben for Claude, interviews in the all state",
+     "criterion": "The card names Claude with the Namen maskiert chip, the project selector, the Interviews scope row in the all state (Alle Interviews) and the read groups as checkboxes with Alle Interviews chips; Ablehnen and Zugriff freigeben visible, stacked on the narrow layout.",
+     "route": "/#external-ai-consent-objects", "widths": [375, 1280],
+     "prototype": "app-prototype.html?scene=object-grants",
+     "prototype_target_by_width": {
+       "375": {"text": "Scene consent · OBJ-V3", "capture": "section[aria-labelledby=\"s-consent\"] .og-frames > div:nth-child(2) .og-frame"},
+       "1280": {"text": "Scene consent · OBJ-V3", "capture": "section[aria-labelledby=\"s-consent\"] .og-frames > div:nth-child(3) .og-frame"}
+     }}
+  ]
+}
