@@ -130,4 +130,274 @@ if (new URLSearchParams(location.search).get('scene') === 'managed-picker') {
   renderPreview();
 }
 </script>
+<p id="object-grants-link"><a href="?scene=object-grants">Freigaben mit Objektauswahl · UCM-CHAT-28</a></p>
+
+<template id="object-grants-prototype">
+  <style>
+.og-root {
+  --primary: #3D5A99;
+  --primary-soft: #EDF1F8;
+  --ink: #212529;
+  --secondary: #5B6670;
+  --muted: #6A7178;
+  --page: #FAFAFA;
+  --paper: #FFFFFF;
+  --subtle: #F4F5F6;
+  --divider: rgba(33,37,41,.10);
+  --control: rgba(33,37,41,.50);
+  --warning-text: #976100;
+  --warning-bg: #FBF0DC;
+  --overlay-shadow: 0 8px 24px rgba(20,26,31,.16), 0 2px 8px rgba(20,26,31,.08);
+  --scrim: rgba(33,37,41,.32);
+}
+.og-root { margin: 0; background: #E9EBEE; color: var(--ink); font-family: 'DM Sans', sans-serif; font-size: 14px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.og-doc { padding: 32px 24px 48px; }
+.og-doc > h1 { font-size: 24px; font-weight: 600; line-height: 1.3; margin: 0 0 8px; }
+.og-doc > p, .og-coverage p { font-size: 13px; color: var(--secondary); max-width: 860px; margin: 0 0 8px; }
+.og-scene { margin-top: 40px; }
+.og-scene > h2 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+.og-scene > .og-scene-id { font-size: 12px; color: var(--secondary); margin: 0 0 16px; }
+.og-frames { display: flex; flex-direction: column; gap: 24px; overflow-x: auto; padding-bottom: 8px; }
+.og-frame-label { font-size: 12px; color: var(--secondary); margin: 0 0 6px; }
+.og-frame { position: relative; background: var(--page); border: 1px solid #C9CDD2; overflow: hidden; flex: none; }
+.og-w375 { width: 375px; height: 760px; }
+.og-w1280 { width: 1280px; height: 760px; }
+
+/* App shell behind overlays */
+.og-shell-bar { height: 56px; background: var(--paper); border-bottom: 1px solid var(--divider); display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+.og-shell-bar .og-brand { font-weight: 600; font-size: 16px; color: var(--primary); }
+.og-shell-bar .og-crumb { font-size: 13px; color: var(--secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.og-shell-body { display: flex; height: calc(100% - 56px); }
+.og-shell-chat { width: 380px; border-right: 1px solid var(--divider); background: var(--paper); padding: 16px; }
+.og-shell-reader { flex: 1; padding: 24px 32px; }
+.og-ghost { background: var(--subtle); border-radius: 3px; height: 12px; margin: 0 0 12px; }
+.og-chat-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.og-chat-head span { font-size: 13px; font-weight: 600; }
+.og-scrim { position: absolute; inset: 0; background: var(--scrim); }
+
+/* Dialog (MUI Dialog, maxWidth xs, fullWidth) */
+.og-dialog { position: absolute; left: 50%; top: 32px; transform: translateX(-50%); width: calc(100% - 64px); max-width: 444px; max-height: calc(100% - 64px); background: var(--paper); border-radius: 8px; box-shadow: var(--overlay-shadow); display: flex; flex-direction: column; }
+.og-w375 .og-dialog { width: calc(100% - 32px); top: 16px; max-height: calc(100% - 32px); }
+.og-dialog-title { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 12px 24px; font-size: 20px; font-weight: 600; line-height: 1.3; }
+.og-dialog-content { border-top: 1px solid var(--divider); border-bottom: 1px solid var(--divider); padding: 16px 24px; overflow: auto; flex: 1; }
+.og-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 16px; }
+.og-icon-btn { width: 40px; height: 40px; min-height: 40px; padding: 0; border: 0; background: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--secondary); flex: none; }
+.og-icon-btn svg { width: 22px; height: 22px; fill: currentColor; }
+.og-body2 { font-size: 13px; line-height: 1.55; }
+.og-caption { font-size: 12px; line-height: 1.4; color: var(--secondary); }
+.og-sub2 { font-size: 13px; font-weight: 500; line-height: 1.4; margin: 0 0 8px; }
+.og-muted { color: var(--secondary); }
+.og-btn { min-height: 40px; border-radius: 3px; padding: 6px 16px; font: 500 14px/1.4 'DM Sans', sans-serif; border: 0; background: none; color: var(--primary); }
+.og-btn.og-contained { background: var(--primary); color: #fff; }
+.og-btn.og-outlined { border: 1px solid rgba(61,90,153,.5); }
+.og-btn.og-small { min-height: 32px; padding: 4px 10px; font-size: 13px; }
+
+/* Group row (ChatGroupGrants) */
+.og-group { border: 1px solid var(--divider); border-radius: 3px; margin-bottom: 8px; min-width: 0; }
+.og-group-row { display: flex; align-items: center; padding: 4px 8px; gap: 4px; }
+.og-group-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.og-switch { width: 58px; height: 38px; position: relative; flex: none; }
+.og-switch .og-track { position: absolute; left: 12px; top: 12px; width: 34px; height: 14px; border-radius: 7px; background: rgba(33,37,41,.38); }
+.og-switch .og-thumb { position: absolute; left: 9px; top: 9px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.og-switch.og-on .og-track { background: rgba(61,90,153,.5); }
+.og-switch.og-on .og-thumb { left: 29px; background: var(--primary); }
+.og-switch.og-disabled { opacity: .45; }
+.og-chip { display: inline-flex; align-items: center; height: 24px; border-radius: 12px; padding: 0 10px; font-size: 12px; background: var(--subtle); color: var(--ink); white-space: nowrap; }
+.og-chip.og-primary { background: var(--primary-soft); color: var(--primary); }
+.og-chip-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+
+/* Object scope (new) */
+.og-scope { border: 1px solid var(--divider); border-radius: 3px; padding: 8px 8px 8px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.og-scope .og-group-text .og-body2 { font-weight: 500; }
+.og-picker { border: 1px solid var(--divider); border-radius: 3px; margin-bottom: 16px; }
+.og-picker-head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--divider); }
+.og-picker-tools { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+.og-search { flex: 1; min-width: 0; height: 40px; border: 1px solid var(--control); border-radius: 3px; display: flex; align-items: center; gap: 6px; padding: 0 10px; color: var(--muted); font-size: 14px; }
+.og-search svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
+.og-checklist { list-style: none; margin: 0; padding: 0 0 4px; }
+.og-checklist li { display: flex; align-items: center; gap: 8px; padding: 2px 12px 2px 4px; min-height: 40px; }
+.og-checkbox { width: 18px; height: 18px; border: 2px solid var(--control); border-radius: 2px; flex: none; margin: 0 11px; position: relative; }
+.og-checkbox.og-on { background: var(--primary); border-color: var(--primary); }
+.og-checkbox.og-on::after { content: ""; position: absolute; left: 4px; top: 0; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.og-checklist .og-label { flex: 1; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+
+/* Consent page (ExternalAiConsent) */
+.og-consent-wrap { padding: 24px 16px; }
+.og-w1280 .og-consent-wrap { padding: 48px 24px; }
+.og-paper { max-width: 520px; margin: 0 auto; background: var(--paper); border: 1px solid var(--divider); border-radius: 8px; padding: 24px; }
+.og-w375 .og-paper { padding: 16px; }
+.og-paper h3 { font-size: 20px; font-weight: 600; line-height: 1.3; margin: 0 0 12px; }
+.og-select { position: relative; height: 40px; border: 1px solid var(--control); border-radius: 3px; display: flex; align-items: center; padding: 0 36px 0 14px; font-size: 14px; margin: 8px 0 16px; }
+.og-select .og-float { position: absolute; top: -9px; left: 10px; background: var(--paper); padding: 0 4px; font-size: 12px; color: var(--secondary); }
+.og-select::after { content: ""; position: absolute; right: 14px; top: 16px; border: 5px solid transparent; border-top-color: var(--secondary); }
+.og-consent-group { border: 1px solid var(--divider); border-radius: 3px; padding: 4px 8px 6px 0; margin-bottom: 8px; }
+.og-consent-group .og-row { display: flex; align-items: center; gap: 4px; }
+.og-consent-group .og-members { padding-left: 40px; }
+.og-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.og-w375 .og-actions { flex-direction: column-reverse; align-items: stretch; }
+.og-client { font-size: 14px; margin: 0 0 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Coverage + checklist */
+.og-coverage { margin-top: 48px; max-width: 1280px; }
+.og-coverage h2 { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+table { border-collapse: collapse; width: 100%; background: var(--paper); font-size: 13px; }
+th, td { text-align: left; vertical-align: top; border: 1px solid var(--divider); padding: 6px 8px; }
+th { background: var(--subtle); font-weight: 600; }
+  </style>
+  <main class="og-root og-doc">
+<h1>Freigaben mit Objektauswahl</h1>
+<p><a href="app-prototype.html">Weitere Prototypen</a></p>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></symbol>
+  <symbol id="i-less" viewBox="0 0 24 24"><path d="M12 8l-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.3 7.3 0 0 0-1.69-.98l-.38-2.65A.49.49 0 0 0 14 2h-4a.49.49 0 0 0-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1a.5.5 0 0 0-.61.22l-2 3.46a.49.49 0 0 0 .12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65a.5.5 0 0 0-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46a.5.5 0 0 0-.12-.64zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+</svg>
+
+<template id="og-shell">
+  <div class="og-shell-bar"><span class="og-brand">Maana</span><span class="og-crumb">Pflege im Alltag · Codieren</span></div>
+  <div class="og-shell-body">
+    <div class="og-shell-chat">
+      <div class="og-chat-head"><span>Chat</span><button class="og-icon-btn" aria-label="Chat-Freigaben"><svg><use href="#i-gear"/></svg></button></div>
+      <div class="og-ghost" style="width:80%"></div><div class="og-ghost" style="width:60%"></div><div class="og-ghost" style="width:72%"></div>
+    </div>
+    <div class="og-shell-reader"><div class="og-ghost" style="width:40%;height:16px"></div><div class="og-ghost"></div><div class="og-ghost"></div><div class="og-ghost" style="width:90%"></div><div class="og-ghost"></div><div class="og-ghost" style="width:70%"></div></div>
+  </div>
+</template>
+
+<!-- Scene 1: chat permissions with the interview scope collapsed -->
+<section class="og-scene" aria-labelledby="s-grants">
+  <h2 id="s-grants">Chat-Freigaben</h2>
+  <p class="og-scene-id">Scene grants · OBJ-V1</p>
+  <div class="og-frames">
+    <template id="og-grants-dialog">
+      <div class="og-scrim"></div>
+      <div class="og-dialog" role="dialog" aria-labelledby="grants-title">
+        <div class="og-dialog-title"><span id="grants-title">Chat-Freigaben</span><button class="og-icon-btn" aria-label="Schliessen"><svg><use href="#i-close"/></svg></button></div>
+        <div class="og-dialog-content">
+          <p class="og-body2 og-muted" style="margin:0 0 16px">Gilt für diesen Chat</p>
+          <p class="og-sub2">Lesen</p>
+          <div class="og-scope">
+            <div class="og-group-text"><div class="og-body2">Interviews</div><div class="og-caption">3 von 12 ausgewählt</div></div>
+            <button class="og-btn og-outlined og-small">Auswählen</button>
+          </div>
+          <div class="og-group"><div class="og-group-row"><button class="og-icon-btn" aria-label="Ganzes Codebuch"><svg><use href="#i-more"/></svg></button><div class="og-group-text"><div class="og-body2">Ganzes Codebuch</div><div class="og-caption">1 von 1 verfügbar</div></div><span class="og-switch og-on"><span class="og-track"></span><span class="og-thumb"></span></span></div></div>
+          <div class="og-group"><div class="og-group-row"><button class="og-icon-btn" aria-label="Fragen"><svg><use href="#i-more"/></svg></button><div class="og-group-text"><div class="og-body2">Fragen</div><div class="og-chip-line"><span class="og-chip og-primary">3 Interviews</span></div></div><span class="og-switch og-on"><span class="og-track"></span><span class="og-thumb"></span></span></div></div>
+          <div class="og-group"><div class="og-group-row"><button class="og-icon-btn" aria-label="Antworten"><svg><use href="#i-more"/></svg></button><div class="og-group-text"><div class="og-body2">Antworten</div><div class="og-chip-line"><span class="og-chip og-primary">3 Interviews</span></div></div><span class="og-switch og-on"><span class="og-track"></span><span class="og-thumb"></span></span></div></div>
+          <div class="og-group"><div class="og-group-row"><button class="og-icon-btn" aria-label="Codierungen"><svg><use href="#i-more"/></svg></button><div class="og-group-text"><div class="og-body2">Codierungen</div><div class="og-chip-line"><span class="og-chip og-primary">3 Interviews</span></div></div><span class="og-switch og-on"><span class="og-track"></span><span class="og-thumb"></span></span></div></div>
+          <div class="og-group"><div class="og-group-row"><button class="og-icon-btn" aria-label="Interessante Stellen" aria-expanded="true"><svg><use href="#i-less"/></svg></button><div class="og-group-text"><div class="og-body2">Interessante Stellen</div><div class="og-chip-line"><span class="og-chip og-primary">3 Interviews</span></div></div><span class="og-switch"><span class="og-track"></span><span class="og-thumb"></span></span></div>
+            <div style="padding:0 16px 8px"><div class="og-body2">Interessante Stellen</div><div class="og-caption">Benötigt Antworten und Codings</div></div></div>
+          <div class="og-group"><div class="og-group-row"><button class="og-icon-btn" aria-label="Statistik"><svg><use href="#i-more"/></svg></button><div class="og-group-text"><div class="og-body2">Statistik</div><div class="og-caption">1 von 1 verfügbar</div></div><span class="og-switch"><span class="og-track"></span><span class="og-thumb"></span></span></div></div>
+          <div class="og-group"><div class="og-group-row"><button class="og-icon-btn" aria-label="Alle Cases"><svg><use href="#i-more"/></svg></button><div class="og-group-text"><div class="og-body2">Alle Cases</div><div class="og-caption">1 von 1 verfügbar</div></div><span class="og-switch"><span class="og-track"></span><span class="og-thumb"></span></span></div></div>
+        </div>
+        <div class="og-dialog-actions"><button class="og-btn">Abbrechen</button><button class="og-btn og-contained">Speichern</button></div>
+      </div>
+    </template>
+    <div><p class="og-frame-label">375 px</p><div class="og-frame og-w375" data-fill="og-shell og-grants-dialog"></div></div>
+    <div><p class="og-frame-label">1280 px</p><div class="og-frame og-w1280" data-fill="og-shell og-grants-dialog"></div></div>
+  </div>
+</section>
+
+<!-- Scene 2: interview picker open inside the dialog -->
+<section class="og-scene" aria-labelledby="s-picker">
+  <h2 id="s-picker">Interviews auswählen</h2>
+  <p class="og-scene-id">Scene picker · OBJ-V2</p>
+  <div class="og-frames">
+    <template id="og-picker-dialog">
+      <div class="og-scrim"></div>
+      <div class="og-dialog" role="dialog" aria-labelledby="picker-title">
+        <div class="og-dialog-title"><span id="picker-title">Chat-Freigaben</span><button class="og-icon-btn" aria-label="Schliessen"><svg><use href="#i-close"/></svg></button></div>
+        <div class="og-dialog-content">
+          <p class="og-body2 og-muted" style="margin:0 0 16px">Gilt für diesen Chat</p>
+          <p class="og-sub2">Lesen</p>
+          <div class="og-picker">
+            <div class="og-picker-head">
+              <div class="og-group-text"><div class="og-body2" style="font-weight:500">Interviews</div><div class="og-caption">3 von 12 ausgewählt</div></div>
+              <button class="og-icon-btn" aria-label="Interviews" aria-expanded="true"><svg><use href="#i-less"/></svg></button>
+            </div>
+            <div class="og-picker-tools">
+              <div class="og-search"><svg><use href="#i-search"/></svg>Suchen</div>
+              <button class="og-btn og-small">Alle</button><button class="og-btn og-small">Keine</button>
+            </div>
+            <ul class="og-checklist">
+              <li><span class="og-checkbox og-on"></span><span class="og-label">Interview 01 · Pflegefachfrau, Spitex</span></li>
+              <li><span class="og-checkbox og-on"></span><span class="og-label">Interview 02 · Angehöriger</span></li>
+              <li><span class="og-checkbox"></span><span class="og-label">Interview 03 · Hausärztin</span></li>
+              <li><span class="og-checkbox og-on"></span><span class="og-label">Interview 04 · Pflegeassistent, Heim</span></li>
+              <li><span class="og-checkbox"></span><span class="og-label">Interview 05 · Angehörige, Tochter</span></li>
+              <li><span class="og-checkbox"></span><span class="og-label">Interview 06 · Pflegeleitung</span></li>
+              <li><span class="og-checkbox"></span><span class="og-label">Interview 07 · Sozialdienst</span></li>
+            </ul>
+          </div>
+          <div class="og-group"><div class="og-group-row"><button class="og-icon-btn" aria-label="Ganzes Codebuch"><svg><use href="#i-more"/></svg></button><div class="og-group-text"><div class="og-body2">Ganzes Codebuch</div><div class="og-caption">1 von 1 verfügbar</div></div><span class="og-switch og-on"><span class="og-track"></span><span class="og-thumb"></span></span></div></div>
+        </div>
+        <div class="og-dialog-actions"><button class="og-btn">Abbrechen</button><button class="og-btn og-contained">Speichern</button></div>
+      </div>
+    </template>
+    <div><p class="og-frame-label">375 px</p><div class="og-frame og-w375" data-fill="og-shell og-picker-dialog"></div></div>
+    <div><p class="og-frame-label">1280 px</p><div class="og-frame og-w1280" data-fill="og-shell og-picker-dialog"></div></div>
+  </div>
+</section>
+
+<!-- Scene 3: external AI consent with the interview scope -->
+<section class="og-scene" aria-labelledby="s-consent">
+  <h2 id="s-consent">Zugriff freigeben</h2>
+  <p class="og-scene-id">Scene consent · OBJ-V3</p>
+  <div class="og-frames">
+    <template id="og-consent">
+      <div class="og-shell-bar"><span class="og-brand">Maana</span></div>
+      <div class="og-consent-wrap">
+        <div class="og-paper">
+          <h3>Zugriff freigeben</h3>
+          <p class="og-client">Claude <span class="og-chip">Namen maskiert</span></p>
+          <div class="og-select"><span class="og-float">Projekt</span>Pflege im Alltag</div>
+          <p class="og-sub2" style="margin-bottom:8px">Angefragter Lesezugriff</p>
+          <div class="og-scope">
+            <div class="og-group-text"><div class="og-body2">Interviews</div><div class="og-caption">Alle Interviews</div></div>
+            <button class="og-btn og-outlined og-small">Auswählen</button>
+          </div>
+          <div class="og-consent-group"><div class="og-row"><span class="og-checkbox og-on"></span><span class="og-body2">Ganzes Codebuch</span></div></div>
+          <div class="og-consent-group"><div class="og-row"><span class="og-checkbox og-on"></span><span class="og-body2">Codierungen</span></div><div class="og-members og-chip-line"><span class="og-chip og-primary">Alle Interviews</span></div></div>
+          <div class="og-consent-group"><div class="og-row"><span class="og-checkbox"></span><span class="og-body2">Interessante Stellen</span></div><div class="og-members og-chip-line"><span class="og-chip og-primary">Alle Interviews</span></div></div>
+          <div class="og-consent-group"><div class="og-row"><span class="og-checkbox og-on"></span><span class="og-body2">Statistik</span></div></div>
+          <div class="og-consent-group"><div class="og-row"><span class="og-checkbox"></span><span class="og-body2">Alle Attribute</span></div></div>
+          <div class="og-actions"><button class="og-btn">Ablehnen</button><button class="og-btn og-contained">Zugriff freigeben</button></div>
+        </div>
+      </div>
+    </template>
+    <div><p class="og-frame-label">375 px</p><div class="og-frame og-w375" data-fill="og-consent"></div></div>
+    <div><p class="og-frame-label">1280 px</p><div class="og-frame og-w1280" data-fill="og-consent"></div></div>
+  </div>
+</section>
+
+<section class="og-coverage" aria-labelledby="coverage">
+  <h2 id="coverage">Coverage</h2>
+  <p>Covers the ucm chat permission dialog (ChatGroupGrants) and the external AI consent page (ExternalAiConsent), each with the new object scope. Not covered and unchanged: the KI-Verbindungen list (ExternalAiConnections), the chat thread, sign-in. Write groups keep their existing rows and are not drawn. No removals in ucm.</p>
+  <h2 id="acceptance">Acceptance checklist</h2>
+  <table>
+    <thead><tr><th>ID</th><th>State</th><th>Widths</th><th>Expected result</th></tr></thead>
+    <tbody>
+      <tr><td>OBJ-V1</td><td>Chat-Freigaben, owner of a private chat, 3 of 12 interviews selected</td><td>375 / 1280</td><td>The «Lesen» section starts with the «Interviews» scope row showing «3 von 12 ausgewählt» and «Auswählen». Groups that use the scope carry a «3 Interviews» chip; «Interessante Stellen» shows its requirement when expanded. «Abbrechen» and «Speichern» are visible.</td></tr>
+      <tr><td>OBJ-V2</td><td>Same chat, interview picker open</td><td>375 / 1280</td><td>The scope row expands in place to a search field, «Alle», «Keine» and a checklist of interviews with the current selection checked. No second dialog opens.</td></tr>
+      <tr><td>OBJ-V3</td><td>Consent, signed-in member, Claude, project with MCP enabled</td><td>375 / 1280</td><td>The card names Claude with the «Namen maskiert» chip, the project selector, the «Interviews» scope row in the stored all state («Alle Interviews», groups chipped «Alle Interviews») and the read groups as checkboxes. «Ablehnen» and «Zugriff freigeben» are visible; at 375 px they stack.</td></tr>
+      <tr><td>OBJ-T1</td><td>Chat with 3 selected interviews</td><td>Scoped test</td><td>A read of a group with the interview scope returns only data of the 3 selected interviews; data of the other 9 is refused.</td></tr>
+      <tr><td>OBJ-T2</td><td>Consent approved with 3 interviews</td><td>Scoped test</td><td>The connection stores the selected groups and interviews; MCP reads return only those interviews. Denying grants nothing.</td></tr>
+      <tr><td>OBJ-T3</td><td>«Alle» saved, then a new interview is added</td><td>Scoped test</td><td>«Alle» stores the all state: an interview added later is included without a new grant, for the chat and the MCP connection. Unchecking one interview in the all state stores an explicit list of the others.</td></tr>
+      <tr><td>OBJ-T4</td><td>Selected interview removed or access lost</td><td>Scoped test</td><td>The interview drops out of the effective scope; reads of it fail closed. The scope row counts only available interviews.</td></tr>
+    </tbody>
+  </table>
+</section>
+  </main>
+</template>
+<script>
+if (new URLSearchParams(location.search).get('scene') === 'object-grants') {
+  document.title = 'Freigaben mit Objektauswahl · UCM-CHAT-28';
+  document.body.replaceChildren(document.getElementById('object-grants-prototype').content.cloneNode(true));
+  document.querySelectorAll('[data-fill]').forEach((frame) => {
+    frame.dataset.fill.split(' ').forEach((id) => frame.appendChild(document.getElementById(id).content.cloneNode(true)));
+  });
+}
+</script>
 </html>
