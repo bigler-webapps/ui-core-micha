@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Box, Button, Checkbox, Chip, Collapse, FormControlLabel, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
+export const OBJECT_SCOPE_OPTION_SX = { display: 'flex', overflowWrap: 'anywhere' };
+
 export const scopeSelections = (scopes = []) => Object.fromEntries(scopes.map((scope) => [scope.id, scope.selection === 'all' ? 'all' : Array.isArray(scope.selection) ? scope.selection : []]));
 
 export function ObjectScopeChip({ scope, selection, prefix = 'Chat' }) {
@@ -26,7 +28,7 @@ export function ObjectScopePicker({ scope, selection, onChange, disabled = false
     <Collapse in={open} unmountOnExit><Box sx={{ px: 1.5, pb: 1 }}>
       <TextField fullWidth size="small" slotProps={{ htmlInput: { 'aria-label': `${t(`${prefix}.objectsSearch`)}: ${scope.label}` } }} label={t(`${prefix}.objectsSearch`)} value={search} onChange={(event) => setSearch(event.target.value)} />
       <Stack direction="row"><Button disabled={disabled} onClick={() => onChange('all')}>{t(`${prefix}.objectsAll`)}</Button><Button disabled={disabled} onClick={() => onChange([])}>{t(`${prefix}.objectsNone`)}</Button></Stack>
-      <Box sx={{ maxHeight: 220, overflowY: 'auto' }}>{objects.filter((object) => object.label.toLocaleLowerCase().includes(search.toLocaleLowerCase())).map((object) => <FormControlLabel key={object.id} sx={{ display: 'flex', overflowWrap: 'anywhere' }} control={<Checkbox disabled={disabled} checked={selected.includes(object.id)} onChange={(event) => onChange(event.target.checked ? [...selected, object.id] : selected.filter((id) => id !== object.id))} />} label={object.label} />)}</Box>
+      <Box sx={{ maxHeight: 220, overflowY: 'auto' }}>{objects.filter((object) => object.label.toLocaleLowerCase().includes(search.toLocaleLowerCase())).map((object) => <FormControlLabel key={object.id} sx={OBJECT_SCOPE_OPTION_SX} control={<Checkbox disabled={disabled} checked={selected.includes(object.id)} onChange={(event) => onChange(event.target.checked ? [...selected, object.id] : selected.filter((id) => id !== object.id))} />} label={object.label} />)}</Box>
     </Box></Collapse>
   </Box>;
 }

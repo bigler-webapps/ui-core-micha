@@ -8,6 +8,7 @@ import {
 import { CHAT_LIST_ARCHIVED_ACTION_SX, CHAT_LIST_ROW_ACTION_SX } from './ChatList';
 import { CHAT_THREAD_NOTICE_SX, CHAT_THREAD_TOOL_CHIP_SX, CHAT_THREAD_TOOL_STEPS_SX, CHAT_THREAD_SCROLL_SX, CHAT_THREAD_TURN_SX } from './ChatThread';
 import { CHAT_WORKSPACE_SIDE_PANEL_SX } from './ChatWorkspace';
+import { OBJECT_SCOPE_OPTION_SX } from './ObjectScopePicker';
 import { CHAT_MODEL_TRIGGER_SX, CHAT_MODEL_TRIGGER_SHORT_SX, CHAT_MODEL_ENTRY_SX, CHAT_MODEL_ENTRY_CONTENT_SX, CHAT_MODEL_COST_SX, CHAT_MODEL_EFFORT_SX, CHAT_MODEL_CLOSE_SX, CHAT_MODEL_PANEL_SX, CHAT_MODEL_PANEL_SHEET_SX } from './ModelPicker';
 
 export const CHAT_KIT_SX_REGISTRY = [
@@ -43,4 +44,5 @@ export const CHAT_KIT_SX_REGISTRY = [
   createKitSxEntry('ChatThread.toolChip', 'MuiChip', CHAT_THREAD_TOOL_CHIP_SX, 'CHAT_THREAD_TOOL_CHIP_SX'),
   createKitSxEntry('ChatThread.toolSteps', 'MuiStack', CHAT_THREAD_TOOL_STEPS_SX, 'CHAT_THREAD_TOOL_STEPS_SX'),
   createKitSxEntry('ChatThread.notice', 'MuiAlert', CHAT_THREAD_NOTICE_SX, 'CHAT_THREAD_NOTICE_SX'),
+  createKitSxEntry('ObjectScopePicker.option', 'MuiFormControlLabel', OBJECT_SCOPE_OPTION_SX, 'OBJECT_SCOPE_OPTION_SX'),
 ];
