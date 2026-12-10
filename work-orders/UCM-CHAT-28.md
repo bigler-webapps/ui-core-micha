@@ -41,7 +41,7 @@ Coverage: replaces nothing; removes nothing; deliberately keeps the write-group 
 
 ## Required evidence
 
-- New `tests/chatObjectScope.test.jsx`: expand in place, search filters, «Alle»/«Keine», uncheck from the all state stores an explicit list, the save payload carries the selection, chip counts, a catalogue without scopes renders as before.
+- New `tests/chatObjectScope.test.jsx`: expand in place, search filters, «Alle»/«Keine», uncheck from the all state stores an explicit list, the save payload carries the selection of every scope whenever the catalogue has scopes (django-core-micha 3.62.0 clears the stored selection on a save without it), chip counts, a catalogue without scopes renders as before.
 - New `tests/externalAiConsentObjects.test.jsx`: the selection is posted with the consent form, the masking chip renders, the approval request is asserted (carried row), a failed project load offers a retry (carried row).
 - Existing suites stay green: `chatGroupGrants.test.jsx`, `chatGroupReauthorization.test.jsx`, `chatGrantLocaleRefresh.test.jsx`, `externalAiConnections.test.jsx`, `externalAiAdoption.test.jsx`, `chatTranslations.test.js`, `chatExports.test.js`, `packageEntries.test.js`, `i18nAggregate.test.js`.
 - OBJ-V1 to OBJ-V3 in the dev harness at 375 and 1280 px against the pinned prototype.
