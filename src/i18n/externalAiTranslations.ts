@@ -1,4 +1,12 @@
 export const externalAiTranslations = {
+  'ExternalAi.objectsSelected': { de: '{{selected}} von {{total}} ausgewählt', en: '{{selected}} of {{total}} selected', fr: '{{selected}} sur {{total}} sélectionnés', sw: '{{selected}} kati ya {{total}} zimechaguliwa' },
+  'ExternalAi.objectsAllLabel': { de: 'Alle {{label}}', en: 'All {{label}}', fr: 'Tous : {{label}}', sw: '{{label}} zote' },
+  'ExternalAi.objectsCountLabel': { de: '{{count}} {{label}}', en: '{{count}} {{label}}', fr: '{{count}} {{label}}', sw: '{{label}} {{count}}' },
+  'ExternalAi.objectsChoose': { de: 'Auswählen', en: 'Choose', fr: 'Choisir', sw: 'Chagua' },
+  'ExternalAi.objectsSearch': { de: 'Suchen', en: 'Search', fr: 'Rechercher', sw: 'Tafuta' },
+  'ExternalAi.objectsAll': { de: 'Alle', en: 'All', fr: 'Tous', sw: 'Zote' },
+  'ExternalAi.objectsNone': { de: 'Keine', en: 'None', fr: 'Aucun', sw: 'Hakuna' },
+  'ExternalAi.namesMasked': { de: 'Namen maskiert', en: 'Names masked', fr: 'Noms masqués', sw: 'Majina yamefichwa' },
   'ExternalAi.consentTitle': { de: 'Zugriff freigeben', en: 'Grant access', fr: 'Autoriser l’accès', sw: 'Ruhusu ufikiaji' },
   'ExternalAi.project': { de: 'Projekt', en: 'Project', fr: 'Projet', sw: 'Mradi' },
   'ExternalAi.requestedAccess': { de: 'Angefragter Lesezugriff', en: 'Requested read access', fr: 'Accès en lecture demandé', sw: 'Ufikiaji wa kusoma ulioombwa' },

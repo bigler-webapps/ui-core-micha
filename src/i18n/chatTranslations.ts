@@ -1,4 +1,11 @@
 export const chatTranslations = {
+  'Chat.objectsSelected': { de: '{{selected}} von {{total}} ausgewählt', en: '{{selected}} of {{total}} selected', fr: '{{selected}} sur {{total}} sélectionnés', sw: '{{selected}} kati ya {{total}} zimechaguliwa' },
+  'Chat.objectsAllLabel': { de: 'Alle {{label}}', en: 'All {{label}}', fr: 'Tous : {{label}}', sw: '{{label}} zote' },
+  'Chat.objectsCountLabel': { de: '{{count}} {{label}}', en: '{{count}} {{label}}', fr: '{{count}} {{label}}', sw: '{{label}} {{count}}' },
+  'Chat.objectsChoose': { de: 'Auswählen', en: 'Choose', fr: 'Choisir', sw: 'Chagua' },
+  'Chat.objectsSearch': { de: 'Suchen', en: 'Search', fr: 'Rechercher', sw: 'Tafuta' },
+  'Chat.objectsAll': { de: 'Alle', en: 'All', fr: 'Tous', sw: 'Zote' },
+  'Chat.objectsNone': { de: 'Keine', en: 'None', fr: 'Aucun', sw: 'Hakuna' },
   'Chat.grants': { de: 'Chat-Freigaben', en: 'Chat permissions', fr: 'Autorisations du chat', sw: 'Ruhusa za mazungumzo' },
   'Chat.grantsScope': { de: 'Gilt für diesen Chat', en: 'Applies to this chat', fr: 'Pour cette discussion', sw: 'Inatumika kwa mazungumzo haya' },
   'Chat.grantsRead': { de: 'Lesen', en: 'Read', fr: 'Lecture', sw: 'Kusoma' },

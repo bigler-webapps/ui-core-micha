@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.48.0 - UCM-CHAT-28
+
+`ChatGroupGrants` and `ExternalAiConsent` let a user choose the objects of an
+app-declared object scope: a scope row with count or all state, an in-place
+picker (search, «Alle», «Keine», checklist) and a count chip on the groups that
+use the scope. Whenever the catalogue has scopes, every chat save carries the
+selection of every scope (`object_selection`); the consent form posts it as a
+JSON string. Catalogues without scopes render and save exactly as before.
+`ChatGroupGrants` is now exported from the chat sub-path entry.
+New translation keys: `Chat.objects*`, `ExternalAi.objects*`,
+`ExternalAi.namesMasked`. Requires django-core-micha 3.62.0 or later for scoped
+catalogues.
+
 ## 4.47.0 - UCM-DEP-6
 
 The `react-i18next` peer range now also accepts `^18.0.0`

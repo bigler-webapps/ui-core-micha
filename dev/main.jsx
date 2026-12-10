@@ -12,21 +12,25 @@ import { sectionNavTranslations } from '../src/i18n/sectionNavTranslations';
 import { chatTranslations } from '../src/i18n/chatTranslations';
 import { receiptsTranslations } from '../src/i18n/receiptsTranslations';
 import { billingTranslations } from '../src/i18n/billingTranslations';
+import { externalAiTranslations } from '../src/i18n/externalAiTranslations';
 import { createAppTheme } from '../src/theme/createAppTheme';
 import { entries } from './entries';
 import { MockTransportProvider } from './mockTransport';
 
-const translations = Object.fromEntries(
-  Object.entries({
-    ...notificationsTranslations,
-    ...chartsTranslations,
-    ...messagingTranslations,
-    ...sectionNavTranslations,
-    ...chatTranslations,
-    ...receiptsTranslations,
-    ...billingTranslations,
-  }).map(([key, value]) => [key, value.en]),
-);
+const bundles = {
+  ...notificationsTranslations,
+  ...chartsTranslations,
+  ...messagingTranslations,
+  ...sectionNavTranslations,
+  ...chatTranslations,
+  ...receiptsTranslations,
+  ...billingTranslations,
+  ...externalAiTranslations,
+};
+const translationsFor = (language) => Object.fromEntries(Object.entries(bundles).map(([key, value]) => [key, value[language] ?? value.en]));
+const translations = translationsFor('en');
+// The object-scope prototype scenes are drawn in German.
+const harnessLanguage = ['#chat-object-grants', '#external-ai-consent-objects'].includes(window.location.hash) ? 'de' : 'en';
 Object.assign(translations, {
   'harness.caseUpdated': 'Case updated',
   'harness.caseUpdatedBody': 'The case is ready for review.',
@@ -35,7 +39,7 @@ Object.assign(translations, {
 });
 
 const i18n = i18next.createInstance();
-i18n.init({ lng: 'en', fallbackLng: 'en', resources: { en: { translation: translations } }, interpolation: { escapeValue: false } });
+i18n.init({ lng: harnessLanguage, fallbackLng: 'en', resources: { en: { translation: translations }, de: { translation: translationsFor('de') } }, interpolation: { escapeValue: false } });
 
 // `#<entry id>` opens that entry alone at the real browser viewport, without the
 // harness controls, for rendered comparisons at exact widths (e.g. #setup-wizard).

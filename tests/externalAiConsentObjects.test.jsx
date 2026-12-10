@@ -1,0 +1,50 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { chatTranslations } from '../src/i18n/chatTranslations';
+import { externalAiTranslations } from '../src/i18n/externalAiTranslations';
+import { ExternalAiConsent } from '../src/externalAi/ExternalAiConsent';
+
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key, values = {}) => Object.entries(values).reduce((text, [name, value]) => text.replace(`{{${name}}}`, String(value)), chatTranslations[key]?.de || externalAiTranslations[key]?.de || key) }) }));
+afterEach(cleanup);
+const scope = { id: 's', label: 'Interviews', objects: [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }] };
+const data = { client: { name: 'Client' }, scope_choices: [{ id: '1', label: 'First' }, { id: '2', label: 'Second' }], selected_scope: { id: '1', object_scopes: [scope], groups: [{ id: 'r', label: 'Read', kind: 'read', object_scope: 's', members: [] }] } };
+it('submits the approval and object selections in the native form', async () => {
+  const api = { get: vi.fn().mockResolvedValue({ data }) };
+  const { container } = render(<ExternalAiConsent api={api} csrfToken="token" search={'?state=xyz&object_selection=%7B%22s%22%3A%22all%22%7D'} />);
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Read' }));
+  expect(screen.getByText('Namen maskiert')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /^Auswählen/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Alle' }));
+  fireEvent.click(screen.getByLabelText('Alpha'));
+  const form = container.querySelector('form');
+  const approve = screen.getByRole('button', { name: 'Zugriff freigeben' });
+  const fields = new FormData(form, approve);
+  expect(form.method).toBe('post');
+  expect(form.getAttribute('action')).toBe('/api/mcp/authorize/');
+  expect(fields.get('approved')).toBe('true');
+  expect(fields.get('csrfmiddlewaretoken')).toBe('token');
+  expect(fields.getAll('group_ids')).toEqual(['r']);
+  expect(JSON.parse(fields.get('object_selection'))).toEqual({ s: ['b'] });
+  expect(fields.getAll('object_selection')).toHaveLength(1);
+  expect(fields.get('state')).toBe('xyz');
+  const sent = [];
+  form.addEventListener('submit', (event) => { event.preventDefault(); sent.push(Object.fromEntries(new FormData(form, event.submitter))); });
+  fireEvent.click(approve);
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ approved: 'true', group_ids: 'r', project_id: '1', csrfmiddlewaretoken: 'token', state: 'xyz' });
+  expect(JSON.parse(sent[0].object_selection)).toEqual({ s: ['b'] });
+});
+it('offers retry after a failed project load', async () => {
+  const next = { ...data, selected_scope: { ...data.selected_scope, id: '2' } };
+  const api = { get: vi.fn().mockResolvedValueOnce({ data }).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ data: next }) };
+  render(<ExternalAiConsent api={api} csrfToken="token" search="?project_id=1" />);
+  await screen.findByRole('checkbox', { name: 'Read' });
+  fireEvent.mouseDown(screen.getByRole('combobox'));
+  fireEvent.click(screen.getByRole('option', { name: 'Second' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Erneut versuchen' }));
+  await waitFor(() => expect(api.get).toHaveBeenCalledTimes(3));
+  await screen.findByRole('checkbox', { name: 'Read' });
+  expect(new URL(api.get.mock.calls[2][0], 'http://localhost').searchParams.get('project_id')).toBe('2');
+});

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChatComposer } from '../src/chat/ChatComposer';
 import { ChatWorkspace } from '../src/chat/ChatWorkspace';
+import { ObjectGrantsEntry, ObjectConsentEntry } from './objectScopeEntries';
 import { ModelPicker } from '../src/chat/ModelPicker';
 import { ReceiptCaptureCard } from '../src/receipts/ReceiptCaptureCard';
 import { OperatorOverview } from '../src/billing/OperatorOverview';
@@ -1122,6 +1123,8 @@ function BillingOriginsEntry() {
 }
 
 export const entries = [
+  { id: 'chat-object-grants', label: 'Chat / Object scope grants (?fixture=picker opens the picker)', Component: ObjectGrantsEntry, fullViewport: true },
+  { id: 'external-ai-consent-objects', label: 'External AI / Consent with object scope', Component: ObjectConsentEntry, fullViewport: true },
   { id: 'theme-baseline', label: 'Theme / Shared baseline', Component: ThemeBaselineEntry },
   { id: 'mobile-bottom-nav', label: 'Navigation / Mobile bottom nav', Component: MobileBottomNavEntry },
   { id: 'section-nav', label: 'Navigation / Section nav', Component: SectionNavEntry },

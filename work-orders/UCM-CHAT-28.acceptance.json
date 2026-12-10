@@ -3,7 +3,7 @@
   "wo": "UCM-CHAT-28",
   "environment": {
     "mode": "local-stack",
-    "base_url": "http://127.0.0.1:4173",
+    "base_url": "http://127.0.0.1:5140",
     "prototype_dir": "work-orders/assets",
     "scope": "frontend"
   },

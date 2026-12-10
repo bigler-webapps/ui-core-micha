@@ -136,3 +136,31 @@ Land on `main` with a minor version bump and publish; record the version in Comp
 Gate #1 approved by the operator 2026-12-10 ("Freigegeben, starte DCM-CHAT-33"; covers DCM-CHAT-33, UCM-CHAT-28, MAANA-CHAT-27, MAANA-MCP-3 in this order).
 
 ## Completion
+
+
+<!-- acceptance:begin -->
+Acceptance (local-stack, http://127.0.0.1:5140; derived cause: none)
+
+| ID | Type | Status | Run time | Evidence | Reason |
+|---|---|---|---|---|---|
+| UCM-CHAT-28-T1 | T | pass | 2026-12-10 17:49 | .claude/scratch/acceptance-UCM-CHAT-28 @e258da8+66cbfd64; scope frontend, 1 tests, batched x3; shared batch wall 43.19s; reported test time 52.16s; files/classes: tests/chatExports.test.js 0.00s, tests/chatGrantLocaleRefresh.test.jsx 1.19s, tests/chatGroupGrants.test.jsx 3.77s, tests/chatGroupReauthorization.test.jsx 3.50s, tests/chatObjectScope.test.jsx 1.19s, tests/chatTranslations.test.js 0.02s, tests/externalAiAdoption.test.jsx 0.94s, tests/externalAiConnections.test.jsx 1.76s, tests/externalAiConsentObjects.test.jsx 1.05s, tests/i18nAggregate.test.js 0.10s, tests/packageEntries.test.js 38.64s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup | earlier tree: e258da8+66cbfd64 |
+| UCM-CHAT-28-T2 | T | pass | 2026-12-10 17:49 | .claude/scratch/acceptance-UCM-CHAT-28 @e258da8+66cbfd64; scope frontend, 1 tests, batched x3; shared batch wall 43.19s; reported test time 52.16s; files/classes: tests/chatExports.test.js 0.00s, tests/chatGrantLocaleRefresh.test.jsx 1.19s, tests/chatGroupGrants.test.jsx 3.77s, tests/chatGroupReauthorization.test.jsx 3.50s, tests/chatObjectScope.test.jsx 1.19s, tests/chatTranslations.test.js 0.02s, tests/externalAiAdoption.test.jsx 0.94s, tests/externalAiConnections.test.jsx 1.76s, tests/externalAiConsentObjects.test.jsx 1.05s, tests/i18nAggregate.test.js 0.10s, tests/packageEntries.test.js 38.64s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup | earlier tree: e258da8+66cbfd64 |
+| UCM-CHAT-28-T3 | T | pass | 2026-12-10 17:49 | .claude/scratch/acceptance-UCM-CHAT-28 @e258da8+66cbfd64; scope frontend, 9 tests, batched x3; shared batch wall 43.19s; reported test time 52.16s; files/classes: tests/chatExports.test.js 0.00s, tests/chatGrantLocaleRefresh.test.jsx 1.19s, tests/chatGroupGrants.test.jsx 3.77s, tests/chatGroupReauthorization.test.jsx 3.50s, tests/chatObjectScope.test.jsx 1.19s, tests/chatTranslations.test.js 0.02s, tests/externalAiAdoption.test.jsx 0.94s, tests/externalAiConnections.test.jsx 1.76s, tests/externalAiConsentObjects.test.jsx 1.05s, tests/i18nAggregate.test.js 0.10s, tests/packageEntries.test.js 38.64s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup | earlier tree: e258da8+66cbfd64 |
+| OBJ-V1 | V | unverified | 2026-12-10 17:53 | .claude/scratch/acceptance-UCM-CHAT-28 @e258da8+e54cb1f5 | dialog scroll capture at 375px: elementHandle.evaluate: Error: dialog scroll region is clipped |
+| OBJ-V2 | V | unverified | 2026-12-10 17:53 | .claude/scratch/acceptance-UCM-CHAT-28 @e258da8+e54cb1f5 | dialog scroll capture at 375px: elementHandle.evaluate: Error: dialog scroll region is clipped |
+| OBJ-V3 | V | unverified | 2026-12-10 17:53 | .claude/scratch/acceptance-UCM-CHAT-28 @e258da8+e54cb1f5 | dialog scroll capture at 375px: elementHandle.evaluate: Error: dialog scroll region is clipped |
+<!-- acceptance:end -->
+
+Tier 3. Implementer: codex/gpt-6.1-terra (second dispatch; the first ended BLOCKED with no edits after a hook rejected a Python heredoc). Orchestrator fixes: `ChatGroupGrants` exported from the chat sub-path entry (`src/entries/chat.js`, not `src/index.js`), `ExternalAi.objects*` keys for the consent page, version 4.48.0, harness routes aligned to the protocol (`#chat-object-grants`, `?fixture=picker`, `#external-ai-consent-objects`) with German bundles, acceptance `base_url` set to the harness port 5140.
+
+Self-check against Part A: scope row, in-place picker, all state, chips, consent picker and masking chip present; payload carries every scope selection whenever scopes exist (dcm 3.62.0 clears an omitted one); catalogue without scopes unchanged; write rows keep their caption after the round-2 fix.
+
+Review: round 1 raised 4 (version, consent approval assertion, forged query, picker accessible name), all fixed. Round 2 (closing) raised 7 after dedup: scoped write group lost its policy caption (fixed), search field accessible name (fixed), "None" save path (test added), two test gaps carried (`work-orders/carried.md`). No blocker. review: codex/gpt-6-luna lenses envelope, regression, duplication, tests, sec_review, ui_review; envelope, regression, tests, sec_review, ui_review codex/gpt-6.1-terra.
+
+Carried rows resolved: UCM-CHAT-25 `tests/externalAiConnections.test.jsx` (approval request asserted via captured submit form data in `tests/externalAiConsentObjects.test.jsx`), UCM-CHAT-25 `src/externalAi/ExternalAiConsent.jsx` (retry button after a failed project load, tested). Removed from carried.md by hand because it is in list form.
+
+Acceptance: UCM-CHAT-28-T1..T3 pass (tree e258da8+66cbfd64 at the time of the run). OBJ-V1..V3 unverified: `acceptance.py` refuses the 375 px capture because the pinned prototype scene renders clipped at 375 px ("dialog scroll region is clipped"); the app captures exist, the prototype is not changeable here. Manual look at the app at 375 px (picker open) matches the prototype layout; the formal two-width side-by-side needs an operator confirmation or an exception.
+
+Released version for MAANA-CHAT-27 and MAANA-MCP-3: @micha.bigler/ui-core-micha 4.48.0 (publish follows the push from main).
+
+Part B: accurate (one error: `src/index.js:164` is not a chat export surface, the chat entry is `src/entries/chat.js`; found by the Orchestrator).

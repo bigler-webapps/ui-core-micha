@@ -4,6 +4,7 @@ import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
+import { ObjectScopeChip, ObjectScopePicker, scopeSelections } from './ObjectScopePicker';
 
 const policyKey = (members) => {
   const policies = new Set(members.map((member) => member.confirmation).filter(Boolean));
@@ -17,6 +18,7 @@ export default function ChatGroupGrants({ chatId, api }) {
   const [open, setOpen] = useState(false);
   const [projection, setProjection] = useState(null);
   const [draft, setDraft] = useState([]);
+  const [objects, setObjects] = useState({});
   const [disabledInitiallyEnabled, setDisabledInitiallyEnabled] = useState([]);
   const [expanded, setExpanded] = useState([]);
   const [state, setState] = useState('idle');
@@ -66,6 +68,7 @@ export default function ChatGroupGrants({ chatId, api }) {
       setProjection(result);
       if (!preserveDraft || saveSucceeded || !projection) {
         setDraft(result.groups.filter((group) => group.enabled).map((group) => group.id));
+        setObjects(scopeSelections(result.object_scopes));
         setDisabledInitiallyEnabled([]);
       }
       if (!preserveDraft) setExpanded([]);
@@ -80,12 +83,13 @@ export default function ChatGroupGrants({ chatId, api }) {
     setState('saving');
     try {
       const reauthorizeGroupIds = disabledInitiallyEnabled.filter((id) => draft.includes(id));
-      const request = api.saveGroupGrants(chatId, { group_ids: draft, grant_revision: projection.grant_revision, catalogue_revision: projection.catalogue_revision, ...(reauthorizeGroupIds.length ? { reauthorize_group_ids: reauthorizeGroupIds } : {}) }, ...(language ? [{ language }] : []));
+      const request = api.saveGroupGrants(chatId, { group_ids: draft, grant_revision: projection.grant_revision, catalogue_revision: projection.catalogue_revision, ...(projection.object_scopes?.length ? { object_selection: objects } : {}), ...(reauthorizeGroupIds.length ? { reauthorize_group_ids: reauthorizeGroupIds } : {}) }, ...(language ? [{ language }] : []));
       pendingSave.current = request;
       const result = await request;
       if (current !== generation.current) return;
       setProjection(result);
       setDraft(result.groups.filter((group) => group.enabled).map((group) => group.id));
+      setObjects(scopeSelections(result.object_scopes));
       setDisabledInitiallyEnabled([]);
       setState('saved');
     } catch (error) {
@@ -112,13 +116,14 @@ export default function ChatGroupGrants({ chatId, api }) {
           const groups = projection.groups.filter((group) => group.kind === kind);
           return <Box key={kind} sx={{ mb: 2 }}>
             <Typography variant="subtitle2" sx={{ mb: 1 }}>{t(kind === 'read' ? 'Chat.grantsRead' : 'Chat.grantsWrite')}</Typography>
+            {kind === 'read' && (projection.object_scopes || []).map((scope) => <ObjectScopePicker key={scope.id} scope={scope} selection={objects[scope.id]} disabled={state === 'saving' || state === 'stale'} onChange={(selection) => { setObjects((items) => ({ ...items, [scope.id]: selection })); setState('idle'); }} />)}
             {!groups.length ? <Typography variant="body2" color="text.secondary">{t(kind === 'read' ? 'Chat.grantsNoRead' : 'Chat.grantsNoWrite')}</Typography> : groups.map((group) => {
               const isExpanded = expanded.includes(group.id);
               const policy = kind === 'write' ? policyKey(group.members) : null;
               return <Box key={group.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, mb: 1, minWidth: 0 }}>
                 <Stack direction="row" alignItems="center" sx={{ px: 1, py: 0.5 }}>
                   <IconButton aria-label={group.label} aria-expanded={isExpanded} onClick={() => setExpanded((items) => isExpanded ? items.filter((id) => id !== group.id) : [...items, group.id])}><ExpandMoreIcon sx={{ transform: isExpanded ? 'rotate(180deg)' : undefined }} /></IconButton>
-                  <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}><Typography variant="body2">{group.label}</Typography><Typography variant="caption" color="text.secondary">{t('Chat.grantsCount', { available: group.members.filter((member) => member.available).length, total: group.members.length })}{policy ? ` · ${t(policy)}` : ''}</Typography></Box>
+                  <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}><Typography variant="body2">{group.label}</Typography>{kind === 'read' && group.object_scope ? <ObjectScopeChip scope={(projection.object_scopes || []).find((scope) => scope.id === group.object_scope)} selection={objects[group.object_scope]} /> : <Typography variant="caption" color="text.secondary">{t('Chat.grantsCount', { available: group.members.filter((member) => member.available).length, total: group.members.length })}{policy ? ` · ${t(policy)}` : ''}</Typography>}</Box>
                   <Switch checked={draft.includes(group.id)} disabled={!group.editable || state === 'saving' || state === 'stale'} onChange={(event) => { if (!event.target.checked && group.enabled) setDisabledInitiallyEnabled((items) => items.includes(group.id) ? items : [...items, group.id]); setDraft((items) => event.target.checked ? [...items, group.id] : items.filter((id) => id !== group.id)); setState('idle'); }} slotProps={{ input: { 'aria-label': group.label } }} />
                 </Stack>
                 {group.enabled && group.members.some((member) => member.available && !member.effective) ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 2, pb: 1 }}>{t('Chat.grantsReauthorizeHint')}</Typography> : null}
