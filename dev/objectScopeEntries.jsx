@@ -5,7 +5,7 @@ import { ExternalAiConsent } from '../src/externalAi/ExternalAiConsent';
 
 const theme = createTheme({ palette: { primary: { main: '#3D5A99' } } });
 const scope = { id: 'interviews', label: 'Interviews', objects: Array.from({ length: 12 }, (_, i) => ({ id: String(i + 1), label: `Interview ${String(i + 1).padStart(2, '0')}` })), selection: ['1', '2', '4'] };
-const groups = ['Ganzes Codebuch', 'Fragen', 'Antworten', 'Codierungen', 'Interessante Stellen', 'Statistik', 'Alle Cases'].map((label, i) => ({ id: String(i), label, kind: 'read', enabled: i < 4, editable: true, members: [{ id: 'm', label, available: true, effective: true }], ...(i > 0 && i < 5 ? { object_scope: 'interviews' } : {}) }));
+const groups = ['Ganzes Codebuch', 'Fragen', 'Antworten', 'Codierungen', 'Interessante Stellen', 'Statistik', 'Alle Cases'].map((label, i) => ({ id: String(i), label, kind: 'read', enabled: i < 4, editable: true, members: [i === 4 ? { id: 'm', label, available: false, effective: false, unavailable_reason: 'Benötigt Antworten und Codings' } : { id: 'm', label, available: true, effective: true }], ...(i > 0 && i < 5 ? { object_scope: 'interviews' } : {}) }));
 const projection = { supported: true, grant_revision: '1', catalogue_revision: '1', object_scopes: [scope], groups };
 const api = { getGroupGrants: async () => projection, saveGroupGrants: async () => projection };
 const consent = { client: { name: 'Claude' }, scope_choices: [{ id: '1', label: 'Pflege im Alltag' }], selected_scope: { id: '1', groups, object_scopes: [{ ...scope, selection: 'all' }] } };
@@ -20,6 +20,14 @@ function Grants({ expanded }) {
       const button = root.current?.querySelector('button');
       if (!button) { setTimeout(open, 30); return; }
       button.click();
+      if (!expanded) {
+        const showRequirement = () => {
+          if (cancelled) return;
+          const toggle = document.querySelector('[role="dialog"] button[aria-label="Interessante Stellen"]');
+          if (toggle) toggle.click(); else setTimeout(showRequirement, 30);
+        };
+        showRequirement();
+      }
       if (expanded) {
         const expand = () => {
           if (cancelled) return;
