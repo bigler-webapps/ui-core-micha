@@ -31,7 +31,7 @@
 
 ## Mandatory prototype acceptance criteria
 
-Prototype: `ui-core-micha/work-orders/assets/app-prototype.html@5bc02e7`, scene `?scene=object-grants`, checklist section `#acceptance`.
+Prototype: `ui-core-micha/work-orders/assets/app-prototype.html@392c1ac`, scene `?scene=object-grants`, checklist section `#acceptance`.
 Covered screens: Chat-Freigaben with the scope row collapsed (OBJ-V1), with the picker open (OBJ-V2), Zugriff freigeben in the all state (OBJ-V3), each at 375 and 1280 px.
 Adopted criteria: OBJ-V1, OBJ-V2, OBJ-V3 with their expected results. OBJ-T1 to OBJ-T4 are backend behaviour and are adopted by DCM-CHAT-33, MAANA-CHAT-27 and MAANA-MCP-3.
 Visual/UX parity guardrail: layout, hierarchy, copy and states as drawn; the Maana accent colour comes from the consumer theme.
@@ -125,7 +125,7 @@ Tier 3: envelope, regression, duplication and tests lenses plus the UI lens; the
 
 ## Verification
 
-Run `work-orders/UCM-CHAT-28.acceptance.json` (T rows through `tests.py --repo ui-core-micha --scope frontend --wo UCM-CHAT-28 --select <file>`, V rows OBJ-V1 to OBJ-V3 in the harness) and the rendered two-width side-by-side against `app-prototype.html@5bc02e7?scene=object-grants`. Note: the prototype scene loads only through `?scene=object-grants`. The V rows are not judge-eligible: ui-core-micha's harness is a static Vite page with synthetic props and no seeded app scope, so no `synthetic_seed` applies; import the verdicts manually after the side-by-side.
+Run `work-orders/UCM-CHAT-28.acceptance.json` (T rows through `tests.py --repo ui-core-micha --scope frontend --wo UCM-CHAT-28 --select <file>`, V rows OBJ-V1 to OBJ-V3 in the harness) and the rendered two-width side-by-side against `app-prototype.html@392c1ac?scene=object-grants`. Note: the prototype scene loads only through `?scene=object-grants`. The V rows are not judge-eligible: ui-core-micha's harness is a static Vite page with synthetic props and no seeded app scope, so no `synthetic_seed` applies; import the verdicts manually after the side-by-side.
 
 ## Register + commit
 
