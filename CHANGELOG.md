@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.49.2 - UCM-RCPT-3
+
+`ReceiptCaptureCard`: the recognition frames lie on the receipt photo (portrait and landscape); the preview wrapper takes the image's own size instead of the card width.
+
 ## 4.49.1 - UCM-CHAT-31
 
 `ExternalAiConsent`: the card keeps one 640 px width from 688 px viewports up, regardless of its content.

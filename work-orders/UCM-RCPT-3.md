@@ -117,3 +117,18 @@ Register row via `wo.py`; status `in-review` after landing until RCPT3-O1 is rec
 Gate #1 approved by the operator 2026-12-11 (answer "Übergabetext" in the BCO Expertenchat; Tier 3, no prototype).
 
 ## Completion
+
+- Implementer: codex/gpt-6.1-terra medium (RAN). Fix: the preview wrapper is `display: inline-block; alignSelf: flex-start; maxWidth: 100%` in both phases, so the frames refer to the image's own size. The first version lacked `alignSelf`: the column Stack stretched the wrapper to card width (found by envelope and ui_review, fixed by the Orchestrator, a one-property correction).
+- Review: lenses envelope, regression, duplication, tests, sec_review, ui_review; 2 rounds; 2 raised, 1 accepted (blocker, fixed), 1 rejected (reading-phase frames: no receipt exists before the phase turns to review, so the reading phase never carries frames; the test asserts the wrapper there and the frames in review).
+- Tests: affected set tests/receiptsOverlayPlacement, receiptsComponents, receiptsReviewFixes: 35 tests green. RCPT3-T1: pass (acceptance.py, tree 1cc2a86+a858b752).
+- RCPT3-O1: open, to be recorded after the consumer pin update (bigler-consult staging).
+- Part B: accurate. Pre-existing red: none seen.
+
+
+<!-- acceptance:begin -->
+Acceptance (local-stack, ; derived cause: none)
+
+| ID | Type | Status | Run time | Evidence | Reason |
+|---|---|---|---|---|---|
+| RCPT3-T1 | T | pass | 2026-12-11 20:37 | .claude/scratch/acceptance-UCM-RCPT-3 @1cc2a86+7b7c0a03; scope frontend, 35 tests; wall 7.80s; reported test time 0.62s; files/classes: tests/receiptsOverlayPlacement.test.jsx 0.62s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 16.27s; reported test time 1.94s; files/classes: tests/receiptsComponents.test.jsx 1.94s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 27.47s; reported test time 3.51s; files/classes: tests/receiptsReviewFixes.test.jsx 3.51s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+<!-- acceptance:end -->
