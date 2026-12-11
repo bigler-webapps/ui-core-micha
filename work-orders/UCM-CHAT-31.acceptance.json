@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "wo": "UCM-CHAT-31",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "scope": "frontend"
+  },
+  "actors": { "user": {} },
+  "criteria": [
+    {"id": "UCM-CHAT-31-T1", "type": "T", "scope": "frontend", "select": [
+      "tests/externalAiConsentLayout.test.jsx", "tests/externalAiConsentObjects.test.jsx", "tests/themeCompleteness.test.js"
+    ]}
+  ]
+}
