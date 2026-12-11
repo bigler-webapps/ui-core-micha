@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "wo": "UCM-CHAT-30",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "scope": "frontend"
+  },
+  "actors": { "user": {} },
+  "criteria": [
+    {"id": "CONS-T1", "type": "T", "scope": "frontend", "select": "tests/externalAiConsentObjects.test.jsx"},
+    {"id": "CONS-T2", "type": "T", "scope": "frontend", "select": "tests/externalAiConsentLayout.test.jsx"},
+    {"id": "UCM-CHAT-30-T3", "type": "T", "scope": "frontend", "select": [
+      "tests/externalAiAdoption.test.jsx", "tests/externalAiConnections.test.jsx", "tests/chatObjectScope.test.jsx",
+      "tests/chatGroupGrants.test.jsx", "tests/chatTranslations.test.js", "tests/packageEntries.test.js",
+      "tests/i18nAggregate.test.js", "tests/themeCompleteness.test.js"
+    ]}
+  ]
+}
