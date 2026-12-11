@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.49.1 - UCM-CHAT-31
+
+`ExternalAiConsent`: the card keeps one 640 px width from 688 px viewports up, regardless of its content.
+
 ## 4.49.0 - UCM-CHAT-30
 
 `ExternalAiConsent` is redesigned: one padded card with chips in sections, «Nur lesen», per-scope «Alle | Auswahl», nothing preselected. Keys: removed `ExternalAi.requestedAccess`; new `readOnly`, `fromScope`, `projectWide`, `selection`.

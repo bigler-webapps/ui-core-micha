@@ -117,3 +117,8 @@ Land on `main` with a patch version bump and publish; record the version in Comp
 Gate #1 approved by the operator 2026-12-11 ("Gibst du mir die Übergabetexte?" on the summary of DCM-CHAT-37, UCM-CHAT-31, the MAANA-MCP-6 follow-up and MAANA-TRN-15; covers DCM-CHAT-37, UCM-CHAT-31 and the MAANA-MCP-6 follow-up in this order).
 
 ## Completion
+
+- Released as 4.49.1 (patch). Implementer: codex/gpt-6.1-terra. Change: card wrapper `width: '100%'`, `boxSizing: 'border-box'`, `maxWidth: 688` (padding 24 px each side gives 640 px card from 688 px up).
+- Gate: externalAiConsentLayout, externalAiConsentObjects, themeCompleteness green (46 tests).
+- Review round 1: 1 raised (tests lens: no width test, defect), rejected: the Envelope explicitly rules out a new test (jsdom does not lay out widths); binding evidence is CONS-V1/CONS-V2 in MAANA-MCP-6. Part B: accurate.
+- Version for MAANA-MCP-6: ui-core-micha 4.49.1.

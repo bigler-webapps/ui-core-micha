@@ -36,7 +36,7 @@ export function ExternalAiConsent({ search = window.location.search, csrfToken, 
   const groups = (scope?.groups || []).filter((group) => group.kind === 'read');
   const valid = data?.scope_choices?.some((choice) => String(choice.id) === String(scope?.id));
   const scopes = scope?.object_scopes || [];
-  return <Box sx={{ px: { xs: 1.5, sm: 3 }, py: { xs: 2, sm: 5 }, maxWidth: 688, mx: 'auto' }}><Paper variant="outlined" sx={EXTERNAL_AI_CONSENT_CARD_SX}>
+  return <Box sx={{ px: { xs: 1.5, sm: 3 }, py: { xs: 2, sm: 5 }, width: '100%', maxWidth: 688, boxSizing: 'border-box', mx: 'auto' }}><Paper variant="outlined" sx={EXTERNAL_AI_CONSENT_CARD_SX}>
     <Box sx={{ px: { xs: 2, sm: 4 }, pt: { xs: 2.5, sm: 3.5 }, pb: 2.5 }}>
       <Typography component="h1" variant="h5" gutterBottom>{t('ExternalAi.consentTitle')}</Typography>
       {data && <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1}><Avatar sx={{ bgcolor: 'primary.light', color: 'primary.contrastText', width: 32, height: 32 }}>{data.client.name[0].toLocaleUpperCase()}</Avatar><Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{data.client.name}</Typography><Chip size="small" label={t('ExternalAi.readOnly')} />{!!scopes.length && <Chip size="small" label={t('ExternalAi.namesMasked')} />}</Stack>}
