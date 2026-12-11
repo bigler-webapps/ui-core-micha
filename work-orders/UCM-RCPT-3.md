@@ -114,4 +114,6 @@ Register row via `wo.py`; status `in-review` after landing until RCPT3-O1 is rec
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-11 (answer "Übergabetext" in the BCO Expertenchat; Tier 3, no prototype).
+
 ## Completion
