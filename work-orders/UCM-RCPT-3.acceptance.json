@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "wo": "UCM-RCPT-3",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "scope": "frontend"
+  },
+  "actors": { "user": {} },
+  "criteria": [
+    {"id": "RCPT3-T1", "type": "T", "scope": "frontend", "select": [
+      "tests/receiptsOverlayPlacement.test.jsx", "tests/receiptsComponents.test.jsx", "tests/receiptsReviewFixes.test.jsx"
+    ]}
+  ]
+}
