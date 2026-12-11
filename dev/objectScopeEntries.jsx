@@ -46,4 +46,12 @@ export function ObjectGrantsEntry() {
   const expanded = new URLSearchParams(window.location.search).get('fixture') === 'picker';
   return <ThemeProvider theme={theme}><Grants expanded={expanded} /></ThemeProvider>;
 }
-export function ObjectConsentEntry() { return <ThemeProvider theme={theme}><ExternalAiConsent api={consentApi} search="?project_id=1" csrfToken="synthetic" /></ThemeProvider>; }
+export function ObjectConsentEntry() {
+  const root = useRef(null);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('fixture') !== 'picker') return;
+    const timer = setInterval(() => { const button = [...(root.current?.querySelectorAll('button') || [])].find((item) => item.textContent === 'Auswahl'); if (button) { button.click(); clearInterval(timer); } }, 30);
+    return () => clearInterval(timer);
+  }, []);
+  return <ThemeProvider theme={theme}><div ref={root}><ExternalAiConsent api={consentApi} search="?project_id=1" csrfToken="synthetic" /></div></ThemeProvider>;
+}

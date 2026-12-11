@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Box, Button, Checkbox, Chip, CircularProgress, FormControl, FormControlLabel, InputLabel, MenuItem, Paper, Select, Stack, Typography } from '@mui/material';
+import { Alert, Avatar, Box, Button, Chip, CircularProgress, FormControl, InputLabel, MenuItem, Paper, Select, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../auth/apiClient';
-import { ObjectScopeChip, ObjectScopePicker, scopeSelections } from '../chat/ObjectScopePicker';
+import { ConsentSections } from './ConsentControls';
 
+export const EXTERNAL_AI_CONSENT_CARD_SX = { overflow: 'hidden' };
 const endpoint = '/api/mcp/authorize/';
 const reserved = new Set(['project_id', 'group_ids', 'approved', 'csrfmiddlewaretoken', 'object_selection']);
 
@@ -27,15 +28,19 @@ export function ExternalAiConsent({ search = window.location.search, csrfToken, 
       if (!active) return;
       const value = response.data;
       if (!value?.client?.name || !Array.isArray(value.scope_choices)) throw new Error('Invalid response');
-      setData(value); setObjects(scopeSelections(value.selected_scope?.object_scopes)); setStatus('ready');
+      setData(value); setObjects(Object.fromEntries((value.selected_scope?.object_scopes || []).map((item) => [item.id, Array.isArray(item.selection) ? item.selection : 'all']))); setStatus('ready');
     }).catch(() => { if (active) setStatus('error'); });
     return () => { active = false; };
   }, [api, search, project, attempt]);
   const scope = data?.selected_scope;
   const groups = (scope?.groups || []).filter((group) => group.kind === 'read');
   const valid = data?.scope_choices?.some((choice) => String(choice.id) === String(scope?.id));
-  return <Box sx={{ p: { xs: 2, sm: 3 }, maxWidth: 520, mx: 'auto' }}><Paper>
-    <Typography component="h1" variant="h5" gutterBottom>{t('ExternalAi.consentTitle')}</Typography>
+  const scopes = scope?.object_scopes || [];
+  return <Box sx={{ px: { xs: 1.5, sm: 3 }, py: { xs: 2, sm: 5 }, maxWidth: 688, mx: 'auto' }}><Paper variant="outlined" sx={EXTERNAL_AI_CONSENT_CARD_SX}>
+    <Box sx={{ px: { xs: 2, sm: 4 }, pt: { xs: 2.5, sm: 3.5 }, pb: 2.5 }}>
+      <Typography component="h1" variant="h5" gutterBottom>{t('ExternalAi.consentTitle')}</Typography>
+      {data && <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1}><Avatar sx={{ bgcolor: 'primary.light', color: 'primary.contrastText', width: 32, height: 32 }}>{data.client.name[0].toLocaleUpperCase()}</Avatar><Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{data.client.name}</Typography><Chip size="small" label={t('ExternalAi.readOnly')} />{!!scopes.length && <Chip size="small" label={t('ExternalAi.namesMasked')} />}</Stack>}
+    </Box>
     {status === 'loading' && !data && <CircularProgress aria-label={t('ExternalAi.loading')} size={24} />}
     {status === 'error' && <Alert severity="error" action={<Button onClick={() => setAttempt((value) => value + 1)}>{t('ExternalAi.retry')}</Button>}>{t('ExternalAi.unavailable')}</Alert>}
     {data && <Box component="form" method="post" action={endpoint}>
@@ -43,25 +48,18 @@ export function ExternalAiConsent({ search = window.location.search, csrfToken, 
       <input type="hidden" name="csrfmiddlewaretoken" value={csrfToken || ''} />
       <input type="hidden" name="project_id" value={scope?.id || ''} />
       {!!scope?.object_scopes?.length && <input type="hidden" name="object_selection" value={JSON.stringify(objects)} />}
-      <Typography component="div" sx={{ mb: 2, overflowWrap: 'anywhere' }}>{data.client.name}{!!scope?.object_scopes?.length && <Chip size="small" label={t('ExternalAi.namesMasked')} />}</Typography>
+      <Box sx={{ borderTop: 1, borderColor: 'divider', px: { xs: 2, sm: 4 }, pt: 3, pb: 1 }}>
       <FormControl fullWidth sx={{ mb: 2 }}><InputLabel id="external-ai-project">{t('ExternalAi.project')}</InputLabel>
         <Select labelId="external-ai-project" label={t('ExternalAi.project')} value={status === 'ready' ? (scope ? String(scope.id) : '') : project} onChange={(event) => { setSelected([]); setStatus('loading'); setProject(event.target.value); }}>
           {data.scope_choices.map((choice) => <MenuItem key={choice.id} value={String(choice.id)}>{choice.label}</MenuItem>)}
         </Select>
       </FormControl>
       {status === 'loading' && <CircularProgress aria-label={t('ExternalAi.loading')} size={24} />}
-      <Typography component="h2" variant="subtitle1">{t('ExternalAi.requestedAccess')}</Typography>
-      <Stack spacing={1} sx={{ mt: 1 }}>
-        {status === 'ready' && (scope?.object_scopes || []).map((item) => <ObjectScopePicker key={item.id} scope={item} selection={objects[item.id]} prefix="ExternalAi" onChange={(selection) => setObjects((current) => ({ ...current, [item.id]: selection }))} />)}
-        {status === 'ready' && groups.map((group) => <Box key={group.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1, overflowWrap: 'anywhere' }}>
-          <FormControlLabel control={<Checkbox name="group_ids" value={group.id} checked={selected.includes(group.id)} onChange={(event) => setSelected((items) => event.target.checked ? [...items, group.id] : items.filter((id) => id !== group.id))} />} label={group.label} />
-          {group.object_scope && <ObjectScopeChip scope={(scope.object_scopes || []).find ( (item) => item.id === group.object_scope)} selection={objects[group.object_scope]} prefix="ExternalAi" />}
-          {groupSummary?.(scope.id, group.id) && <Typography variant="body2" color="text.secondary">{groupSummary(scope.id, group.id)}</Typography>}
-          {(group.members || []).map((member) => <Typography key={member.id} variant="body2" color="text.secondary">{member.label}{!member.available ? ` · ${t('ExternalAi.memberUnavailable')}` : ''}</Typography>)}
-        </Box>)}
-      </Stack>
+      {status === 'ready' && <ConsentSections groups={groups} scopes={scopes} selected={selected} setSelected={setSelected} groupSummary={groupSummary} projectId={scope?.id} objects={objects} setObjects={setObjects} />}
       {helpText && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{helpText}</Typography>}
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} justifyContent="flex-end" sx={{ mt: 2 }}>
+      </Box>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} justifyContent="flex-end" sx={{ p: { xs: 2, sm: 3 }, bgcolor: 'background.subtle' }}>
+        {selected.map((id) => <input key={id} type="hidden" name="group_ids" value={id} />)}
         <Button type="submit" name="approved" value="false">{t('ExternalAi.deny')}</Button>
         <Button type="submit" name="approved" value="true" variant="contained" disabled={status !== 'ready' || !csrfToken || !valid || !selected.length}>{t('ExternalAi.approve')}</Button>
       </Stack>

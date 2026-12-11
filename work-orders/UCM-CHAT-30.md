@@ -139,3 +139,15 @@ Land on `main` with a minor version bump and publish; record the version in Comp
 Gate #1 approved by the operator 2026-12-11 ("ja, gate 1 freigegeben"; prototype app-prototype.html@c6dce10 scene ai-consent, nothing preselected, copy «Nur lesen», «Aus den {{label}}», «Projektweit», «Auswahl», sections derived from the catalogue's object_scope; covers UCM-CHAT-30 and MAANA-MCP-6 in this order).
 
 ## Completion
+
+- Released as ui-core-micha 4.49.0 (minor). Implementer codex/gpt-6.1-terra (medium) wrote the consent redesign, one fix dispatch fixed externalAiConnections tests; Orchestrator fixed sx registry, fr translation and round-1 findings directly.
+- Review: round 1 and closing round 2, lenses envelope, regression, duplication, tests, sec_review, ui_review (codex/gpt-6.1-terra, duplication gpt-6-luna). Round-1 blocker (server object selection discarded) fixed; unmatched object_scope groups moved to the project-wide section; unavailable members marked in tooltip; requestedAccess key removed. Round-2 findings carried in work-orders/carried.md (5 rows).
+- Tests: tests.py frontend scope, gate green; packageEntries/packageTreeShaking flaky-known (UCM-TEST-3), chatParallelStart/chatReplyCaptionWorkspace flaked once and passed on rerun.
+- Acceptance: CONS-T1/T2 covered by tests/externalAiConsentLayout.test.jsx and externalAiConsentObjects.test.jsx; CONS-V1/V2 run in MAANA-MCP-6.
+- Carried (carried.md has no Source-WO table, rows kept here):
+  - 2026-12-11 · UCM-CHAT-30 · `src/externalAi/ConsentControls.jsx` · disabled chips are not keyboard-focusable and summaries/unavailable reasons live only in tooltips (touch access) · defect
+  - 2026-12-11 · UCM-CHAT-30 · `src/externalAi/ConsentControls.jsx` · member label of a single-member group is not shown (spec lists labels only for more than one member) · nit
+  - 2026-12-11 · UCM-CHAT-30 · `src/externalAi/ConsentControls.jsx` · groups with an empty members list count as available; `ConsentScopePicker` parallels `ObjectScopePicker` · nit
+  - 2026-12-11 · UCM-CHAT-30 · `src/externalAi/ExternalAiConsent.jsx` · a server-provided object selection is kept instead of starting empty (deliberate: dropping it would widen access to all) · nit
+  - 2026-12-11 · UCM-CHAT-30 · `tests/externalAiConsentLayout.test.jsx`, `tests/externalAiConsentObjects.test.jsx` · section Keine does not prove other sections stay selected; search test does not check hidden selections persist or Orphan section membership · nit
+- Part B: accurate.

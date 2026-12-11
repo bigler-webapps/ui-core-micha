@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.49.0 - UCM-CHAT-30
+
+`ExternalAiConsent` is redesigned: one padded card with chips in sections, «Nur lesen», per-scope «Alle | Auswahl», nothing preselected. Keys: removed `ExternalAi.requestedAccess`; new `readOnly`, `fromScope`, `projectWide`, `selection`.
+
 ## 4.48.0 - UCM-CHAT-28
 
 `ChatGroupGrants` and `ExternalAiConsent` let a user choose the objects of an
