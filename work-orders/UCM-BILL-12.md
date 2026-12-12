@@ -14,6 +14,8 @@ Each published offer has explicit CHF and optional fixed EUR prices for its appl
 
 New annual offers charge once per paid year and credit the displayed monthly allowance in twelve installments. The first is due at paid term start. Later boundaries follow the original UTC day and time plus calendar months, clamped to the last day of short months. Unused monthly credits expire at the next boundary or earlier loss of entitlement. Purchased packages retain their independent rules. Clearly distinguish amount per payment and credit per month. Changing the display currency never recalculates an agreed price. Never pass an unavailable currency through the generic USD formatting fallback. Keep the customer’s currency selection visible in offer, confirmation and purchase response.
 
+**Restore contract (BCO-UI-35).** For published offer responses, ignore late older or conflicting responses within the same app and subject. Never derive a new revision in the browser. Keep authorization on the server.
+
 ## Scope + non-goals
 
 - Target: ui-core-micha on main. Changes to linked repositories belong to their own orders.
@@ -27,13 +29,15 @@ Tier 3 · Effort: 6/10 · shared core.
 
 After DCM-BILL-18 through DCM-BILL-20. Align with BCO-AI-4 through BCO-AI-6. Use MAANA-AI-8 as the consumer.
 
+**Release role.** Contributor to the pilot release owned by UCM-BILL-13. No version bump, separate publish or consumer pin in this order. No major release is authorized. A major requires separate Operator approval naming the exact version.
+
 ## Risks
 
 A stale buy button could present the wrong price or charge a restricted user.
 
 ## Required evidence
 
-- UCM-BILL-12-T2 (frontend) — Render paid, free, internal, privileged, stale, exhausted, fractional and legacy cases. Assert matching currency and interval, disabled purchases and correct offer revision. Check keyboard controls and long labels. Verify independent EUR prices for monthly, annual and package offers, unchanged credits, missing EUR, tampered currency and an annual price clearly paired with monthly credits.
+- UCM-BILL-12-T2 (frontend) — Render paid, free, internal, privileged, stale, exhausted, fractional and legacy cases. Assert matching currency and interval, disabled purchases and correct offer revision. Check keyboard controls and long labels. Verify independent EUR prices for monthly, annual and package offers, unchanged credits, missing EUR, tampered currency and an annual price clearly paired with monthly credits. Restore regression under BCO-UI-35. Deliver a stale offer after refresh. Do not reopen checkout for its old price.
 
 Keep the public exports and existing component contracts compatible. Exercise the named component tests with synthetic data.
 

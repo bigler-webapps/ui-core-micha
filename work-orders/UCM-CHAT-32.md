@@ -21,6 +21,8 @@ Tier 3 · Effort: 1/10 · shared core.
 
 Independent of BCO billing and provider releases.
 
+**Release role.** Contributor to the pilot release owned by UCM-BILL-13. No version bump, separate publish or consumer pin in this order. No major release is authorized. A major requires separate Operator approval naming the exact version.
+
 ## Risks
 
 The same formatter feeds dividers. Removing its effort globally could silently change history markers. Managed turns may lack a model name.

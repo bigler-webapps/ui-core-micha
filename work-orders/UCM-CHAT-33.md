@@ -16,6 +16,8 @@ An eligible Operator can see “Sonnet · Claude-Abo” and “Sonnet · Anthrop
 
 Use the opaque ID as the list key, stored selection and equality key. Remove provider:family deduplication on the new contract. On invalidation clear the cached choice and disable send until the user selects a current entry. Keep funding visible on the trigger and in the list.
 
+**Restore contract (BCO-UI-35).** For effective policy and selection responses, ignore late older or conflicting responses within the same app and subject. Never derive a new revision in the browser. Keep authorization on the server.
+
 ## Scope + non-goals
 
 - Target: ui-core-micha on main. Changes to linked repositories belong to their own orders.
@@ -29,13 +31,15 @@ Tier 3 · Effort: 5/10 · shared core.
 
 After DCM-CHAT-38. The optional subscription extension requires DCM-CHAT-39. Coordinate BCO-AI-1 and BCO-AI-2. Provider extensions require separately cleared capability data.
 
+**Release role.** Contributor to the pilot release owned by UCM-BILL-13. No version bump, separate publish or consumer pin in this order. No major release is authorized. A major requires separate Operator approval naming the exact version.
+
 ## Risks
 
 Cached selections could silently change the payment source.
 
 ## Required evidence
 
-- UCM-CHAT-33-T2 (frontend) — Exercise missing, revoked and narrowed selections, app versus personal defaults, project switch, failed subscription, legacy selection and absent commercial sciCORE choice. Verify the request only uses the current public selection. Exercise two Sonnet entries with different funding, a valid explicit paid selection, a legacy ambiguous key, expiration between selection and send, project change, retry and revoked subscription. Count zero paid dispatches for every rejected choice.
+- UCM-CHAT-33-T2 (frontend) — Exercise missing, revoked and narrowed selections, app versus personal defaults, project switch, failed subscription, legacy selection and absent commercial sciCORE choice. Verify the request only uses the current public selection. Exercise two Sonnet entries with different funding, a valid explicit paid selection, a legacy ambiguous key, expiration between selection and send, project change, retry and revoked subscription. Count zero paid dispatches for every rejected choice. Restore regression under BCO-UI-35. Deliver a stale picker response after a newer revision. Keep the invalidated ID unselectable and prevent a stale send.
 
 Keep the public exports and existing component contracts compatible. Exercise the named component tests with synthetic data.
 

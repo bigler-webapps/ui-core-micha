@@ -18,6 +18,8 @@ Pre-existing teams start unbound unless an explicit verified link exists. Do not
 
 An unavailable or ambiguous binding shows a blocked billing state with the authorized team identity when known. No aggregate capacity across seats or accounts. Render the active team separately from other teams and personal credit.
 
+**Restore contract (BCO-UI-35).** For team package and binding responses, ignore late older or conflicting responses within the same app and subject. Never derive a new revision in the browser. Keep authorization on the server.
+
 ## Scope + non-goals
 
 - Target: ui-core-micha on main. Changes to linked repositories belong to their own orders.
@@ -31,13 +33,15 @@ Tier 3 · Effort: 5/10 · shared core.
 
 Requires DCM-BILL-21. Coordinate BCO-AI-7 and MAANA-AI-9.
 
+**Release role.** Release owner. After the other ready contributions, review the accumulated diff and changelog and run combined compatibility checks against both cores. After DCM publication is verified, publish one UCM minor to npm. Verify the exact artifact and record the version and workflow evidence for MAANA-AI-7 and BCO-AI-9. No app pin here. No major release is authorized. A major requires separate Operator approval naming the exact version.
+
 ## Risks
 
 Cached team data may leak across contexts or create an apparent personal liability.
 
 ## Required evidence
 
-- UCM-BILL-13-T2 (frontend) — Test seat count, full team, revoked seat, exhausted individual and team allowances, rapid team changes and omitted personal fallback. Verify only authorized owners see management actions. Test missing and ambiguous bindings and separate balances for two teams. Neither personal funds nor a second team can cover a shortfall.
+- UCM-BILL-13-T2 (frontend) — Test seat count, full team, revoked seat, exhausted individual and team allowances, rapid team changes and omitted personal fallback. Verify only authorized owners see management actions. Test missing and ambiguous bindings and separate balances for two teams. Neither personal funds nor a second team can cover a shortfall. Include the combined compatibility checks for the release and retain legacy consumer coverage. Restore regression under BCO-UI-35. Replay an older team response after a revoked seat. Keep the action disabled and the personal balance unavailable for team work.
 
 Keep the public exports and existing component contracts compatible. Exercise the named component tests with synthetic data.
 
@@ -47,6 +51,7 @@ Keep the public exports and existing component contracts compatible. Exercise th
 - Evidence locations: `tests/billingSeats.test.jsx`, `tests/billingSubscriptionSection.test.jsx`, `tests/billingApi.test.js`.
 - Environment: UCM Vitest and jsdom with the shared translation and theme setup.
 - Existing exported component surfaces only. Keep the existing layout. Consumer visual integration belongs to MAANA-AI-9.
+- Release files: `package.json`, `pnpm-lock.yaml` if affected, `CHANGELOG.md`.
 
 ## Preamble
 
