@@ -20,6 +20,8 @@ Use the opaque ID as the list key, stored selection and equality key. Remove pro
 
 ## Scope + non-goals
 
+After DCM-PRIV-13, DCM-CHAT-38 owns route eligibility under Standard and Context. UCM never sends field rules, detector exclusions or a mode. A protection change invalidating a choice must clear it without fallback.
+
 - Target: ui-core-micha on main. Changes to linked repositories belong to their own orders.
 - Existing capabilities: The shared chat kit already separates reply captions, change markers and model selection. DCM owns selection validation.
 - Non-goals: No client-side permission decisions, credentials, new routes, effort caption changes or activation of blocked providers. Keep labels and current layouts.
@@ -39,7 +41,7 @@ Cached selections could silently change the payment source.
 
 ## Required evidence
 
-- UCM-CHAT-33-T2 (frontend) — Exercise missing, revoked and narrowed selections, app versus personal defaults, project switch, failed subscription, legacy selection and absent commercial sciCORE choice. Verify the request only uses the current public selection. Exercise two Sonnet entries with different funding, a valid explicit paid selection, a legacy ambiguous key, expiration between selection and send, project change, retry and revoked subscription. Count zero paid dispatches for every rejected choice. Restore regression under BCO-UI-35. Deliver a stale picker response after a newer revision. Keep the invalidated ID unselectable and prevent a stale send.
+- UCM-CHAT-33-T2 (frontend) — Exercise missing, revoked and narrowed selections, app versus personal defaults, project switch, failed subscription, legacy selection and absent commercial sciCORE choice. Verify the request only uses the current public selection. Exercise two Sonnet entries with different funding, a valid explicit paid selection, a legacy ambiguous key, expiration between selection and send, project change, retry and revoked subscription. Count zero paid dispatches for every rejected choice. Restore regression under BCO-UI-35. Deliver a stale picker response after a newer revision. Keep the invalidated ID unselectable and prevent a stale send. Exercise loss of Context support, no automatic downgrade and no client masking keys on the wire.
 
 Keep the public exports and existing component contracts compatible. Exercise the named component tests with synthetic data.
 
@@ -109,6 +111,8 @@ Keep the public exports and existing component contracts compatible. Exercise th
 Use the configured orchestrator workflow and independent review for this snapshot. Record actual routing, scoped tests, acceptance results per criterion and outstanding findings here. Keep every row unverified until evidence exists. The existing carried list uses bullets. The table reader reported no open table. The existing entries were checked by path.
 
 ## Gate record
+
+2026-12-13 — Operator amendment in the BCO planning chat. Use app-owned Standard opt-in and Context opt-out after the standalone DCM-PRIV-13 release. Existing provider holds remain. Planning only. No new implementation, handover or promotion approval.
 
 Gate #1 approved by the operator 2026-12-12 (BCO planning chat, explicit reply approving the 23 pilot WOs, excluding Gemini and sciCORE). This approval covers UCM-CHAT-33 at 3e85ba3.
 
