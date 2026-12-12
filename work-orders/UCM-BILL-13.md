@@ -20,6 +20,8 @@ An unavailable or ambiguous binding shows a blocked billing state with the autho
 
 **Restore contract (BCO-UI-35).** For team package and binding responses, ignore late older or conflicting responses within the same app and subject. Never derive a new revision in the browser. Keep authorization on the server.
 
+**Pilot billing limits.** Present separate team purchases and team limits. No personal-to-team conversion, prorated switch, automatic reload, personal top-up prompt or balance transfer. Keep member and seat management independent of plan changes.
+
 ## Scope + non-goals
 
 - Target: ui-core-micha on main. Changes to linked repositories belong to their own orders.
@@ -41,7 +43,7 @@ Cached team data may leak across contexts or create an apparent personal liabili
 
 ## Required evidence
 
-- UCM-BILL-13-T2 (frontend) — Test seat count, full team, revoked seat, exhausted individual and team allowances, rapid team changes and omitted personal fallback. Verify only authorized owners see management actions. Test missing and ambiguous bindings and separate balances for two teams. Neither personal funds nor a second team can cover a shortfall. Include the combined compatibility checks for the release and retain legacy consumer coverage. Restore regression under BCO-UI-35. Replay an older team response after a revoked seat. Keep the action disabled and the personal balance unavailable for team work.
+- UCM-BILL-13-T2 (frontend) — Test seat count, full team, revoked seat, exhausted individual and team allowances, rapid team changes and omitted personal fallback. Verify only authorized owners see management actions. Test missing and ambiguous bindings and separate balances for two teams. Neither personal funds nor a second team can cover a shortfall. Include the combined compatibility checks for the release and retain legacy consumer coverage. Restore regression under BCO-UI-35. Replay an older team response after a revoked seat. Keep the action disabled and the personal balance unavailable for team work. Exhaustion and seat reassignment must never start checkout, redirect to a personal plan or offer a transfer.
 
 Keep the public exports and existing component contracts compatible. Exercise the named component tests with synthetic data.
 
@@ -112,6 +114,8 @@ Keep the public exports and existing component contracts compatible. Exercise th
 Use the configured orchestrator workflow and independent review for this snapshot. Record actual routing, scoped tests, acceptance results per criterion and outstanding findings here. Keep every row unverified until evidence exists. The existing carried list uses bullets. The table reader reported no open table. The existing entries were checked by path.
 
 ## Gate record
+
+2026-12-13 — Operator amendment in the BCO planning chat. Operator decisions 5A and 5B and explicit approval of the simplified billing scope. Purchased tokens survive cancellation in the original app. No automatic top-up. Follow the pilot limits in Part A and bigler-consult/WORK_ORDERS.md. Planning only. No new implementation, handover or promotion approval.
 
 Gate #1 approved by the operator 2026-12-12 (BCO planning chat, explicit reply approving the 23 pilot WOs, excluding Gemini and sciCORE). This approval covers UCM-BILL-13 at 3e85ba3.
 

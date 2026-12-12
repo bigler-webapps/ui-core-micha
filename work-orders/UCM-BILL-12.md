@@ -12,9 +12,11 @@ Use the signed-in app's public billing response. Show previews without charging.
 
 Each published offer has explicit CHF and optional fixed EUR prices for its applicable terms. This includes personal and team plans and token packages. The customer chooses among configured prices. Store integer minor units per currency. Missing EUR is unavailable, never zero or a converted CHF amount. Token quantities, app boundaries and CHF cost caps do not vary by sale currency. Bind checkout to the exact app, offer revision, term, currency and price identity. Preserve the contract currency on renewal and refund. No silent currency fallback.
 
-New annual offers charge once per paid year and credit the displayed monthly allowance in twelve installments. The first is due at paid term start. Later boundaries follow the original UTC day and time plus calendar months, clamped to the last day of short months. Unused monthly credits expire at the next boundary or earlier loss of entitlement. Purchased packages retain their independent rules. Clearly distinguish amount per payment and credit per month. Changing the display currency never recalculates an agreed price. Never pass an unavailable currency through the generic USD formatting fallback. Keep the customer’s currency selection visible in offer, confirmation and purchase response.
+New annual offers charge once per paid year and credit the displayed monthly allowance in twelve installments. The first is due at paid term start. Later boundaries follow the original UTC day and time plus calendar months, clamped to the last day of short months. Unused monthly credits expire at the next boundary or earlier loss of entitlement. Separately purchased tokens survive cancellation and term end. They remain usable without an active subscription wherever the app permits the feature, subject to limits. Keep them on the original account in the purchasing app. Never transfer them. Every top-up needs an explicit purchase. No automatic reload or overage payment. Agreed renewals and scheduled grants remain unchanged. Clearly distinguish amount per payment and credit per month. Changing the display currency never recalculates an agreed price. Never pass an unavailable currency through the generic USD formatting fallback. Keep the customer’s currency selection visible in offer, confirmation and purchase response.
 
 **Restore contract (BCO-UI-35).** For published offer responses, ignore late older or conflicting responses within the same app and subject. Never derive a new revision in the browser. Keep authorization on the server.
+
+**Pilot billing limits.** Keep the existing portal, cancellation and withdrawal paths. A different tariff, term or currency requires cancellation and explicit repurchase after expiry. Keep preview currency changes separate from a running agreement. Team plans require a separate purchase. No switch wizard, mid-term proration, pause, automatic package refund or new refund controls. At exhaustion offer a permitted manual purchase or waiting for the next applicable grant. No automatic checkout.
 
 ## Scope + non-goals
 
@@ -25,7 +27,7 @@ New annual offers charge once per paid year and credit the displayed monthly all
 
 ## Tier and prerequisites
 
-Tier 3 · Effort: 6/10 · shared core.
+Tier 3 · Effort: 5/10 · shared core.
 
 After DCM-BILL-18 through DCM-BILL-20. Align with BCO-AI-4 through BCO-AI-6. Use MAANA-AI-8 as the consumer.
 
@@ -37,7 +39,7 @@ A stale buy button could present the wrong price or charge a restricted user.
 
 ## Required evidence
 
-- UCM-BILL-12-T2 (frontend) — Render paid, free, internal, privileged, stale, exhausted, fractional and legacy cases. Assert matching currency and interval, disabled purchases and correct offer revision. Check keyboard controls and long labels. Verify independent EUR prices for monthly, annual and package offers, unchanged credits, missing EUR, tampered currency and an annual price clearly paired with monthly credits. Restore regression under BCO-UI-35. Deliver a stale offer after refresh. Do not reopen checkout for its old price.
+- UCM-BILL-12-T2 (frontend) — Render paid, free, internal, privileged, stale, exhausted, fractional and legacy cases. Assert matching currency and interval, disabled purchases and correct offer revision. Check keyboard controls and long labels. Verify independent EUR prices for monthly, annual and package offers, unchanged credits, missing EUR, tampered currency and an annual price clearly paired with monthly credits. Restore regression under BCO-UI-35. Deliver a stale offer after refresh. Do not reopen checkout for its old price. Verify no payment on exhaustion, refresh or retry. Only a deliberate action starts an eligible purchase. Show remaining purchased credit after term end without implying paid features remain unlocked. No mid-term switch controls.
 
 Keep the public exports and existing component contracts compatible. Exercise the named component tests with synthetic data.
 
@@ -107,6 +109,8 @@ Keep the public exports and existing component contracts compatible. Exercise th
 Use the configured orchestrator workflow and independent review for this snapshot. Record actual routing, scoped tests, acceptance results per criterion and outstanding findings here. Keep every row unverified until evidence exists. The existing carried list uses bullets. The table reader reported no open table. The existing entries were checked by path.
 
 ## Gate record
+
+2026-12-13 — Operator amendment in the BCO planning chat. Operator decisions 5A and 5B and explicit approval of the simplified billing scope. Purchased tokens survive cancellation in the original app. No automatic top-up. Follow the pilot limits in Part A and bigler-consult/WORK_ORDERS.md. Planning only. No new implementation, handover or promotion approval.
 
 Gate #1 approved by the operator 2026-12-12 (BCO planning chat, explicit reply approving the 23 pilot WOs, excluding Gemini and sciCORE). This approval covers UCM-BILL-12 at 3e85ba3.
 
