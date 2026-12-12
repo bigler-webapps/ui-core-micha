@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "wo": "UCM-BILL-12",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "scope": "frontend"
+  },
+  "actors": {},
+  "criteria": [
+    {
+      "id": "UCM-BILL-12-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingPlanPicker.test.jsx",
+        "tests/billingPurchases.test.jsx",
+        "tests/billingSubscriptionSection.test.jsx",
+        "tests/billingApi.test.js"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "wo": "UCM-CHAT-32",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "scope": "frontend"
+  },
+  "actors": {},
+  "criteria": [
+    {
+      "id": "UCM-CHAT-32-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/chatReplyCost.test.jsx",
+        "tests/chatThread.test.jsx",
+        "tests/chatReviewFixes.test.jsx",
+        "tests/chatPicker.test.jsx",
+        "tests/chatWorkspace.test.jsx"
+      ]
+    }
+  ]
+}
