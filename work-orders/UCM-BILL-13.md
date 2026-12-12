@@ -113,7 +113,9 @@ Use the configured orchestrator workflow and independent review for this snapsho
 
 ## Gate record
 
-Pending. Planning only.
+Gate #1 approved by the operator 2026-12-12 (BCO planning chat, explicit reply approving the 23 pilot WOs, excluding Gemini and sciCORE). This approval covers UCM-BILL-13 at 3e85ba3.
+
+The operator deferred implementation. Keep this WO planned and wait for an explicit start instruction. All prerequisites and later gates remain in effect.
 
 ## Completion
 
