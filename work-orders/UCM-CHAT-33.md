@@ -8,6 +8,14 @@ Use the effective selection list delivered by the app. Display the applicable de
 
 Keep selector identity, effort choices and cost preview per valid entry. On group, project or revision change remove stale choices. Require a valid active selection before sending. An exhausted subscription stays unavailable with no paid auto-switch. Preserve opt-out behavior. Keep private-lab choices out of commercial consumers. The managed picker currently filters families by provider. Require approved public family labels for future Gemini entries under BCO-AI-10. Leave unknown entries unavailable and keep the Gemini block until DCM-CHAT-40 is cleared.
 
+### Source-aware selection contract
+
+For managed chat, each public entry has an opaque server-issued selection ID, policy revision and safe route label. Resolve the ID against the authenticated app, actor, project, effective group, revision, provider, family and exact funding route. The ID is a lookup key, never an authorization grant. Send only the issued ID, revision and permitted effort with the normal chat request. Keep private source IDs and credentials server-side.
+
+An eligible Operator can see “Sonnet · Claude-Abo” and “Sonnet · Anthropic API” simultaneously when both are allowed. Only a deliberate choice of the API entry can switch a subscription chat to paid usage. A fresh chat may start with its applicable default. Bind an existing turn and retry to the original choice. When the route, context or revision changes, reject stale, ambiguous or forged IDs before dispatch. Refresh the choices and require explicit reselection. Never substitute another entry by family, list order or default. Legacy provider:family input is valid only on the legacy single-route contract. Consumers unable to distinguish funding routes cannot receive dual-route policies.
+
+Use the opaque ID as the list key, stored selection and equality key. Remove provider:family deduplication on the new contract. On invalidation clear the cached choice and disable send until the user selects a current entry. Keep funding visible on the trigger and in the list.
+
 ## Scope + non-goals
 
 - Target: ui-core-micha on main. Changes to linked repositories belong to their own orders.
@@ -27,7 +35,7 @@ Cached selections could silently change the payment source.
 
 ## Required evidence
 
-- UCM-CHAT-33-T2 (frontend) — Exercise missing, revoked and narrowed selections, app versus personal defaults, project switch, failed subscription, legacy selection and absent commercial sciCORE choice. Verify the request only uses the current public selection.
+- UCM-CHAT-33-T2 (frontend) — Exercise missing, revoked and narrowed selections, app versus personal defaults, project switch, failed subscription, legacy selection and absent commercial sciCORE choice. Verify the request only uses the current public selection. Exercise two Sonnet entries with different funding, a valid explicit paid selection, a legacy ambiguous key, expiration between selection and send, project change, retry and revoked subscription. Count zero paid dispatches for every rejected choice.
 
 Keep the public exports and existing component contracts compatible. Exercise the named component tests with synthetic data.
 

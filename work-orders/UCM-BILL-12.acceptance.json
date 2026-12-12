@@ -16,7 +16,8 @@
         "tests/billingPlanPicker.test.jsx",
         "tests/billingPurchases.test.jsx",
         "tests/billingSubscriptionSection.test.jsx",
-        "tests/billingApi.test.js"
+        "tests/billingApi.test.js",
+        "tests/billingCheckoutContext.test.js"
       ]
     }
   ]

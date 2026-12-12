@@ -8,6 +8,16 @@ Identify the paying team, remaining team balance and the current member's allowa
 
 Use only response-authorized fields. Owners can manage available seats within the package ceiling. Members see their own limit and applicable remainder. Handle revoked seats, expired access and stale responses without presenting a personal fallback. Preserve accessible seat controls and translations.
 
+### Binding a project to its payer
+
+Maana owns the durable link from Team UUID to DCM TeamPackage ID. Project.owner_team selects that team. DCM resolves the package's TokenAccount and checks the authenticated member's current seat, term, app and limits. Membership alone cannot select a package. A personal project uses its personal account even when its creator has team seats.
+
+One active package per team and one team per package within the app. The authorized package owner must also have verified team authority to confirm a binding. Reject concurrent conflicting claims. Preserve binding history on replacement. Only future reservations use a replacement. Settlement, retries and credits stay on the original package and member.
+
+Pre-existing teams start unbound unless an explicit verified link exists. Do not infer ownership from overlap, names, expiry order or available funds. Missing, ambiguous, revoked or expired bindings block billable team operations until resolved. Return a distinct reason and keep personal funds out of the preview.
+
+An unavailable or ambiguous binding shows a blocked billing state with the authorized team identity when known. No aggregate capacity across seats or accounts. Render the active team separately from other teams and personal credit.
+
 ## Scope + non-goals
 
 - Target: ui-core-micha on main. Changes to linked repositories belong to their own orders.
@@ -27,7 +37,7 @@ Cached team data may leak across contexts or create an apparent personal liabili
 
 ## Required evidence
 
-- UCM-BILL-13-T2 (frontend) — Test seat count, full team, revoked seat, exhausted individual and team allowances, rapid team changes and omitted personal fallback. Verify only authorized owners see management actions.
+- UCM-BILL-13-T2 (frontend) — Test seat count, full team, revoked seat, exhausted individual and team allowances, rapid team changes and omitted personal fallback. Verify only authorized owners see management actions. Test missing and ambiguous bindings and separate balances for two teams. Neither personal funds nor a second team can cover a shortfall.
 
 Keep the public exports and existing component contracts compatible. Exercise the named component tests with synthetic data.
 

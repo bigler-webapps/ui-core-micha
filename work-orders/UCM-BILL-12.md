@@ -4,9 +4,15 @@
 
 ## Goal and expected outcome
 
-Display versioned offers, monthly and annual terms, feature grants, package quantities and effective buying rights in the existing app components. Show the app balance and remaining CHF budget separately.
+Render the app’s published offers, fixed CHF or EUR prices, monthly credits, isolated balance, CHF cost cap and purchase rights in shared account controls.
 
 Use the signed-in app's public billing response. Show previews without charging. Keep costs distinct from provider token counts. Refresh stale offers before any purchase. Preserve the existing Stripe handoff, portal, withdrawal, cancellation, translated formatting, trial state and legacy response handling. Internal accounts must not see a personal checkout.
+
+### Offer currency and grant schedule
+
+Each published offer has explicit CHF and optional fixed EUR prices for its applicable terms. This includes personal and team plans and token packages. The customer chooses among configured prices. Store integer minor units per currency. Missing EUR is unavailable, never zero or a converted CHF amount. Token quantities, app boundaries and CHF cost caps do not vary by sale currency. Bind checkout to the exact app, offer revision, term, currency and price identity. Preserve the contract currency on renewal and refund. No silent currency fallback.
+
+New annual offers charge once per paid year and credit the displayed monthly allowance in twelve installments. The first is due at paid term start. Later boundaries follow the original UTC day and time plus calendar months, clamped to the last day of short months. Unused monthly credits expire at the next boundary or earlier loss of entitlement. Purchased packages retain their independent rules. Clearly distinguish amount per payment and credit per month. Changing the display currency never recalculates an agreed price. Never pass an unavailable currency through the generic USD formatting fallback. Keep the customer’s currency selection visible in offer, confirmation and purchase response.
 
 ## Scope + non-goals
 
@@ -27,14 +33,14 @@ A stale buy button could present the wrong price or charge a restricted user.
 
 ## Required evidence
 
-- UCM-BILL-12-T2 (frontend) — Render paid, free, internal, privileged, stale, exhausted, fractional and legacy cases. Assert matching currency and interval, disabled purchases and correct offer revision. Check keyboard controls and long labels.
+- UCM-BILL-12-T2 (frontend) — Render paid, free, internal, privileged, stale, exhausted, fractional and legacy cases. Assert matching currency and interval, disabled purchases and correct offer revision. Check keyboard controls and long labels. Verify independent EUR prices for monthly, annual and package offers, unchanged credits, missing EUR, tampered currency and an annual price clearly paired with monthly credits.
 
 Keep the public exports and existing component contracts compatible. Exercise the named component tests with synthetic data.
 
 ## B. Implementation map
 
-- Existing scope: `src/billing/PlanPicker.jsx`, `src/billing/SubscriptionSection.jsx`, `src/billing/TokenBalanceBadge.jsx`, `src/billing/TokenCostPreview.jsx`, `src/billing/useBilling.js`, `src/billing/api.js`.
-- Evidence locations: `tests/billingPlanPicker.test.jsx`, `tests/billingPurchases.test.jsx`, `tests/billingSubscriptionSection.test.jsx`, `tests/billingApi.test.js`.
+- Existing scope: `src/billing/PlanPicker.jsx`, `src/billing/SubscriptionSection.jsx`, `src/billing/TokenBalanceBadge.jsx`, `src/billing/TokenCostPreview.jsx`, `src/billing/useBilling.js`, `src/billing/api.js`, `src/billing/format.js`.
+- Evidence locations: `tests/billingPlanPicker.test.jsx`, `tests/billingPurchases.test.jsx`, `tests/billingSubscriptionSection.test.jsx`, `tests/billingApi.test.js`, `tests/billingCheckoutContext.test.js`.
 - Environment: UCM Vitest and jsdom with the shared translation and theme setup.
 - Existing exported component surfaces only. Keep the existing layout. Consumer visual integration belongs to MAANA-AI-8.
 
