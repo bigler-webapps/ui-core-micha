@@ -22,10 +22,14 @@ An unavailable or ambiguous binding shows a blocked billing state with the autho
 
 **Pilot billing limits.** Present separate team purchases and team limits. No personal-to-team conversion, prorated switch, automatic reload, personal top-up prompt or balance transfer. Keep member and seat management independent of plan changes.
 
+### Central Stripe payments
+
+Use the shared app checkout and confirmation states for an explicitly authorized team purchase. Display the paying team and confirmed package. A pending, failed or stale BCO status cannot unlock seats, offer a private retry or change the member's balance. Preserve the last confirmed local state during outages. Verify the same shared purchase API also carries an isolated project subject without enabling team seat controls.
+
 ## Scope + non-goals
 
 - Target: ui-core-micha on main. Changes to linked repositories belong to their own orders.
-- Existing capabilities: UCM already has the plan picker, subscription section and account APIs. DCM owns checkout and account entitlements.
+- Existing capabilities: UCM already has the plan picker, subscription section and account APIs. DCM exposes the app API and local entitlements. BCO owns central Stripe sessions and subscription state.
 - Non-goals: No membership authority in the browser, unrelated account details, plan publishing or automatic personal purchase links for team work.
 - Carried: none
 
@@ -43,7 +47,7 @@ Cached team data may leak across contexts or create an apparent personal liabili
 
 ## Required evidence
 
-- UCM-BILL-13-T2 (frontend) — Test seat count, full team, revoked seat, exhausted individual and team allowances, rapid team changes and omitted personal fallback. Verify only authorized owners see management actions. Test missing and ambiguous bindings and separate balances for two teams. Neither personal funds nor a second team can cover a shortfall. Include the combined compatibility checks for the release and retain legacy consumer coverage. Restore regression under BCO-UI-35. Replay an older team response after a revoked seat. Keep the action disabled and the personal balance unavailable for team work. Exhaustion and seat reassignment must never start checkout, redirect to a personal plan or offer a transfer.
+- UCM-BILL-13-T2 (frontend) — Test seat count, full team, revoked seat, exhausted individual and team allowances, rapid team changes and omitted personal fallback. Verify only authorized owners see management actions. Test missing and ambiguous bindings and separate balances for two teams. Neither personal funds nor a second team can cover a shortfall. Include the combined compatibility checks for the release and retain legacy consumer coverage. Restore regression under BCO-UI-35. Replay an older team response after a revoked seat. Keep the action disabled and the personal balance unavailable for team work. Exhaustion and seat reassignment must never start checkout, redirect to a personal plan or offer a transfer. Return to a pending team purchase after switching teams. Verify no extra seats or personal checkout and refresh only the matching team on confirmation.
 
 Keep the public exports and existing component contracts compatible. Exercise the named component tests with synthetic data.
 
@@ -114,6 +118,8 @@ Keep the public exports and existing component contracts compatible. Exercise th
 Use the configured orchestrator workflow and independent review for this snapshot. Record actual routing, scoped tests, acceptance results per criterion and outstanding findings here. Keep every row unverified until evidence exists. The existing carried list uses bullets. The table reader reported no open table. The existing entries were checked by path.
 
 ## Gate record
+
+2026-12-13 — Operator decision in the BCO planning chat (“Stripe zentral über BCO”): BCO alone handles Stripe for participating apps. DCM handles app authorization and local fulfillment. This amendment supersedes earlier direct payment assumptions. Gate #1 pending for the revised scope. Planning only, no new implementation, deployment or live payment approval.
 
 2026-12-13 — Operator amendment in the BCO planning chat. Operator decisions 5A and 5B and explicit approval of the simplified billing scope. Purchased tokens survive cancellation in the original app. No automatic top-up. Follow the pilot limits in Part A and bigler-consult/WORK_ORDERS.md. Planning only. No new implementation, handover or promotion approval.
 

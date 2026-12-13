@@ -6,7 +6,7 @@
 
 Render the app’s published offers, fixed CHF or EUR prices, monthly credits, isolated balance, CHF cost cap and purchase rights in shared account controls.
 
-Use the signed-in app's public billing response. Show previews without charging. Keep costs distinct from provider token counts. Refresh stale offers before any purchase. Preserve the existing Stripe handoff, portal, withdrawal, cancellation, translated formatting, trial state and legacy response handling. Internal accounts must not see a personal checkout.
+Use the signed-in app's public billing response. Show previews without charging. Keep costs distinct from provider token counts. Refresh stale offers before any purchase. Preserve the hosted Stripe handoff via the authenticated app API, portal, withdrawal, cancellation, translated formatting, trial state and legacy response handling. Internal accounts must not see a personal checkout.
 
 ### Offer currency and grant schedule
 
@@ -18,10 +18,16 @@ New annual offers charge once per paid year and credit the displayed monthly all
 
 **Pilot billing limits.** Keep the existing portal, cancellation and withdrawal paths. A different tariff, term or currency requires cancellation and explicit repurchase after expiry. Keep preview currency changes separate from a running agreement. Team plans require a separate purchase. No switch wizard, mid-term proration, pause, automatic package refund or new refund controls. At exhaustion offer a permitted manual purchase or waiting for the next applicable grant. No automatic checkout.
 
+### Central Stripe payments
+
+Keep the authenticated app billing API as the browser boundary. On explicit action request checkout or portal through the app and follow only its validated hosted destination. No Stripe SDK, keys, provider price IDs or BCO service credentials in the UI. Preserve existing return context and locale. Treat the browser return as pending until refreshed app status confirms local fulfillment. A closed checkout, duplicate return, network failure or unknown result cannot grant credit or open another session automatically.
+
+Use existing translated status and retry controls for pending confirmation, cancellation, failure, expired offers and temporary BCO unavailability. A status retry reads the same attempt. Preserve confirmed local access and balances. Keep legacy response compatibility and object-bound project purchases, including the distinct permissions to buy and to open the payer portal.
+
 ## Scope + non-goals
 
 - Target: ui-core-micha on main. Changes to linked repositories belong to their own orders.
-- Existing capabilities: UCM already has the plan picker, subscription section and account APIs. DCM owns checkout and account entitlements.
+- Existing capabilities: UCM already has the plan picker, subscription section and account APIs. DCM exposes the app API and local entitlements. BCO owns central Stripe sessions and subscription state.
 - Non-goals: No charging logic, local price overrides, raw provider rates, new storefront or global balance. Consumer app controls which components are mounted.
 - Carried: none
 
@@ -39,7 +45,7 @@ A stale buy button could present the wrong price or charge a restricted user.
 
 ## Required evidence
 
-- UCM-BILL-12-T2 (frontend) — Render paid, free, internal, privileged, stale, exhausted, fractional and legacy cases. Assert matching currency and interval, disabled purchases and correct offer revision. Check keyboard controls and long labels. Verify independent EUR prices for monthly, annual and package offers, unchanged credits, missing EUR, tampered currency and an annual price clearly paired with monthly credits. Restore regression under BCO-UI-35. Deliver a stale offer after refresh. Do not reopen checkout for its old price. Verify no payment on exhaustion, refresh or retry. Only a deliberate action starts an eligible purchase. Show remaining purchased credit after term end without implying paid features remain unlocked. No mid-term switch controls.
+- UCM-BILL-12-T2 (frontend) — Render paid, free, internal, privileged, stale, exhausted, fractional and legacy cases. Assert matching currency and interval, disabled purchases and correct offer revision. Check keyboard controls and long labels. Verify independent EUR prices for monthly, annual and package offers, unchanged credits, missing EUR, tampered currency and an annual price clearly paired with monthly credits. Restore regression under BCO-UI-35. Deliver a stale offer after refresh. Do not reopen checkout for its old price. Verify no payment on exhaustion, refresh or retry. Only a deliberate action starts an eligible purchase. Show remaining purchased credit after term end without implying paid features remain unlocked. No mid-term switch controls. Test a forged success return, double click, pending status, BCO outage, status retry and eventual local confirmation. Verify no premature credit, untrusted redirect, automatic purchase or portal disclosure across project payers.
 
 Keep the public exports and existing component contracts compatible. Exercise the named component tests with synthetic data.
 
@@ -109,6 +115,8 @@ Keep the public exports and existing component contracts compatible. Exercise th
 Use the configured orchestrator workflow and independent review for this snapshot. Record actual routing, scoped tests, acceptance results per criterion and outstanding findings here. Keep every row unverified until evidence exists. The existing carried list uses bullets. The table reader reported no open table. The existing entries were checked by path.
 
 ## Gate record
+
+2026-12-13 — Operator decision in the BCO planning chat (“Stripe zentral über BCO”): BCO alone handles Stripe for participating apps. DCM handles app authorization and local fulfillment. This amendment supersedes earlier direct payment assumptions. Gate #1 pending for the revised scope. Planning only, no new implementation, deployment or live payment approval.
 
 2026-12-13 — Operator amendment in the BCO planning chat. Operator decisions 5A and 5B and explicit approval of the simplified billing scope. Purchased tokens survive cancellation in the original app. No automatic top-up. Follow the pilot limits in Part A and bigler-consult/WORK_ORDERS.md. Planning only. No new implementation, handover or promotion approval.
 
