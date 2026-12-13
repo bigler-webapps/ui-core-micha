@@ -31,7 +31,7 @@ After DCM-PRIV-13, DCM-CHAT-38 owns route eligibility under Standard and Context
 
 Tier 3 · Effort: 5/10 · shared core.
 
-After DCM-CHAT-38. The optional subscription extension requires DCM-CHAT-39. Coordinate BCO-AI-1 and BCO-AI-2. Provider extensions require separately cleared capability data.
+After DCM-CHAT-38. The optional subscription extension requires DCM-CHAT-39. Coordinate BCO-AI-1 and BCO-AI-2. Provider extensions require separately cleared capability data. DCM-PRIV-14 requires no UCM update. Only verified managed chat choices reach the picker. A completion-only subscription never appears in chat.
 
 **Release role.** Contributor to the pilot release owned by UCM-BILL-13. No version bump, separate publish or consumer pin in this order. No major release is authorized. A major requires separate Operator approval naming the exact version.
 
@@ -41,7 +41,7 @@ Cached selections could silently change the payment source.
 
 ## Required evidence
 
-- UCM-CHAT-33-T2 (frontend) — Exercise missing, revoked and narrowed selections, app versus personal defaults, project switch, failed subscription, legacy selection and absent commercial sciCORE choice. Verify the request only uses the current public selection. Exercise two Sonnet entries with different funding, a valid explicit paid selection, a legacy ambiguous key, expiration between selection and send, project change, retry and revoked subscription. Count zero paid dispatches for every rejected choice. Restore regression under BCO-UI-35. Deliver a stale picker response after a newer revision. Keep the invalidated ID unselectable and prevent a stale send. Exercise loss of Context support, no automatic downgrade and no client masking keys on the wire.
+- UCM-CHAT-33-T2 (frontend) — Exercise missing, revoked and narrowed selections, app versus personal defaults, project switch, failed subscription, legacy selection and absent commercial sciCORE choice. Verify the request only uses the current public selection. Exercise two Sonnet entries with different funding, a valid explicit paid selection, a legacy ambiguous key, expiration between selection and send, project change, retry and revoked subscription. Count zero paid dispatches for every rejected choice. Restore regression under BCO-UI-35. Deliver a stale picker response after a newer revision. Keep the invalidated ID unselectable and prevent a stale send. Exercise loss of Context support, no automatic downgrade and no client masking keys on the wire. Verify that a completion-only grant adds no Claude-Abo chat choice.
 
 Keep the public exports and existing component contracts compatible. Exercise the named component tests with synthetic data.
 
@@ -111,6 +111,8 @@ Keep the public exports and existing component contracts compatible. Exercise th
 Use the configured orchestrator workflow and independent review for this snapshot. Record actual routing, scoped tests, acceptance results per criterion and outstanding findings here. Keep every row unverified until evidence exists. The existing carried list uses bullets. The table reader reported no open table. The existing entries were checked by path.
 
 ## Gate record
+
+2026-12-13 — Operator decision in the BCO planning chat (“Gut, bitte alles so anpassen”): split local subscription protection into DCM-PRIV-14 after BILL-18, with separate chat and completion permissions for every app. Central selection stays in CHAT-38/39. This planning amendment supersedes conflicting release and scope notes. No new handover, activation or promotion approval.
 
 2026-12-13 — Operator amendment in the BCO planning chat. Use app-owned Standard opt-in and Context opt-out after the standalone DCM-PRIV-13 release. Existing provider holds remain. Planning only. No new implementation, handover or promotion approval.
 
