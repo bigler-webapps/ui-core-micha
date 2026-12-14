@@ -221,6 +221,7 @@ svg.i { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
       <tr><td>UCM-CHAT-LIST-2</td><td>Chat actions</td><td>Open a chat's "…" menu: Rename, Archive, Delete</td><td>Rename edits the title in place (Enter saves, Escape cancels); Archive moves the chat to Archived; Delete asks for confirmation before removing it.</td></tr>
       <tr><td>UCM-CHAT-LIST-3</td><td>Archived view</td><td>Activate "Archived", open an archived chat, Restore</td><td>The list shows archived chats with a back control; an archived chat opens read-only with Restore in place of the composer; Restore returns it to the list.</td></tr>
       <tr><td>UCM-CHAT-LIST-4</td><td>1280 sidebar collapse</td><td>Activate the sidebar button, then again</td><td>The sidebar hides and the thread takes the width; the same button and "New chat" stay reachable in the top bar.</td></tr>
+      <tr><td>UCM-CHAT-LIST-5</td><td>New chat, first answer finished; 375 and 1280</td><td>Send a first message in a new chat and wait until the answer is finished</td><td>The chat shows "New chat" in the list and the top bar while the first answer is written. A few seconds after the answer finishes, both show a short generated title, without a reload. A chat renamed by the user before that keeps its name.</td></tr>
       <tr><td>UCM-CHAT-ANS-6</td><td>New chat without messages; 375 and 1280</td><td>Activate "New chat"</td><td>Heading "New chat" with the composer centred below it; no model line in the thread.</td></tr>
     </tbody>
   </table>
@@ -367,7 +368,8 @@ function App(root) {
   }
   function send(text) {
     const c = chat(); if (!c || !text.trim()) return;
-    if (!c.turns.length) { c.title = text.trim().slice(0, 48); c.group = 'Today'; }
+    const firstTurn = !c.turns.length;
+    if (firstTurn) c.group = 'Today';
     const turn = {user: text.trim(), html: '', shown: '', sources: [], tools: [], state: 'generating', toolRunning: true};
     c.turns.push(turn); S.draft = ''; S.picker = false; render();
     const words = 'The minutes of 7 October list two owners so far. I suggest you take the calibration re-run, since the corrected referral distances are already in the v3.1 inputs, and that the data-sharing agreement goes to the supervisor, who raised it.'.split(' ');
@@ -378,7 +380,10 @@ function App(root) {
       S.timer = setInterval(() => {
         if (turn.state !== 'generating') { clearInterval(S.timer); return; }
         turn.shown += (k ? ' ' : '') + words[k]; k++;
-        if (k >= words.length) { clearInterval(S.timer); turn.state = 'done'; turn.html = `<p>${esc(turn.shown)}</p>`; }
+        if (k >= words.length) {
+          clearInterval(S.timer); turn.state = 'done'; turn.html = `<p>${esc(turn.shown)}</p>`;
+          if (firstTurn && c.title === 'New chat') setTimeout(() => { if (c.title === 'New chat') { c.title = 'Owners for open steering items'; render(); } }, 1500);
+        }
         render();
       }, 90);
     }, 1200);
