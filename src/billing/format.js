@@ -17,9 +17,9 @@ export function formatPrice(amountCents, language, currency = 'USD') {
   return new Intl.NumberFormat(intlLocale(language), { style: 'currency', currency: validCurrency }).format(amountCents / 100);
 }
 
-export function formatTokens(count, language) {
+export function formatTokens(count, language, { maximumFractionDigits = 0 } = {}) {
   if (!Number.isFinite(count)) return '';
-  return new Intl.NumberFormat(intlLocale(language), { maximumFractionDigits: 0 }).format(count);
+  return new Intl.NumberFormat(intlLocale(language), { maximumFractionDigits }).format(count);
 }
 
 export function formatUsdMicros(micros, language, { fractionDigits = 2 } = {}) {

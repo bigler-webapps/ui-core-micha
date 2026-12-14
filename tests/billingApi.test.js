@@ -5,9 +5,47 @@ vi.mock('../src/auth/apiClient', () => ({ default: { get: vi.fn(), post: vi.fn()
 import apiClient from '../src/auth/apiClient';
 import { createBillingApi } from '../src/billing/api';
 import { billingApiUrls } from '../src/billing/wire';
+import { formatTokens } from '../src/billing/format';
+import { isPublishedOffer, publishedPrice, publishedTerm, validatePublishedSelection, isStalePublishedCatalogue } from '../src/billing/publishedOffers';
 
 beforeEach(() => {
   for (const method of ['get', 'post', 'delete']) apiClient[method].mockReset().mockResolvedValue({ data: { method } });
+});
+
+describe('published offer helpers', () => {
+  const row = { key: 'annual', kind: 'subscription', interval: 'year', prices: { chf: 1000, eur: 900 }, offer_revision: 3, token_allowance: 20, credit_per_month: 20 };
+  const me = { plans: [row], effective: { group: 'user', purchase_allowed: true } };
+  it('requires exact price, term, fresh row and purchase rights', () => {
+    expect(isPublishedOffer(row)).toBe(true);
+    expect(publishedTerm(row)).toBe('year');
+    expect(publishedPrice(row, 'eur')).toBe(900);
+    expect(publishedPrice(row, 'usd')).toBeNull();
+    expect(publishedPrice({ ...row, prices: { chf: 1000 } }, 'eur')).toBeNull();
+    expect(validatePublishedSelection(me, row, 'eur')).toBe(true);
+    expect(validatePublishedSelection(me, { ...row, offer_revision: 2 }, 'eur')).toBe(false);
+    expect(validatePublishedSelection(me, row, 'usd')).toBe(false);
+    expect(validatePublishedSelection({ ...me, effective: { group: 'privileged', purchase_allowed: true } }, row, 'chf')).toBe(true);
+    expect(validatePublishedSelection({ ...me, effective: { group: 'operator', purchase_allowed: true } }, row, 'chf')).toBe(false);
+    expect(validatePublishedSelection({ ...me, subscription: { plan_key: 'old' } }, row, 'chf')).toBe(false);
+    const object = { ...row, kind: 'object_subscription' };
+    expect(validatePublishedSelection({ plans: [object] }, object, 'chf')).toBe(false);
+    expect(validatePublishedSelection({ plans: [object] }, object, 'chf', { objectPurchaseAllowed: true })).toBe(true);
+  });
+  it('rejects older, conflicting and removed rows independently per family', () => {
+    const pack = { key: 'tokens', kind: 'token_package', prices: { chf: 200 }, offer_revision: 1, tokens: 50 };
+    expect(publishedTerm(pack)).toBe('once');
+    expect(isStalePublishedCatalogue([row, pack], [{ ...row }, { ...pack, offer_revision: 2 }], 'offers')).toBe(false);
+    expect(isStalePublishedCatalogue([row], [{ ...row, offer_revision: 2 }], 'offers')).toBe(true);
+    expect(isStalePublishedCatalogue([row], [{ ...row, prices: { chf: 1001, eur: 900 } }], 'offers')).toBe(true);
+    expect(isStalePublishedCatalogue([row], [], 'offers')).toBe(true);
+    expect(isStalePublishedCatalogue([row], [{ ...row, offer_revision: 4 }], 'offers')).toBe(false);
+    expect(isStalePublishedCatalogue([row], [row], 'offers')).toBe(false);
+    expect(isStalePublishedCatalogue([row, pack], [row], 'packages')).toBe(true);
+  });
+  it('preserves integer token formatting unless fractions are requested', () => {
+    expect(formatTokens(1.25, 'en')).toBe('1');
+    expect(formatTokens(1.25, 'en', { maximumFractionDigits: 2 })).toBe('1.25');
+  });
 });
 
 describe('billing API client', () => {

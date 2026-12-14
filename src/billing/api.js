@@ -1,6 +1,11 @@
 import apiClient from '../auth/apiClient';
 import { billingApiUrls } from './wire';
 
+// Object-bound consumers supply their own project endpoints. A newly constructed
+// personal client has different function identities from defaultBillingApi.
+const personalEndpoints = new WeakSet();
+export const hasProjectEndpoint = (method) => typeof method === 'function' && !personalEndpoints.has(method);
+
 /**
  * Billing HTTP client. `startCheckout(planKey)` keeps the legacy request shape.
  * Contextual checkout and `resolveCheckoutAttempt` require django-core-micha >= 3.16.0;
@@ -13,15 +18,21 @@ export function createBillingApi(overrides = {}, { apiBase = '/api/billing/' } =
   const defaults = {
     getMe: () => data(apiClient.get(urls.me)),
     startCheckout: (planKey, options) => {
-      if (options?.context === undefined || options?.context === null) return data(apiClient.post(urls.checkout, { plan_key: planKey }));
+      const published = ['offerRevision', 'term', 'currency', 'locale'].some((key) => Object.prototype.hasOwnProperty.call(options || {}, key));
+      const body = { plan_key: planKey };
+      if (published) {
+        if (typeof planKey !== 'string' || !planKey.trim() || !Number.isSafeInteger(options.offerRevision) || options.offerRevision <= 0 || !['month', 'year', 'once'].includes(options.term) || !['chf', 'eur'].includes(options.currency) || !['de', 'en', 'fr'].includes(options.locale)) return Promise.reject(new TypeError('A complete published offer selection is required.'));
+        Object.assign(body, { offer_revision: options.offerRevision, term: options.term, currency: options.currency, locale: options.locale });
+      }
+      if (options?.context === undefined || options?.context === null) return data(apiClient.post(urls.checkout, body));
       if (!validToken(options?.idempotencyKey)) return Promise.reject(new TypeError('A valid idempotencyKey is required for contextual checkout.'));
-      return data(apiClient.post(urls.checkout, { plan_key: planKey, context: options.context, idempotency_key: options.idempotencyKey }));
+      return data(apiClient.post(urls.checkout, { ...body, context: options.context, idempotency_key: options.idempotencyKey }));
     },
     resolveCheckoutAttempt: (reference) => {
       if (!validToken(reference)) return Promise.reject(new TypeError('A valid checkout attempt reference is required.'));
       return data(apiClient.get(urls.checkoutAttempt(reference)));
     },
-    openPortal: () => data(apiClient.post(urls.portal)),
+    openPortal: (contractReference) => contractReference === undefined ? data(apiClient.post(urls.portal)) : data(apiClient.post(urls.portal, { contract_reference: contractReference })),
     listSeats: () => data(apiClient.get(urls.seats)),
     addSeat: ({ userId, email } = {}) => data(apiClient.post(urls.seats, userId !== undefined ? { user_id: userId } : { email })),
     removeSeat: ({ userId, email } = {}) => data(apiClient.delete(urls.seats, { data: userId !== undefined ? { user_id: userId } : { email } })),
@@ -45,6 +56,8 @@ export function createBillingApi(overrides = {}, { apiBase = '/api/billing/' } =
     grantFreeAccess: (userId, reason) => data(apiClient.post(urls.operatorFreeAccess(userId), { reason })),
     revokeFreeAccess: (userId) => data(apiClient.delete(urls.operatorFreeAccess(userId))),
   };
+  personalEndpoints.add(defaults.startCheckout);
+  personalEndpoints.add(defaults.openPortal);
   return { ...defaults, ...overrides };
 }
 

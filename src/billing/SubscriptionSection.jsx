@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Alert, Button, CircularProgress, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { defaultBillingApi } from './api';
+import { defaultBillingApi, hasProjectEndpoint } from './api';
 import { DEFAULT_PAYMENT_HOSTS, isTrustedPaymentUrl } from './safeUrl';
 import { useBilling } from './useBilling';
 import { formatDate, formatPrice, formatTokens } from './format';
@@ -12,6 +12,9 @@ import { WithdrawalSection } from './WithdrawalSection';
 import { TokenOriginTable } from './TokenOriginTable';
 import { ContractSummary } from './ContractSummary';
 import { CancellationDialog } from './CancellationDialog';
+import { CheckoutStatus } from './CheckoutStatus';
+import { isPublishedOffer } from './publishedOffers';
+import { AuthContext } from '../auth/AuthContext';
 
 export const SUBSCRIPTION_SECTION_ALERT_SX = { width: '100%' };
 export const SUBSCRIPTION_SECTION_SEAT_SELECT_SX = { flex: '1 1 auto', minWidth: 0 };
@@ -24,10 +27,19 @@ function activeUntil(access, t, language) {
   return date ? t('Billing.ACTIVE_UNTIL', { date }) : null;
 }
 
-export function SubscriptionSection({ api = defaultBillingApi, redirect = (url) => window.location.assign(url), allowedHosts = DEFAULT_PAYMENT_HOSTS, onRenew, onChoosePlan, describePlan, withdrawal = true, seatCandidates, sx }) {
+export function SubscriptionSection(props) {
+  const userId = useContext(AuthContext)?.user?.id;
+  const scope = useRef({ api: props.api, key: props.scopeKey, userId, generation: 0 });
+  if (scope.current.api !== props.api || scope.current.key !== props.scopeKey || scope.current.userId !== userId) {
+    scope.current = { api: props.api, key: props.scopeKey, userId, generation: scope.current.generation + 1 };
+  }
+  return <SubscriptionSectionContent key={scope.current.generation} {...props} />;
+}
+
+function SubscriptionSectionContent({ api = defaultBillingApi, redirect = (url) => window.location.assign(url), allowedHosts = DEFAULT_PAYMENT_HOSTS, onRenew, onChoosePlan, describePlan, withdrawal = true, seatCandidates, scopeKey, checkoutAttempt, checkoutContext, sx }) {
   // Apps can hand read-only accounts off to their own plan page.
   const { t, i18n } = useTranslation();
-  const { state, me, reload } = useBilling(api);
+  const { state, me, reload, refresh } = useBilling(api, scopeKey);
   const [withdrawnPurchases, setWithdrawnPurchases] = useState({});
   const [seats, setSeats] = useState(null);
   const [seatError, setSeatError] = useState(null);
@@ -39,6 +51,11 @@ export function SubscriptionSection({ api = defaultBillingApi, redirect = (url) 
   const [selectedContract, setSelectedContract] = useState(null);
   const [reloadAfterCancellation, setReloadAfterCancellation] = useState(false);
   const renewalPickerRef = useRef(null);
+  const identity = useRef(refresh);
+  useEffect(() => {
+    identity.current = refresh;
+    return () => { identity.current = null; };
+  }, [refresh]);
 
   useEffect(() => {
     let live = true;
@@ -61,7 +78,7 @@ export function SubscriptionSection({ api = defaultBillingApi, redirect = (url) 
     // `me.contract` names only the current subscription's contract; the owner may hold more, so the list wins when it exists.
     const embedded = me?.contract && typeof me.contract === 'object' && !Array.isArray(me.contract) ? [me.contract] : [];
     setContracts(embedded);
-    if (typeof api?.listContracts !== 'function') return () => { live = false; };
+    if (me?.object_permissions || typeof api?.listContracts !== 'function') return () => { live = false; };
     Promise.resolve().then(() => api.listContracts()).then((result) => {
       if (live) setContracts(Array.isArray(result?.contracts) ? result.contracts.filter((item) => item && typeof item === 'object') : embedded);
     }).catch((error) => {
@@ -72,13 +89,15 @@ export function SubscriptionSection({ api = defaultBillingApi, redirect = (url) 
   }, [api, state, me]);
 
   const safeRedirect = async (operation, errorKey) => {
+    const current = refresh;
     setBusy(true); setActionError(null);
     try {
       const result = await operation();
+      if (identity.current !== current) return;
       if (!isTrustedPaymentUrl(result?.url, allowedHosts)) throw new Error('invalid_billing_url');
       redirect(result.url);
-    } catch (error) { setActionError(errorKey); }
-    finally { setBusy(false); }
+    } catch (error) { if (identity.current === current) setActionError(errorKey); }
+    finally { if (identity.current === current) setBusy(false); }
   };
 
   const updateSeat = async (operation) => {
@@ -108,7 +127,35 @@ export function SubscriptionSection({ api = defaultBillingApi, redirect = (url) 
   if (!['active', 'read_only'].includes(access.status) || !Number.isFinite(tokens?.balance)) return <Alert severity="error" sx={SUBSCRIPTION_SECTION_ALERT_SX}>{t('Billing.ERROR_LOAD')}</Alert>;
   const dateLine = activeUntil(access, t, i18n.language);
   const packagePlans = (Array.isArray(me.plans) ? me.plans : []).filter((plan) => plan?.kind === 'token_package');
-  const sourceLine = access.source === 'subscription' ? t('Billing.SOURCE_SUBSCRIPTION') : access.source === 'team' ? t('Billing.SOURCE_TEAM') : access.source === 'free' ? t('Billing.SOURCE_FREE') : null;
+  const publishedPlans = (Array.isArray(me.plans) ? me.plans : []).filter(isPublishedOffer);
+  const publishedPackages = publishedPlans.filter((plan) => plan.kind === 'token_package');
+  const legacyPackages = packagePlans.filter((plan) => !isPublishedOffer(plan));
+  const internal = ['operator', 'internal'].includes(me.effective?.group);
+  const project = me.object_permissions != null;
+  const personalAllowed = !internal && !project;
+  const published = publishedPlans.length > 0;
+  const purchaseAllowed = !internal && (project
+    ? me.object_permissions.purchase_allowed === true && hasProjectEndpoint(api.startCheckout)
+    : ['user', 'privileged'].includes(me.effective?.group) && me.effective.purchase_allowed === true);
+  const hasReference = typeof me.contract?.reference === 'string' && !!me.contract.reference;
+  const projectPortalAllowed = project
+    ? me.object_permissions.portal_allowed === true && hasReference && hasProjectEndpoint(api.openPortal)
+    : !published || hasReference;
+  const subscriptionPlans = publishedPlans.filter((plan) => plan.kind === (project ? 'object_subscription' : 'subscription'));
+  const teamPlans = publishedPlans.filter((plan) => plan.kind === 'team_package');
+  const renewalKinds = project ? ['object_subscription'] : published ? ['subscription'] : ['subscription', 'team_package'];
+  const renewalPlans = (Array.isArray(me.plans) ? me.plans : []).filter((plan) => renewalKinds.includes(plan?.kind));
+  const canChoose = !project && typeof onChoosePlan === 'function';
+  const canRenew = !internal && (!(published || project) || purchaseAllowed)
+    && (renewalPlans.length > 0 || canChoose || (!project && typeof onRenew === 'function'));
+  const focusPicker = () => {
+    renewalPickerRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    renewalPickerRef.current?.querySelector('input[type="radio"]:not(:disabled)')?.focus();
+  };
+  const fractional = published || tokens.fractional === true || me.effective != null;
+  const retainedPurchase = Array.isArray(tokens.grants) && tokens.grants.some((grant) =>
+    (grant?.origin === 'package' || grant?.source === 'package') && grant.remaining > 0);
+  const sourceLine = access.source === 'subscription' ? t(project ? 'Billing.SOURCE_PROJECT' : 'Billing.SOURCE_SUBSCRIPTION') : access.source === 'team' ? t('Billing.SOURCE_TEAM') : access.source === 'free' ? t('Billing.SOURCE_FREE') : null;
   // With a candidate list the app has a team concept, so a full team shows only the message; without one the free text path stays as it always was (the server answers 409 for a full team).
   const hasSeatLimit = Array.isArray(seatCandidates) && Number.isInteger(me.team?.seats_used) && Number.isInteger(me.team?.seats_total) && me.team.seats_used >= me.team.seats_total;
   const occupiedIds = new Set([
@@ -124,13 +171,16 @@ export function SubscriptionSection({ api = defaultBillingApi, redirect = (url) 
   return <Stack sx={sx} spacing={2}>
     {access.status === 'read_only' ? <>
       {/* The app's plan-page callback takes precedence over the legacy banner override. */}
-      <AccessEndedBanner endedAt={access.ends_at} onRenew={typeof onChoosePlan === 'function' ? () => onChoosePlan() : onRenew || (() => {
-        renewalPickerRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-        renewalPickerRef.current?.querySelector('input[type="radio"]')?.focus();
-      })} />
-      {typeof onChoosePlan === 'function'
+      {canRenew
+        ? <AccessEndedBanner endedAt={access.ends_at} onRenew={canChoose ? () => onChoosePlan() : (!project && onRenew) || focusPicker} />
+        : <Alert severity="warning">{t('Billing.ENDED_TITLE')}</Alert>}
+      {canRenew && (canChoose
         ? <Button variant="contained" onClick={() => onChoosePlan()}>{t('Billing.CHOOSE_PLAN')}</Button>
-        : <div ref={renewalPickerRef}><PlanPicker plans={me.plans || []} api={api} redirect={redirect} allowedHosts={allowedHosts} describePlan={describePlan} /></div>}
+        : <div ref={renewalPickerRef}>
+          {renewalPlans.length > 0 && <PlanPicker plans={renewalPlans} kinds={renewalKinds} me={me} api={api}
+            redirect={redirect} allowedHosts={allowedHosts} describePlan={describePlan} onRefresh={refresh}
+            scopeKey={scopeKey} checkoutContext={checkoutContext} />}
+        </div>)}
     </> : <>
       <Typography variant="h5">{t('Billing.HEADING')}</Typography>
       <Typography>{sourceLine}</Typography>
@@ -140,8 +190,8 @@ export function SubscriptionSection({ api = defaultBillingApi, redirect = (url) 
         {formatDate(me.subscription.current_period_end, i18n.language) && <Typography>{formatDate(me.subscription.current_period_start, i18n.language) ? `${formatDate(me.subscription.current_period_start, i18n.language)} – ${formatDate(me.subscription.current_period_end, i18n.language)}` : t('Billing.OP_UNTIL', { date: formatDate(me.subscription.current_period_end, i18n.language) })}</Typography>}
         {typeof me.subscription.renews === 'boolean' && <Typography>{t(me.subscription.renews ? 'Billing.OP_RENEWS' : 'Billing.OP_ENDS')}</Typography>}
       </Stack>}
-      {access.source === 'subscription' && <Stack direction="row" spacing={1} alignItems="center">
-        <Button disabled={busy} onClick={() => safeRedirect(() => api.openPortal(), 'Billing.ERROR_PORTAL')}>{t('Billing.MANAGE')}</Button>
+      {access.source === 'subscription' && projectPortalAllowed && <Stack direction="row" spacing={1} alignItems="center">
+        <Button disabled={busy} onClick={() => safeRedirect(() => hasReference && (published || project) ? api.openPortal(me.contract.reference) : api.openPortal(), 'Billing.ERROR_PORTAL')}>{t('Billing.MANAGE')}</Button>
         <Typography>{t('Billing.MANAGE_DETAILS')}</Typography>
       </Stack>}
       {access.source === 'team' && seatError && !seats && <Alert severity="error" sx={SUBSCRIPTION_SECTION_ALERT_SX}>{t('Billing.ERROR_LOAD')}</Alert>}
@@ -172,6 +222,7 @@ export function SubscriptionSection({ api = defaultBillingApi, redirect = (url) 
         {seatError && <Alert severity="error" sx={SUBSCRIPTION_SECTION_ALERT_SX}>{typeof seatError === 'string' ? t(seatError) : t('Billing.ERROR_LOAD')}</Alert>}
       </Stack>}
       {actionError && <Alert severity="error" sx={SUBSCRIPTION_SECTION_ALERT_SX}>{t(actionError)}</Alert>}
+      {!internal && access.source === 'free' && subscriptionPlans.length > 0 && <PlanPicker plans={subscriptionPlans} kinds={[project ? 'object_subscription' : 'subscription']} me={me} api={api} redirect={redirect} allowedHosts={allowedHosts} describePlan={describePlan} onRefresh={refresh} scopeKey={scopeKey} checkoutContext={checkoutContext} disabled={!purchaseAllowed} />}
       {me.seat && typeof me.seat === 'object' && formatDate(me.seat.ends_at, i18n.language) && <Stack spacing={0.25}>
         <Typography>{t('Billing.OP_SEAT_UNTIL', { date: formatDate(me.seat.ends_at, i18n.language) })}</Typography>
         {typeof me.seat.payer_name === 'string' && me.seat.payer_name.trim() && <Typography color="text.secondary">{t('Billing.SEAT_PAYER', { name: me.seat.payer_name })}</Typography>}
@@ -184,14 +235,25 @@ export function SubscriptionSection({ api = defaultBillingApi, redirect = (url) 
     {contractLoadError && <Alert severity="error" sx={SUBSCRIPTION_SECTION_ALERT_SX}>{t('Billing.CONTRACT_LOAD_ERROR')}</Alert>}
     <CancellationDialog open={Boolean(selectedContract)} contract={selectedContract} api={api} onClose={closeCancellation} onCancelled={() => setReloadAfterCancellation(true)} />
 
-    <Stack direction="row" spacing={1} alignItems="center"><Typography>{t('Billing.BALANCE_LABEL')}</Typography><TokenBalanceBadge balance={tokens.balance} /></Stack>
-    <Typography>{t('Billing.BALANCE', { tokens: formatTokens(tokens.balance, i18n.language) })}</Typography>
+    {published && me.effective && <Stack spacing={0.5}>
+      {typeof me.effective.purchase_allowed === 'boolean' && <Typography>{t('Billing.PURCHASE_PERMISSION', { value: t(purchaseAllowed ? 'Billing.PERMISSION_YES' : 'Billing.PERMISSION_NO') })}</Typography>}
+      {Number.isFinite(me.effective.monthly_tokens) && <Typography>{t('Billing.TOKENS_MONTHLY', { tokens: formatTokens(me.effective.monthly_tokens, i18n.language, { maximumFractionDigits: 12 }) })}</Typography>}
+      {Number.isSafeInteger(me.effective.monthly_chf) && <Typography>{t('Billing.MONTHLY_CAP', { amount: formatPrice(me.effective.monthly_chf, i18n.language, 'CHF') })}</Typography>}
+      {Number.isSafeInteger(me.effective.request_chf) && <Typography>{t('Billing.REQUEST_CAP', { amount: formatPrice(me.effective.request_chf, i18n.language, 'CHF') })}</Typography>}
+    </Stack>}
+    <CheckoutStatus api={api} checkoutAttempt={checkoutAttempt} onPaid={refresh} />
+    <Stack direction="row" spacing={1} alignItems="center"><Typography>{t('Billing.BALANCE_LABEL')}</Typography><TokenBalanceBadge balance={tokens.balance} fractional={fractional} /></Stack>
+    <Typography>{t('Billing.BALANCE', { tokens: formatTokens(tokens.balance, i18n.language, { maximumFractionDigits: fractional ? 12 : 0 }) })}</Typography>
+    {access.status === 'read_only' && tokens.balance > 0 && retainedPurchase && <Typography>{t('Billing.RESIDUAL_TOKENS')}</Typography>}
+    {tokens.balance === 0 && <Alert severity="info" sx={SUBSCRIPTION_SECTION_ALERT_SX}>{t('Billing.TOKENS_EXHAUSTED')}</Alert>}
     <TokenOriginTable tokens={tokens} />
-    {packagePlans.length > 0 && <Stack spacing={1}>
+    {personalAllowed && teamPlans.length > 0 && <PlanPicker plans={teamPlans} kinds={['team_package']} me={me} api={api} redirect={redirect} allowedHosts={allowedHosts} onRefresh={refresh} scopeKey={scopeKey} checkoutContext={checkoutContext} disabled={!purchaseAllowed} />}
+    {personalAllowed && packagePlans.length > 0 && <Stack spacing={1}>
       <Typography variant="h6">{t('Billing.BUY_PACKAGE')}</Typography>
-      {packagePlans.map((plan) => <Stack key={plan.key} direction="row" spacing={1} alignItems="center">
+      {publishedPackages.length > 0 && <PlanPicker plans={publishedPackages} kinds={['token_package']} me={me} api={api} redirect={redirect} allowedHosts={allowedHosts} onRefresh={refresh} scopeKey={scopeKey} checkoutContext={checkoutContext} disabled={!purchaseAllowed} />}
+      {legacyPackages.map((plan) => <Stack key={plan.key} direction="row" spacing={1} alignItems="center">
         <Typography>{formatPrice(plan.amount_cents, i18n.language)} · {t('Billing.PACKAGE_TOKENS', { tokens: formatTokens(plan.tokens, i18n.language) })}</Typography>
-        <Button disabled={busy} onClick={() => safeRedirect(() => api.startCheckout(plan.key), 'Billing.ERROR_CHECKOUT')}>{t('Billing.PACKAGE_BUY')}</Button>
+        <Button disabled={busy || me.effective?.purchase_allowed === false} onClick={() => safeRedirect(() => api.startCheckout(plan.key), 'Billing.ERROR_CHECKOUT')}>{t('Billing.PACKAGE_BUY')}</Button>
       </Stack>)}
     </Stack>}
     {withdrawal && <WithdrawalSection api={api} plans={me.plans} sessionWithdrawals={withdrawnPurchases} onWithdrawn={(result, purchase) => {

@@ -4,11 +4,115 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key, values) => {
-  const labels = { 'Billing.ERROR_LOAD': 'Load error', 'Billing.RETRY': 'Retry', 'Billing.LOADING': 'Loading', 'Billing.HEADING': 'Abo', 'Billing.SOURCE_SUBSCRIPTION': 'Personal plan', 'Billing.SOURCE_TEAM': 'Team seat', 'Billing.SOURCE_FREE': 'Free access', 'Billing.ACTIVE_UNTIL': 'Active until {{date}}', 'Billing.MANAGE': 'Manage', 'Billing.MANAGE_DETAILS': 'Cancel, payment method, receipts', 'Billing.ERROR_PORTAL': 'Portal error', 'Billing.BALANCE_LABEL': 'Token balance', 'Billing.BALANCE': 'Balance {{tokens}} tokens', 'Billing.BUY_PACKAGE': 'Buy token package', 'Billing.PACKAGE_BUY': 'Buy package', 'Billing.PACKAGE_TOKENS': '{{tokens}} tokens', 'Billing.SEATS_ADD': 'Add seat', 'Billing.SEAT_USER': 'Email address or user ID', 'Billing.SEAT_REMOVE': 'Remove', 'Billing.ERROR_SEAT_LIMIT': 'Seat limit', 'Billing.ERROR_SEAT_USER': 'Invalid user', 'Billing.TEAM_SEATS': 'Team seats', 'Billing.ERROR_CHECKOUT': 'Checkout error', 'Billing.CONTINUE_TO_PAYMENT': 'Continue', 'Billing.MONTHLY': 'Monthly', 'Billing.YEARLY': 'Yearly', 'Billing.PER_MONTH': '/ month', 'Billing.PER_YEAR': '/ year', 'Billing.TOKENS_INCLUDED': '{{tokens}} tokens included', 'Billing.ENDED_TITLE': 'Ended; read only', 'Billing.ENDED_ON': 'Ended on {{date}}', 'Billing.RENEW': 'Renew' };
+  const labels = { 'Billing.MONTHLY_CAP': 'Month {{amount}}', 'Billing.REQUEST_CAP': 'Request {{amount}}', 'Billing.ERROR_LOAD': 'Load error', 'Billing.RETRY': 'Retry', 'Billing.LOADING': 'Loading', 'Billing.HEADING': 'Abo', 'Billing.SOURCE_SUBSCRIPTION': 'Personal plan', 'Billing.SOURCE_TEAM': 'Team seat', 'Billing.SOURCE_FREE': 'Free access', 'Billing.ACTIVE_UNTIL': 'Active until {{date}}', 'Billing.MANAGE': 'Manage', 'Billing.MANAGE_DETAILS': 'Cancel, payment method, receipts', 'Billing.ERROR_PORTAL': 'Portal error', 'Billing.BALANCE_LABEL': 'Token balance', 'Billing.BALANCE': 'Balance {{tokens}} tokens', 'Billing.BUY_PACKAGE': 'Buy token package', 'Billing.PACKAGE_BUY': 'Buy package', 'Billing.PACKAGE_TOKENS': '{{tokens}} tokens', 'Billing.SEATS_ADD': 'Add seat', 'Billing.SEAT_USER': 'Email address or user ID', 'Billing.SEAT_REMOVE': 'Remove', 'Billing.ERROR_SEAT_LIMIT': 'Seat limit', 'Billing.ERROR_SEAT_USER': 'Invalid user', 'Billing.TEAM_SEATS': 'Team seats', 'Billing.ERROR_CHECKOUT': 'Checkout error', 'Billing.CONTINUE_TO_PAYMENT': 'Continue', 'Billing.MONTHLY': 'Monthly', 'Billing.YEARLY': 'Yearly', 'Billing.PER_MONTH': '/ month', 'Billing.PER_YEAR': '/ year', 'Billing.TOKENS_INCLUDED': '{{tokens}} tokens included', 'Billing.ENDED_TITLE': 'Ended; read only', 'Billing.ENDED_ON': 'Ended on {{date}}', 'Billing.RENEW': 'Renew' };
   return Object.entries(values || {}).reduce((text, [name, value]) => text.replaceAll(`{{${name}}}`, String(value)), labels[key] || key);
 }, i18n: { language: 'en' } }) }));
 
 import { SubscriptionSection } from '../src/billing/SubscriptionSection';
+import { createBillingApi } from '../src/billing/api';
+
+describe('published account controls', () => {
+  const plan = { key: 'basic', kind: 'subscription', interval: 'month', name: 'Basic', offer_revision: 4, prices: { chf: 800, eur: 700 } };
+  const free = () => me('active', 'free', { plans: [plan], tokens: { balance: 0 }, effective: { group: 'user', purchase_allowed: true } });
+
+  it('keeps project operations off personal endpoints and exposes only the payer portal', async () => {
+    const project = me('active', 'subscription', {
+      plans: [{ ...plan, kind: 'object_subscription' }], contract: { reference: 'project-contract', plan_key: plan.key },
+      object_permissions: { purchase_allowed: false, portal_allowed: true },
+    });
+    const personal = createBillingApi({ getMe: async () => project, listContracts: async () => ({ contracts: [] }) });
+    const { rerender } = render(<SubscriptionSection api={personal} withdrawal={false} />);
+    await screen.findByText('Billing.SOURCE_PROJECT');
+    expect(screen.queryByRole('button', { name: 'Manage' })).toBeNull();
+    const payer = apiFor(project);
+    const redirect = vi.fn();
+    rerender(<SubscriptionSection api={payer} scopeKey="project" redirect={redirect} withdrawal={false} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage' }));
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith('https://billing.stripe.com/session'));
+    expect(payer.openPortal).toHaveBeenCalledWith('project-contract');
+    expect(payer.startCheckout).not.toHaveBeenCalled();
+  });
+
+  it('ignores a forged success query and keeps the trial balance on a cancelled return', async () => {
+    const original = window.location.href;
+    const api = apiFor({ ...free(), tokens: { balance: 1.25, grants: [{ origin: 'trial', source: 'plan', amount: 2, remaining: 1.25 }] } });
+    try {
+      window.history.replaceState({}, '', '?checkout=success');
+      const { rerender } = render(<SubscriptionSection api={api} withdrawal={false} />);
+      expect(await screen.findAllByText('Balance 1.25 tokens')).toHaveLength(2);
+      expect(screen.queryByText('Billing.CHECKOUT_CONFIRMED')).toBeNull();
+      window.history.replaceState({}, '', '?checkout=cancel');
+      rerender(<SubscriptionSection api={api} withdrawal={false} />);
+      expect(screen.getByText('Billing.CHECKOUT_CANCELLED')).toBeTruthy();
+      expect(screen.getAllByText('Balance 1.25 tokens')).toHaveLength(2);
+      expect(api.startCheckout).not.toHaveBeenCalled();
+    } finally { window.history.replaceState({}, '', original); }
+  });
+
+  it('keeps the lock and selected currency through a fresh account object and delayed checkout', async () => {
+    const reference = 'purchase_1234567890';
+    let resolve;
+    const api = apiFor(free(), {
+      getMe: vi.fn(async () => free()),
+      startCheckout: vi.fn(() => new Promise((done) => { resolve = done; })),
+      resolveCheckoutAttempt: vi.fn(async () => ({ attempt: { reference, status: 'open', plan_key: 'basic' } })),
+    });
+    const redirect = vi.fn();
+    const { rerender } = render(<SubscriptionSection api={api} withdrawal={false} redirect={redirect} checkoutContext="account" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'EUR' }));
+    fireEvent.click(screen.getByRole('radio'));
+    const buy = screen.getByRole('button', { name: 'Continue' });
+    expect(api.startCheckout).not.toHaveBeenCalled();
+    fireEvent.click(buy);
+    await waitFor(() => expect(api.startCheckout).toHaveBeenCalledWith('basic', expect.objectContaining({ context: 'account', currency: 'eur', offerRevision: 4 })));
+    expect(buy.disabled).toBe(true);
+    fireEvent.click(buy);
+    resolve({ url: 'https://checkout.stripe.com/session', attempt: { reference, status: 'open', plan_key: 'basic' } });
+    await waitFor(() => expect(redirect).toHaveBeenCalledOnce());
+    rerender(<SubscriptionSection api={api} withdrawal={false} checkoutAttempt={reference} />);
+    expect(await screen.findByText('Billing.CHECKOUT_PENDING · EUR')).toBeTruthy();
+    expect(api.startCheckout).toHaveBeenCalledOnce();
+    sessionStorage.removeItem('billing.currency.' + reference);
+  });
+
+  it('waits for the matching local subscription and only re-reads the same attempt', async () => {
+    const paid = me('active', 'subscription', { plans: [plan], subscription: { plan_key: 'basic', status: 'active' } });
+    const api = apiFor(free(), {
+      getMe: vi.fn().mockResolvedValueOnce(free()).mockResolvedValueOnce(free()).mockResolvedValue(paid),
+      resolveCheckoutAttempt: vi.fn(async () => ({ attempt: { reference: 'receipt', status: 'paid', plan_key: 'basic' } })),
+    });
+    render(<SubscriptionSection api={api} withdrawal={false} checkoutAttempt="receipt" />);
+    await waitFor(() => expect(api.getMe).toHaveBeenCalledTimes(2));
+    expect(screen.getByText('Billing.CHECKOUT_PENDING')).toBeTruthy();
+    expect(screen.queryByText('Billing.CHECKOUT_CONFIRMED')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Billing.CHECKOUT_CONFIRMED')).toBeTruthy();
+    expect(api.resolveCheckoutAttempt.mock.calls).toEqual([['receipt'], ['receipt']]);
+    expect(api.startCheckout).not.toHaveBeenCalled();
+  });
+
+  it('preserves legacy team renewal and gives project buyers keyboard focus without a payer portal', async () => {
+    const legacy = me('read_only', null, { plans: [{ kind: 'team_package', key: 'team', name: 'Old team', amount_cents: 100, seats: 2, term_months: 2 }] });
+    const { rerender } = render(<SubscriptionSection api={apiFor(legacy)} withdrawal={false} />);
+    expect(await screen.findByRole('radio', { name: /Old team/ })).toBeTruthy();
+    const project = me('read_only', null, { plans: [{ ...plan, kind: 'object_subscription' }], object_permissions: { purchase_allowed: true, portal_allowed: false } });
+    const buyer = apiFor(project);
+    const redirect = vi.fn();
+    rerender(<SubscriptionSection api={buyer} scopeKey="project-a" withdrawal={false} redirect={redirect} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Renew' }));
+    const radio = screen.getByRole('radio');
+    expect(document.activeElement).toBe(radio);
+    fireEvent.click(radio);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(redirect).toHaveBeenCalledOnce());
+    expect(buyer.openPortal).not.toHaveBeenCalled();
+    const denied = apiFor({ ...project, object_permissions: { purchase_allowed: false, portal_allowed: false } });
+    rerender(<SubscriptionSection api={denied} scopeKey="project-b" withdrawal={false} />);
+    await screen.findByText('Ended; read only');
+    expect(screen.queryByRole('button', { name: 'Renew' })).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+});
 
 afterEach(cleanup);
 const me = (status = 'active', source = 'subscription', extra = {}) => ({ access: { status, source, ends_at: '2026-12-15T00:00:00Z' }, tokens: { balance: 1153 }, plans: [], ...extra });
@@ -91,4 +195,73 @@ describe('SubscriptionSection state rendering', () => {
     await waitFor(() => expect(redirect).toHaveBeenCalledWith('https://checkout.stripe.com/session'));
     expect(api.startCheckout).toHaveBeenCalledWith('pack');
   });
+  it('confirms a paid return through the attempt API before refreshing local billing data', async () => {
+    const first = me('active', 'free', { access: { status: 'active', source: 'free', ends_at: null }, tokens: { balance: 0 } });
+    const confirmed = { ...first, tokens: { balance: 500 } };
+    const api = apiFor(first, { getMe: vi.fn().mockResolvedValueOnce(first).mockResolvedValueOnce(confirmed), resolveCheckoutAttempt: vi.fn().mockResolvedValue({ attempt: { reference: 'attempt-1', status: 'paid', plan_key: 'pack', context: {} }, url: 'https://checkout.stripe.com/ignored' }) });
+    render(<SubscriptionSection api={api} checkoutAttempt="attempt-1" />);
+    expect(await screen.findByText('Billing.CHECKOUT_CONFIRMED')).toBeTruthy();
+    await waitFor(() => expect(api.getMe).toHaveBeenCalledTimes(2));
+    expect(screen.getAllByText('Balance 500 tokens')).toHaveLength(2);
+  });
+  it('retries an unavailable return status on the same reference without starting checkout', async () => {
+    const resolveCheckoutAttempt = vi.fn().mockRejectedValueOnce(new Error('bco offline')).mockResolvedValue({ attempt: { reference: 'attempt-2', status: 'expired', plan_key: 'pack', context: {} } });
+    const api = apiFor(me('active', 'free', { access: { status: 'active', source: 'free', ends_at: null } }), { resolveCheckoutAttempt });
+    render(<SubscriptionSection api={api} checkoutAttempt="attempt-2" />);
+    expect(await screen.findByText('Billing.CHECKOUT_UNAVAILABLE')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Billing.CHECKOUT_EXPIRED')).toBeTruthy();
+    expect(resolveCheckoutAttempt).toHaveBeenLastCalledWith('attempt-2');
+    expect(api.startCheckout).not.toHaveBeenCalled();
+  });
+  it('keeps project portal permission separate from purchase permission', async () => {
+    const published = { key: 'project-plan', kind: 'subscription', name: 'Project plan', interval: 'month', offer_revision: 1, prices: { chf: 1000 }, token_allowance: 10 };
+    const account = me('active', 'subscription', { plans: [published], contract: { reference: 'contract-1', plan_key: 'project-plan' }, effective: { group: 'user', purchase_allowed: true }, object_permissions: { purchase_allowed: true, portal_allowed: false } });
+    const api = apiFor(account);
+    render(<SubscriptionSection api={api} />);
+    await screen.findByText('Billing.SOURCE_PROJECT');
+    expect(screen.queryByRole('button', { name: 'Manage' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+  });
+  it('shows residual credit after access ends and disables published purchases for internal accounts', async () => {
+    const published = { key: 'pack', kind: 'token_package', name: 'Tokens', offer_revision: 1, prices: { chf: 900 }, tokens: 500 };
+    const account = me('read_only', null, { tokens: { balance: 12.5, fractional: true, grants: [{ source: 'package', origin: 'package', amount: 15, remaining: 12.5 }] }, plans: [published], effective: { group: 'operator', purchase_allowed: true } });
+    render(<SubscriptionSection api={apiFor(account)} />);
+    expect(await screen.findByText('Billing.RESIDUAL_TOKENS')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+  });
+  it('shows remaining fractional trial credit without a catalogue or a claim of purchase', async () => {
+    const tokens = { balance: 0.125, fractional: true, grants: [{ origin: 'trial', source: 'plan', amount: 1, remaining: 0.125 }] };
+    render(<SubscriptionSection api={apiFor(me('read_only', null, { tokens }))} withdrawal={false} />);
+    expect(await screen.findAllByText('Balance 0.125 tokens')).toHaveLength(2);
+    expect(screen.queryByText('Billing.RESIDUAL_TOKENS')).toBeNull();
+  });
+
+  it('rejects a forged paid attempt and retries until local confirmation succeeds', async () => {
+    const account = me('active', 'free');
+    const resolveCheckoutAttempt = vi.fn().mockResolvedValueOnce({ attempt: { reference: 'other', status: 'paid' } }).mockResolvedValue({ attempt: { reference: 'attempt', status: 'paid' } });
+    const api = apiFor(account, { getMe: vi.fn().mockResolvedValueOnce(account).mockRejectedValueOnce(new Error('offline')).mockResolvedValue(account), resolveCheckoutAttempt });
+    const redirect = vi.fn();
+    render(<SubscriptionSection api={api} checkoutAttempt="attempt" redirect={redirect} withdrawal={false} />);
+    expect(await screen.findByText('Billing.CHECKOUT_UNAVAILABLE')).toBeTruthy();
+    expect(api.getMe).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(api.getMe).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Billing.CHECKOUT_UNAVAILABLE')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Billing.CHECKOUT_CONFIRMED')).toBeTruthy();
+    expect(resolveCheckoutAttempt).toHaveBeenCalledTimes(3);
+    expect(api.startCheckout).not.toHaveBeenCalled(); expect(redirect).not.toHaveBeenCalled();
+  });
+  it('uses a retired contract reference and shows fractional credits and zero limits', async () => {
+    const account = me('active', 'subscription', { contract: { reference: 'retired', plan_key: 'old' }, tokens: { balance: 1.123456789012, fractional: true }, plans: [{ key: 'new', kind: 'subscription', interval: 'month', offer_revision: 2, prices: { chf: 100 } }], effective: { group: 'user', purchase_allowed: true, monthly_tokens: 10, monthly_chf: 0, request_chf: 0 } });
+    const api = apiFor(account); render(<SubscriptionSection api={api} withdrawal={false} />);
+    expect(await screen.findAllByText('Balance 1.123456789012 tokens')).toHaveLength(2);
+    expect(screen.getByText(/Month CHF\s*0\.00/)).toBeTruthy();
+    expect(screen.getByText(/Request CHF\s*0\.00/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Manage' }));
+    await waitFor(() => expect(api.openPortal).toHaveBeenCalledWith('retired'));
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+  });
+
 });
