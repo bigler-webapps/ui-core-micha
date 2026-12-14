@@ -9,6 +9,10 @@ import { useTranslation } from 'react-i18next';
 
 export const CHAT_LIST_ROW_ACTION_SX = { width: 40, height: 40 };
 export const CHAT_LIST_ARCHIVED_ACTION_SX = { justifyContent: 'space-between', px: 2 };
+export const CHAT_LIST_VISIBLE_ROW_ACTION_SX = { ...CHAT_LIST_ROW_ACTION_SX, opacity: { xs: 1, md: 0 }, '.MuiListItem-root:hover &, .MuiListItem-root:focus-within &': { opacity: 1 } };
+export const CHAT_LIST_NEW_ACTION_SX = { flex: 1, justifyContent: 'center' };
+export const CHAT_LIST_NEW_ACTION_WITH_HIDE_SX = { flex: 1, justifyContent: 'flex-start' };
+export const CHAT_LIST_ARCHIVED_BOTTOM_ACTION_SX = { ...CHAT_LIST_ARCHIVED_ACTION_SX, mt: 'auto' };
 
 function dateGroup(value) {
   const date = new Date(value);
@@ -51,7 +55,7 @@ export function ChatList({ chats = [], archivedChats = [], activeId, hasMore = f
     <ListItem
       key={chat.id}
       disablePadding
-      secondaryAction={editing?.id === chat.id ? null : <IconButton edge="end" aria-label={t('Chat.actions')} onClick={(event) => openMenu(event, chat, archived)} sx={{ ...CHAT_LIST_ROW_ACTION_SX, opacity: { xs: 1, md: 0 }, '.MuiListItem-root:hover &, .MuiListItem-root:focus-within &': { opacity: 1 } }}><MoreVert fontSize="small" /></IconButton>}
+      secondaryAction={editing?.id === chat.id ? null : <IconButton edge="end" aria-label={t('Chat.actions')} onClick={(event) => openMenu(event, chat, archived)} sx={CHAT_LIST_VISIBLE_ROW_ACTION_SX}><MoreVert fontSize="small" /></IconButton>}
     >
       {editing?.id === chat.id ? <Stack direction="row" sx={{ width: '100%', minWidth: 0 }}><TextField autoFocus size="small" fullWidth value={title} onChange={(event) => setTitle(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') confirmRename(); if (event.key === 'Escape') finishRename(); }} slotProps={{ htmlInput: { 'aria-label': t('Chat.renameLabel'), maxLength: 120 } }} /><IconButton aria-label={t('Chat.save')} onClick={confirmRename}><Check /></IconButton><IconButton aria-label={t('Chat.cancel')} onClick={finishRename}><Close /></IconButton></Stack> : <ListItemButton ref={(node) => { if (node) rows.current.set(chat.id, node); else rows.current.delete(chat.id); }} selected={chat.id === activeId} onClick={() => onSelect?.(chat)} sx={{ minHeight: 48, pr: 6 }}>
         <ListItemText primary={chat.title || t('Chat.untitled')} slotProps={{ primary: { noWrap: true } }} />
@@ -64,7 +68,7 @@ export function ChatList({ chats = [], archivedChats = [], activeId, hasMore = f
       <Stack direction="row" alignItems="center" sx={{ p: onHide ? 1 : showArchived ? 0 : 1.5 }}>
         <Button color={showArchived ? 'primary' : 'inherit'} startIcon={onHide && !showArchived ? <Add /> : undefined}
           onClick={showArchived ? () => setShowArchived(false) : onNew}
-          sx={{ flex: 1, justifyContent: onHide ? 'flex-start' : 'center' }}>
+          sx={onHide ? CHAT_LIST_NEW_ACTION_WITH_HIDE_SX : CHAT_LIST_NEW_ACTION_SX}>
           {t(showArchived ? 'Chat.chats' : 'Chat.newChat')}
         </Button>
         {onHide ? <IconButton ref={toggleRef} aria-label={t('Chat.chats')} onClick={onHide}><MenuIcon /></IconButton> : null}
@@ -75,7 +79,7 @@ export function ChatList({ chats = [], archivedChats = [], activeId, hasMore = f
           return items.length ? <Box key={group}><Typography variant="caption" color="text.secondary" sx={{ px: 2 }}>{t(`Chat.${group}`)}</Typography><List disablePadding>{items.map((chat) => row(chat, false))}</List></Box> : null;
         })}
         {hasMore ? <Button onClick={onLoadMore}>{t('Chat.loadMore')}</Button> : null}
-        {archivedChats.length > 0 ? <Button color="inherit" onClick={() => setShowArchived(true)} sx={{ ...CHAT_LIST_ARCHIVED_ACTION_SX, mt: 'auto' }}>
+        {archivedChats.length > 0 ? <Button color="inherit" onClick={() => setShowArchived(true)} sx={CHAT_LIST_ARCHIVED_BOTTOM_ACTION_SX}>
             {t('Chat.archived')}
             <Badge color="default" badgeContent={archivedChats.length} sx={{ mr: 1.5 }} />
           </Button> : null}

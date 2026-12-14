@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { hasProjectEndpoint } from './api';
 import { TeamCheckout } from './TeamCheckout';
 
+export const TEAM_BILLING_SEAT_SELECT_SX = { flex: 1, minWidth: 0 };
+
 export function TeamBillingSection({ api, team, teamName, ceiling, seatCandidates, refresh, teamScope, teamPurchase, refreshError, redirect, allowedHosts, describePlan, sx }) {
   const { t } = useTranslation();
   const [seatSnapshot, setSeatSnapshot] = useState(null);
@@ -51,7 +53,7 @@ export function TeamBillingSection({ api, team, teamName, ceiling, seatCandidate
       <Typography>{Number.isSafeInteger(ceiling) && ceiling >= 0 ? t('Billing.OP_SEATS_USED', { n: seats.length, m: ceiling }) : t('Billing.TEAM_SEAT_COUNT', { count: seats.length })}</Typography>
       {seats.map((seat) => <Stack key={seat.user_id} direction="row" spacing={1} alignItems="center"><Typography>{String(seat.user_id)}</Typography><Button aria-label={`${t('Billing.SEAT_REMOVE')} ${String(seat.user_id)}`} disabled={busy} onClick={() => update(() => api.removeSeat({ userId: seat.user_id }))}>{t('Billing.SEAT_REMOVE')}</Button></Stack>)}
       {full ? <Typography>{t('Billing.ERROR_SEAT_LIMIT')}</Typography> : <Stack direction="row" spacing={1}>
-        {candidates ? <TextField select size="small" label={t('Billing.SEAT_PICK')} value={input} onChange={(event) => setInput(event.target.value)} sx={{ flex: 1, minWidth: 0 }}><MenuItem value="">{t('Billing.SEAT_PICK')}</MenuItem>{candidates.map((candidate) => <MenuItem key={candidate.id} value={String(candidate.id)}>{candidate.name || candidate.email || String(candidate.id)}</MenuItem>)}</TextField> : <TextField size="small" label={t('Billing.SEAT_USER')} value={input} onChange={(event) => setInput(event.target.value)} />}
+        {candidates ? <TextField select size="small" label={t('Billing.SEAT_PICK')} value={input} onChange={(event) => setInput(event.target.value)} sx={TEAM_BILLING_SEAT_SELECT_SX}><MenuItem value="">{t('Billing.SEAT_PICK')}</MenuItem>{candidates.map((candidate) => <MenuItem key={candidate.id} value={String(candidate.id)}>{candidate.name || candidate.email || String(candidate.id)}</MenuItem>)}</TextField> : <TextField size="small" label={t('Billing.SEAT_USER')} value={input} onChange={(event) => setInput(event.target.value)} />}
         <Button disabled={busy || (candidates ? !selected : !input.trim())} onClick={() => update(() => api.addSeat(candidates ? { userId: selected.id } : input.includes('@') ? { email: input.trim() } : { userId: input.trim() }))}>{t('Billing.SEATS_ADD')}</Button>
       </Stack>}
     </Stack>}
