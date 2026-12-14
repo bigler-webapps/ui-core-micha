@@ -20,7 +20,8 @@
 - Replaces / removes: the list control in the top bar while the list is visible at 1280; the centred full-width "New chat" button style; the top border of the composer in both layouts; the visible full reference line in the sources panel.
 - Deliberately keeps: everything else shipped by UCM-CHAT-34, including all host slots, the permissions control, the model control and the date groups; the 375 layout apart from the composer border.
 - Non-goals: new behaviour, new copy, server changes, a version bump or publish, consumer pins.
-- Carried: 6dd8308a (UCM-CHAT-34), cb405dd5 (UCM-CHAT-34), 4c5af0d7 (UCM-CHAT-34), 97ae289b (UCM-CHAT-34), 1c66ca57 (UCM-CHAT-34). Left out: 403ca7e1 (overlapping socket coverage, nit).
+- Carried: 6dd8308a (UCM-CHAT-34), cb405dd5 (UCM-CHAT-34), 4c5af0d7 (UCM-CHAT-34), 97ae289b (UCM-CHAT-34), 1c66ca57 (UCM-CHAT-34)
+- Left out: 403ca7e1 (overlapping socket coverage, nit).
 
 ## Tier and prerequisites
 
