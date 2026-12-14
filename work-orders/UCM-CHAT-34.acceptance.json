@@ -4,19 +4,63 @@
   "environment": {
     "mode": "local-stack",
     "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
     "scope": "frontend"
   },
-  "actors": {},
+  "actors": { "user": {} },
   "criteria": [
-    {
-      "id": "UCM-CHAT-34-T1",
-      "type": "T",
-      "scope": "frontend",
-      "select": [
-        "tests/chatGeneratedTitle.test.jsx",
-        "tests/chatSocket.test.jsx",
-        "tests/chatList.test.jsx"
-      ]
-    }
+    {"id": "UCM-CHAT-34-T1", "type": "T", "scope": "frontend", "select": [
+      "tests/chatSourcesPanel.test.jsx", "tests/chatThread.test.jsx", "tests/chatReplyCost.test.jsx", "tests/chatReplyCaptionWorkspace.test.jsx"
+    ]},
+    {"id": "UCM-CHAT-34-T2", "type": "T", "scope": "frontend", "select": [
+      "tests/chatCompactComposer.test.jsx", "tests/chatComposerDraft.test.jsx"
+    ]},
+    {"id": "UCM-CHAT-34-T3", "type": "T", "scope": "frontend", "select": [
+      "tests/chatList.test.jsx", "tests/chatEmptyChats.test.jsx", "tests/chatActiveChat.test.jsx"
+    ]},
+    {"id": "UCM-CHAT-34-T4", "type": "T", "scope": "frontend", "select": [
+      "tests/chatGeneratedTitle.test.jsx", "tests/chatSocket.test.jsx"
+    ]},
+    {"id": "UCM-CHAT-34-T5", "type": "T", "scope": "frontend", "select": [
+      "tests/chatTranslations.test.js", "tests/chatExports.test.js", "tests/packageEntries.test.js"
+    ]},
+    {"id": "CHAT-V1", "type": "V", "actor": "user", "state": "Thread with a finished answer whose sources and tools are open",
+     "criterion": "The answer shows its text and one trigger reading 2 sources · 1 tool. A Sources and tools area lists two documents under Sources and Searched the knowledge base under Tools used, with a Close control. Below the answer region there is no model name or token count.",
+     "route": "/?fixture=sources#chat-surface", "widths": [375, 1280],
+     "prototype": "app-prototype.html?scene=chat-surface",
+     "prototype_setup": [
+       {"do": "click", "role": "button", "name": "2 sources · 1 tool", "nth": 2},
+       {"do": "click", "role": "button", "name": "2 sources · 1 tool", "nth": 1},
+       {"do": "expect", "kind": "visible", "text": "Searched the knowledge base", "nth": 1}
+     ],
+     "prototype_target_by_width": {
+       "375": {"text": "375 px · operable", "capture": "#app-375"},
+       "1280": {"text": "1280 px · operable", "capture": "#app-1280"}
+     }},
+    {"id": "CHAT-V2", "type": "V", "actor": "user", "state": "Chat list open with chats from several days",
+     "criterion": "The chat list shows New chat at the top, the group headings Today, Yesterday, Previous 7 days and Older with one line per chat, the open chat highlighted, and Archived with its count at the bottom.",
+     "route": "/?fixture=list#chat-surface", "widths": [375, 1280],
+     "prototype": "app-prototype.html?scene=chat-surface",
+     "prototype_setup": [
+       {"do": "click", "role": "button", "name": "Chats", "nth": 2},
+       {"do": "expect", "kind": "visible", "text": "Previous 7 days", "nth": 2}
+     ],
+     "prototype_target_by_width": {
+       "375": {"text": "375 px · operable", "capture": "#app-375"},
+       "1280": {"text": "1280 px · operable", "capture": "#app-1280"}
+     }},
+    {"id": "CHAT-V3", "type": "V", "actor": "user", "state": "New chat without messages",
+     "criterion": "The thread area shows the heading How can I help? with the message input centred below it and one round send button inside the input; the model control with model and effort sits below the input on the right.",
+     "route": "/?fixture=empty#chat-surface", "widths": [375, 1280],
+     "prototype": "app-prototype.html?scene=chat-surface",
+     "prototype_setup": [
+       {"do": "click", "role": "button", "name": "New chat", "nth": 2},
+       {"do": "click", "role": "button", "name": "New chat", "nth": 1},
+       {"do": "expect", "kind": "visible", "text": "How can I help?", "nth": 1}
+     ],
+     "prototype_target_by_width": {
+       "375": {"text": "375 px · operable", "capture": "#app-375"},
+       "1280": {"text": "1280 px · operable", "capture": "#app-1280"}
+     }}
   ]
 }
