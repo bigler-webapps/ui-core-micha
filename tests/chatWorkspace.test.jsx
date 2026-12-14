@@ -58,6 +58,27 @@ beforeEach(() => { globalThis.WebSocket = FakeSocket; });
 afterEach(() => { cleanup(); delete globalThis.WebSocket; FakeSocket.instances = []; });
 
 describe('ChatWorkspace streaming', () => {
+  it.each(['standard', 'compact'])('keeps the %s composer borderless in the thread column', async (composerLayout) => {
+    render(<ChatWorkspace api={makeApi()} activeChatId={7} composerLayout={composerLayout} />);
+    const log = await screen.findByRole('log');
+    const composer = log.nextElementSibling;
+    expect(composer.contains(await screen.findByRole('textbox', { name: 'Chat.message' }))).toBe(true);
+    expect(getComputedStyle(composer).borderTopStyle).not.toBe('solid');
+    expect(getComputedStyle(composer).maxWidth).toBe('720px');
+  });
+
+  it('moves the list control from the list to the top bar when hidden', async () => {
+    render(<ChatWorkspace api={makeApi()} />);
+    const navigation = await screen.findByRole('navigation');
+    const toggle = screen.getByRole('button', { name: 'Chat.chats' });
+    expect(navigation.contains(toggle)).toBe(true);
+    fireEvent.click(toggle);
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat.chats' }));
+    expect(screen.getAllByRole('button', { name: 'Chat.newChat' })[0].parentElement.contains(document.activeElement)).toBe(true);
+    fireEvent.click(document.activeElement);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat.chats' }));
+  });
   it('changes the selected managed family before sending and completing a reply', async () => {
     const previous = { id: 1, seq: 1, user_text: 'Earlier', assistant_text: 'Previous', state: 'completed', sources: [], provider: 'openai', family: 'sol', effort: 'low' };
     const terra = { id: 'openai:terra', provider: 'openai', family: 'terra', label: 'Terra', efforts: ['low'], billing: 'subscription' };

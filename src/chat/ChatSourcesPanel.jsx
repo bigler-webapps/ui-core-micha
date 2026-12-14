@@ -11,7 +11,7 @@ export default function ChatSourcesPanel({ turn, onClose }) {
       <IconButton aria-label={t('Chat.close')} onClick={onClose}><CloseIcon /></IconButton>
     </Stack>
     {turn.sources?.length ? <Box sx={{ mt: 2 }}><Typography variant="subtitle2">{t('Chat.sources')}</Typography>
-      {turn.sources.map((source, index) => <Tooltip key={index} title={source.reference || ''}><Box sx={{ mt: 1, overflowWrap: 'anywhere' }}><Typography variant="body2">{source.label || source.name}</Typography>{source.reference ? <Typography variant="caption" component="div" sx={{ overflowWrap: 'anywhere' }}>{source.reference}</Typography> : null}{source.folder ? <Typography variant="caption" color="text.secondary">{source.folder}</Typography> : null}</Box></Tooltip>)}
+      {turn.sources.map((source, index) => <Tooltip key={index} title={source.reference || ''}><Box tabIndex={source.reference ? 0 : undefined} sx={{ mt: 1, overflowWrap: 'anywhere' }}><Typography variant="body2">{source.label || source.name}</Typography>{source.folder ? <Typography variant="caption" color="text.secondary">{source.folder}</Typography> : null}</Box></Tooltip>)}
     </Box> : null}
     {turn.tool_steps?.length ? <Box sx={{ mt: 2 }}><Typography variant="subtitle2">{t('Chat.toolSteps')}</Typography>
       {turn.tool_steps.map((step, index) => <Typography key={index} variant="body2" sx={{ mt: 1 }}>{step.label || step.name}</Typography>)}

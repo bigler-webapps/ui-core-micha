@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
 vi.mock('@mui/icons-material', () => ({ MoreVert: () => null }));
@@ -50,6 +50,25 @@ describe('ChatList', () => {
     expect(onSelect).toHaveBeenCalledWith(chats[1]);
     fireEvent.click(screen.getByRole('button', { name: 'Chat.newChat' }));
     expect(onNew).toHaveBeenCalled();
+  });
+
+  it('returns focus after dismissing the menu and saving or cancelling a rename', async () => {
+    setup({ onHide: vi.fn() });
+    const newChat = screen.getByRole('button', { name: 'Chat.newChat' });
+    expect(newChat.querySelector('svg')).toBeTruthy();
+    expect(getComputedStyle(newChat).justifyContent).toBe('flex-start');
+    const action = screen.getAllByRole('button', { name: 'Chat.actions' })[0];
+    fireEvent.click(action);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    await waitFor(() => expect(document.activeElement).toBe(action));
+    for (const key of ['Enter', 'Escape']) {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Chat.actions' })[0]);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Chat.rename' }));
+      const field = screen.getByRole('textbox', { name: 'Chat.renameLabel' });
+      fireEvent.change(field, { target: { value: 'Revised' } });
+      fireEvent.keyDown(field, { key });
+      expect(document.activeElement.textContent).toBe('Budget');
+    }
   });
 
   it('renames inline with Enter', () => {

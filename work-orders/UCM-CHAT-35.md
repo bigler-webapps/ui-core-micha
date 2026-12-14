@@ -117,3 +117,36 @@ Run `work-orders/UCM-CHAT-35.acceptance.json` (T rows through `tests.py --repo u
 Gate #1 approved by the operator 2026-12-14 (BCO Expertenchat: "Freigeben, Übergabetext").
 
 ## Completion
+
+Part B: accurate. The carried exclusion was split onto its own line for the landing parser without changing scope. The V1 capture uses the default finished thread because the list fixture covers the mobile answer. V2 measures the empty chat in a 320px host before the full-height capture. Both rendered pairs at 375 and 1280 were compared against the unchanged edbe4e2 scene by codex/gpt-6.1-terra. See the evidence table below.
+
+- UCM-CHAT-ANS-3 and 6dd8308a — T2 covers the standalone desktop panel beside the thread. T3 covers host panel restoration.
+- cb405dd5 — T2 checks the source name, folder and focusable tooltip without an inline reference.
+- UCM-CHAT-ANS-6 and 1c66ca57 — T3 covers empty layout constraints. CHAT35-V2 checks measured heading and composer fit in the browser.
+- UCM-CHAT-LIST-1 — T1 covers date groups, selection and creation. T3 covers the compact drawer. CHAT35-V1 shows the desktop row.
+- UCM-CHAT-LIST-2 and 4c5af0d7 — T1 covers row actions and focus after menu dismissal and rename save or cancellation.
+- UCM-CHAT-LIST-4 — T1 and T3 cover sidebar collapse and restoration. T1 checks focus on both controls.
+- 97ae289b — T3 starts with an automatic title and injects an automatic frame while the rename is pending.
+
+Implementation ran on codex/gpt-6.1-terra medium. Claude writing hooks were unverified, no fallback used. The Orchestrator corrected layout, focus, harness and tests. No permission, authentication, network or persistence change. Source references remain available only on demand as approved, with the resulting touch and copy tradeoff.
+
+review: rounds 1 and 2 · codex/gpt-6.1-terra · lenses: envelope, regression, tests, sec_review, ui_review · codex/gpt-6-luna · lenses: duplication · 9 raised · 8 accepted · worst accepted: defect. Six addressed, two non-blocking items in carried.md, one rejected because tooltip-only display is explicit. No blockers.
+
+Compared the final diff with round 2. Only the mobile padding override was removed, the harness clears its fit marker before each measurement, and the source test checks tab order and focus. These narrow corrections preserve the reviewed layout and access boundaries. Repeated all five criteria and 251 affected tests successfully.
+
+Final affected set command from the workspace root
+
+`python -I "C:/Users/Micha Bigler/Documents/webapps/.claude/scripts/tests.py" --repo ui-core-micha --scope frontend --wo UCM-CHAT-35 --select tests/chatCompactComposer.test.jsx --select tests/chatActiveChat.test.jsx --select tests/chatEmptyChats.test.jsx --select tests/chatComposeStartCatalogue.test.jsx --select tests/chatComposerDraft.test.jsx --select tests/chatExports.test.js --select tests/chatExtensions.test.jsx --select tests/chatGeneratedTitle.test.jsx --select tests/chatGroupGrants.test.jsx --select tests/chatHostInput.test.jsx --select tests/chatLimitLinksSteps.test.jsx --select tests/chatLayoutIsolation.test.jsx --select tests/chatList.test.jsx --select tests/chatParallelStart.test.jsx --select tests/chatReplyCaptionWorkspace.test.jsx --select tests/chatReplyCost.test.jsx --select tests/chatReviewFixes.test.jsx --select tests/chatProtectedDisplay.test.jsx --select tests/chatSendContext.test.jsx --select tests/chatSummary.test.jsx --select tests/chatSourcesPanel.test.jsx --select tests/chatThread.test.jsx --select tests/chatTurnError.test.jsx --select tests/chatWorkspace.test.jsx --select tests/packageEntries.test.js`
+
+
+<!-- acceptance:begin -->
+Acceptance (local-stack, http://127.0.0.1:5140; derived cause: none)
+
+| ID | Type | Status | Run time | Evidence | Reason |
+|---|---|---|---|---|---|
+| UCM-CHAT-35-T1 | T | pass | 2026-12-14 17:42 | .claude/scratch/acceptance-UCM-CHAT-35 @b422e81+4f96d69c; scope frontend, 2 tests, batched x3; shared batch wall 13.30s; reported test time 13.89s; files/classes: tests/chatEmptyChats.test.jsx 1.92s, tests/chatGeneratedTitle.test.jsx 2.25s, tests/chatList.test.jsx 2.34s, tests/chatSourcesPanel.test.jsx 0.64s, tests/chatThread.test.jsx 0.82s, tests/chatWorkspace.test.jsx 5.91s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| UCM-CHAT-35-T2 | T | pass | 2026-12-14 17:42 | .claude/scratch/acceptance-UCM-CHAT-35 @b422e81+4f96d69c; scope frontend, 2 tests, batched x3; shared batch wall 13.30s; reported test time 13.89s; files/classes: tests/chatEmptyChats.test.jsx 1.92s, tests/chatGeneratedTitle.test.jsx 2.25s, tests/chatList.test.jsx 2.34s, tests/chatSourcesPanel.test.jsx 0.64s, tests/chatThread.test.jsx 0.82s, tests/chatWorkspace.test.jsx 5.91s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| UCM-CHAT-35-T3 | T | pass | 2026-12-14 17:42 | .claude/scratch/acceptance-UCM-CHAT-35 @b422e81+4f96d69c; scope frontend, 2 tests, batched x3; shared batch wall 13.30s; reported test time 13.89s; files/classes: tests/chatEmptyChats.test.jsx 1.92s, tests/chatGeneratedTitle.test.jsx 2.25s, tests/chatList.test.jsx 2.34s, tests/chatSourcesPanel.test.jsx 0.64s, tests/chatThread.test.jsx 0.82s, tests/chatWorkspace.test.jsx 5.91s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| CHAT35-V1 | V | pass | 2026-12-14 17:42 | .claude/scratch/acceptance-UCM-CHAT-35 | Analysis: At both widths, the question, answer and input sit within a centred column, with no separating line above the input. |
+| CHAT35-V2 | V | pass | 2026-12-14 17:42 | .claude/scratch/acceptance-UCM-CHAT-35 | At both widths, the heading and input form a centred block without a divider between them. |
+<!-- acceptance:end -->

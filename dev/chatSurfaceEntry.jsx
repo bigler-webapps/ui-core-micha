@@ -17,6 +17,31 @@ const grants = { supported: true, grant_revision: '1', catalogue_revision: '1', 
 export default function ChatSurfaceEntry() {
   const fixture = new URLSearchParams(window.location.search).get('fixture');
   const root = useRef(null);
+  // jsdom cannot measure layout. Check the embedded height before the full-size capture.
+  useEffect(() => {
+    if (fixture !== 'empty') return undefined;
+    const host = root.current;
+    const measure = () => {
+      host.removeAttribute('aria-label');
+      const heading = host.querySelector('[role="log"] h6');
+      const input = host.querySelector('textarea[aria-label]');
+      if (!heading || !input) return;
+      host.style.height = '320px';
+      const bounds = host.getBoundingClientRect();
+      const title = heading.getBoundingClientRect();
+      const field = input.getBoundingClientRect();
+      const composer = host.querySelector('[role="log"]').parentElement.lastElementChild.getBoundingClientRect();
+      host.style.height = '';
+      if (bounds.height === 320 && title.height > 0 && field.height > 0 && title.top >= bounds.top
+        && title.bottom <= field.top && field.bottom <= composer.bottom && composer.bottom <= bounds.bottom) {
+        host.setAttribute('aria-label', 'Short host fits');
+      }
+    };
+    const observer = new MutationObserver(measure);
+    observer.observe(host, { childList: true, subtree: true });
+    measure();
+    return () => observer.disconnect();
+  }, [fixture]);
   const api = React.useMemo(() => ({
     getStatus: async () => ({ status: 'available' }),
     getCatalogue: async () => ({ entries, default: { entry: 'demo', effort: 'medium' } }),
@@ -38,5 +63,5 @@ export default function ChatSurfaceEntry() {
     tryOpen();
     return () => observer.disconnect();
   }, [fixture]);
-  return <I18nextProvider i18n={language}><Box ref={root} sx={{ height: '100vh', minWidth: 0 }}><ChatWorkspace api={api} activeChatId={1} composerLayout="compact" /></Box></I18nextProvider>;
+  return <I18nextProvider i18n={language}><Box ref={root} role="region" sx={{ height: '100vh', minWidth: 0 }}><ChatWorkspace api={api} activeChatId={1} composerLayout="compact" sx={{ minHeight: 0 }} /></Box></I18nextProvider>;
 }

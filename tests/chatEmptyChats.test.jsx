@@ -164,6 +164,10 @@ describe('chats without a message', () => {
     const root = container.firstElementChild;
     expect(root.contains(input) && root.contains(log)).toBe(true);
     expect(log.parentElement.contains(input)).toBe(true);
+    expect(getComputedStyle(log).contain).toBe('layout');
+    expect(log.contains(await screen.findByText('Chat.emptyTitle'))).toBe(true);
+    // CHAT35-V2 measures these elements in a 320px host in the browser harness.
+    expect(getComputedStyle(log.parentElement.lastElementChild).borderTopWidth).not.toBe('1px');
   });
 
   it('keeps a chat with a failed first turn listed', async () => {

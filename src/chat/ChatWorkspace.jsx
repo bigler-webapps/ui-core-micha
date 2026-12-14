@@ -151,6 +151,17 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   const sourcesTurn = sourcesSelection && sourcesSelection.chatId === chat?.id ? turns.find((turn) => turn.id === sourcesSelection.turnId && (turn.sources?.length || turn.tool_steps?.length)) : null;
   const setSourcesTurn = (turn) => setSourcesSelection(turn ? { chatId: chat?.id, turnId: turn.id } : null);
   const [listVisible, setListVisible] = useState(true);
+  const focusListToggle = useRef(false);
+  const toggleList = () => {
+    focusListToggle.current = true;
+    setListVisible((visible) => !visible);
+  };
+  const attachListToggle = (node) => {
+    if (node && focusListToggle.current) {
+      focusListToggle.current = false;
+      node.focus();
+    }
+  };
   const renamingIds = useRef(new Set());
   useEffect(() => { setSourcesSelection(null); }, [chat?.id]);
   useEffect(() => { if (sourcesSelection && !sourcesTurn) setSourcesSelection(null); }, [sourcesSelection, sourcesTurn]);
@@ -801,6 +812,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       hasMore={Boolean(nextChats)}
       onSelect={selectChat}
       onNew={createChat}
+      onHide={!narrow ? toggleList : undefined} toggleRef={attachListToggle}
       onRename={(target, title) => updateChat(target, { title })}
       onArchive={(target) => updateChat(target, { archived: true })}
       onRestore={(target) => updateChat(target, { archived: false })}
@@ -835,7 +847,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       {!narrow && listVisible ? <Box sx={{ borderRight: 1, borderColor: 'divider', minHeight: 0 }}>{list}</Box> : null}
       <Stack sx={{ minWidth: 0, minHeight: 0 }}>
         <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.5, py: 0.5, borderBottom: 1, borderColor: 'divider', minHeight: narrow ? 44 : 56 }}>
-          <IconButton aria-label={t('Chat.chats')} onClick={() => narrow ? setListOpen(true) : setListVisible((value) => !value)}><MenuIcon /></IconButton>
+          {narrow || !listVisible ? <IconButton ref={attachListToggle} aria-label={t('Chat.chats')} onClick={narrow ? () => setListOpen(true) : toggleList}><MenuIcon /></IconButton> : null}
           {!narrow && !listVisible ? <Button color="inherit" onClick={createChat}>{t('Chat.newChat')}</Button> : null}
           <Typography noWrap sx={{ flex: 1, fontWeight: 600 }}>{chat ? (chat.title || t('Chat.untitled')) : ''}</Typography>
           {socket.status === 'connecting' && openedOnce ? <Chip size="small" color="warning" variant="outlined" label={t('Chat.reconnecting')} /> : null}
@@ -847,7 +859,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
             {isArchived ? <Stack direction="row" alignItems="center" gap={1} sx={{ p: 2 }}><Chip size="small" label={t('Chat.archived')} /><Button size="small" onClick={() => updateChat(chat, { archived: false })}>{t('Chat.restore')}</Button></Stack> : null}
             {renderComposerExtra ? <Box key={chat.id}>{renderComposerExtra({ chat })}</Box> : null}
             {composerLayout !== 'compact' && longChat ? <Alert severity="info" action={<Button color="inherit" size="small" onClick={createChat}>{t('Chat.newConversation')}</Button>}>{t('Chat.longChat')}</Alert> : null}
-            {!isArchived ? <ChatComposer key={`composer-${chat.id}`} permissions={chat.id !== PENDING_ID ? <ChatGroupGrants key={String(chat.id)} chatId={chat.id} api={api} /> : null} layout={composerLayout} onComposeStart={composeStart} context={composerLayout === 'compact' ? renderComposerContext?.({ chat }) : undefined}
+            {!isArchived ? <ChatComposer sx={{ width: '100%', maxWidth: 720, px: { md: 2.5 }, mx: 'auto', boxSizing: 'border-box' }} key={`composer-${chat.id}`} permissions={chat.id !== PENDING_ID ? <ChatGroupGrants key={String(chat.id)} chatId={chat.id} api={api} /> : null} layout={composerLayout} onComposeStart={composeStart} context={composerLayout === 'compact' ? renderComposerContext?.({ chat }) : undefined}
               notice={composerLayout === 'compact' && longChat && !dismissedComposerNotices.has(`${chat.id}:long-chat`) ? {
                 id: 'long-chat', text: t('Chat.longChatShort'), action: t('Chat.newChat'), onAction: createChat,
                 onDismiss: () => setDismissedComposerNotices((current) => new Set(current).add(`${chat.id}:long-chat`)),

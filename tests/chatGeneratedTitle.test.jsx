@@ -56,7 +56,7 @@ it('replaces and restores the host column and toggles the desktop list', async (
   fireEvent.click(toggle);
   expect(screen.queryByRole('navigation')).toBeNull();
   expect(screen.getByRole('button', { name: 'Chat.newChat' })).toBeTruthy();
-  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole('button', { name: 'Chat.chats' }));
   expect(screen.getByRole('navigation')).toBeTruthy();
 });
 
@@ -84,14 +84,13 @@ it('applies a generated title to the matching chat only and preserves a user tit
 });
 
 
-it('preserves the open user title and a pending rename against automatic frames', async () => {
+it('preserves a pending rename against automatic frames', async () => {
   let resolveRename;
-  const chat = { id: 1, title: 'Mine', title_source: 'user', updated_at: new Date().toISOString() };
+  const chat = { id: 1, title: 'Mine', title_source: 'automatic', updated_at: new Date().toISOString() };
   const api = { getStatus: async () => ({ status: 'available' }), getCatalogue: async () => ({ entries: [], default: null }), listChats: async ({ archived } = {}) => ({ results: archived ? [] : [chat], next: null }), listTurns: async () => ({ results: [{ id: 1, user_text: 'Q', assistant_text: 'A' }], next: null }), updateChat: () => new Promise((resolve) => { resolveRename = resolve; }) };
   render(<ChatWorkspace api={api} activeChatId={1} wsUrl={() => 'ws://test'} />);
   await waitFor(() => expect(Socket.instances).toHaveLength(1));
-  act(() => { Socket.instances[0].open(); Socket.instances[0].push({ type: 'chat', chat: { id: 1, title: 'Automatic', title_source: 'automatic' } }); });
-  expect(screen.queryByText('Automatic')).toBeNull();
+  act(() => Socket.instances[0].open());
   fireEvent.click((await screen.findAllByRole('button', { name: 'Chat.actions' }))[0]);
   fireEvent.click(screen.getByRole('menuitem', { name: 'Chat.rename' }));
   fireEvent.change(screen.getByRole('textbox', { name: 'Chat.renameLabel' }), { target: { value: 'Renamed' } });
@@ -99,5 +98,7 @@ it('preserves the open user title and a pending rename against automatic frames'
   act(() => Socket.instances[0].push({ type: 'chat', chat: { id: 1, title: 'Late automatic', title_source: 'automatic' } }));
   expect(screen.queryByText('Late automatic')).toBeNull();
   await act(async () => resolveRename({ ...chat, title: 'Renamed' }));
-  expect(screen.getAllByText('Renamed').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('Renamed')).toHaveLength(2);
+  act(() => Socket.instances[0].push({ type: 'chat', chat: { id: 1, title: 'Automatic', title_source: 'automatic' } }));
+  expect(screen.queryByText('Automatic')).toBeNull();
 });

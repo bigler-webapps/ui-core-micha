@@ -45,7 +45,10 @@ describe('ChatThread', () => {
     expect(screen.queryByText('KB-12')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Chat.sourceCountOne' }));
     expect(screen.getByText('KB-12')).toBeTruthy();
-    expect(screen.getByText('kb://handbook/12#intro')).toBeTruthy();
+    expect(screen.queryByText('kb://handbook/12#intro')).toBeNull();
+    const log = screen.getByRole('log');
+    expect(log.nextElementSibling.contains(screen.getByText('KB-12'))).toBe(true);
+    expect(window.getComputedStyle(log.parentElement).display).toBe('flex');
   });
 
   it('marks where the model changed between two turns', () => {

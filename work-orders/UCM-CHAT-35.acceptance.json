@@ -20,7 +20,7 @@
     ]},
     {"id": "CHAT35-V1", "type": "V", "actor": "user", "state": "Chat with a finished answer",
      "criterion": "The question, the answer and the message input share one column with the same left and right edges, centred horizontally in the thread area. No line separates the thread from the message input.",
-     "route": "/?fixture=list#chat-surface", "widths": [375, 1280],
+     "route": "/#chat-surface", "widths": [375, 1280],
      "prototype": "app-prototype.html?scene=chat-surface",
      "prototype_target_by_width": {
        "375": {"text": "375 px · operable", "capture": "#app-375"},
@@ -29,6 +29,7 @@
     {"id": "CHAT35-V2", "type": "V", "actor": "user", "state": "New chat without messages",
      "criterion": "The heading How can I help? sits directly above the message input as one centred block, with no divider line between the heading and the input.",
      "route": "/?fixture=empty#chat-surface", "widths": [375, 1280],
+     "setup": [{"do": "expect", "kind": "visible", "role": "region", "name": "Short host fits"}],
      "prototype": "app-prototype.html?scene=chat-surface",
      "prototype_setup": [
        {"do": "click", "role": "button", "name": "New chat", "nth": 2},

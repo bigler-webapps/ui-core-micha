@@ -104,7 +104,7 @@ export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = 
   const renderSummary = () => summaryVisible ? <Box sx={{ mb: 2 }}><Button size="small" aria-expanded={summaryOpen} onClick={() => setSummaryOpen((value) => !value)}>{t('Chat.summaryUntilHere')} {summaryOpen ? '▾' : '▸'}</Button>{summaryOpen ? <Typography component="div" variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{summary.text}</Typography> : null}</Box> : null;
   let summaryRendered = false;
 
-  return (
+  const thread = (
     <Box ref={scroller} onScroll={(event) => {
       const el = event.currentTarget;
       const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
@@ -112,15 +112,15 @@ export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = 
       if (atBottom) pinned.current = true;
       else if (!own) pinned.current = false;        // only the reader moving away leaves the bottom, not content growing under a move of ours
       if (hasOlder && !olderBusy && el.scrollTop <= 40) loadOlder();
-    }} role="log" aria-live="polite" aria-label={t('Chat.thread')} sx={{ ...CHAT_THREAD_SCROLL_SX, ...sx }}>
-      <div ref={content}>
+    }} role="log" aria-live="polite" aria-label={t('Chat.thread')} sx={{ ...CHAT_THREAD_SCROLL_SX, minWidth: 0, ...(onSources ? sx : {}) }}>
+      <Box ref={content} sx={{ maxWidth: 680, width: '100%', mx: 'auto' }}>
       {hasOlder ? (
         <Box sx={{ textAlign: 'center', mb: 2 }}>
           <Button size="small" onClick={loadOlder} disabled={olderBusy}>{t('Chat.loadOlder')}</Button>
         </Box>
       ) : null}
       {turns.length === 0 ? (
-        <Typography variant="h6" color="text.secondary" align="center" sx={{ mt: 6 }}>{t('Chat.emptyTitle')}</Typography>
+        <Typography variant="h6" color="text.secondary" align="center">{t('Chat.emptyTitle')}</Typography>
       ) : null}
       {turns.map((turn, index) => {
         return (
@@ -145,10 +145,16 @@ export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = 
           {notice.text}
         </Alert>
       ) : null}
-      {localTurn && !onSources && !narrow ? <ChatSourcesPanel turn={localTurn} onClose={() => setLocalTurnId(null)} /> : null}
       {!onSources && narrow ? <Drawer anchor="bottom" open={Boolean(localTurn)} onClose={() => setLocalTurnId(null)}>{localTurn ? <ChatSourcesPanel turn={localTurn} onClose={() => setLocalTurnId(null)} /> : null}</Drawer> : null}
       <div ref={end} />
-      </div>
+      </Box>
+    </Box>
+  );
+  if (onSources) return thread;
+  return (
+    <Box sx={{ display: 'flex', minWidth: 0, minHeight: 0, flex: 1, ...sx }}>
+      {thread}
+      {localTurn && !narrow ? <Box sx={{ flex: '0 0 320px', minWidth: 0, borderLeft: 1, borderColor: 'divider', overflowY: 'auto' }}><ChatSourcesPanel turn={localTurn} onClose={() => setLocalTurnId(null)} /></Box> : null}
     </Box>
   );
 }

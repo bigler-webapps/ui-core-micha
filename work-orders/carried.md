@@ -10,9 +10,16 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | Date | Source WO | File | Finding | Severity |
 |---|---|---|---|---|
 | 2026-12-14 | UCM-CHAT-32 | tests/chatReplyCost.test.jsx | The effort-only test checks caption absence but would miss an empty wrapper adding spacing. | nit |
-| 2026-12-14 | UCM-CHAT-34 | src/chat/ChatThread.jsx | Standalone desktop threads without a workspace show the panel below the answers. | defect |
-| 2026-12-14 | UCM-CHAT-34 | src/chat/ChatSourcesPanel.jsx | Full references also remain visible outside the tooltip. | defect |
-| 2026-12-14 | UCM-CHAT-34 | src/chat/ChatList.jsx | Keyboard focus may be lost on menu dismissal or completion of inline rename. | defect |
-| 2026-12-14 | UCM-CHAT-34 | tests/chatGeneratedTitle.test.jsx | The pending rename case starts with a user title and does not isolate the pending guard. | defect |
-| 2026-12-14 | UCM-CHAT-34 | tests/chatEmptyChats.test.jsx | The flex shrink assertion alone cannot prove fit in a short host. | defect |
 | 2026-12-14 | UCM-CHAT-34 | tests/chatSocket.test.jsx | The forwarding check overlaps generic frame coverage. Workspace tests prove title application. | nit |
+| 2026-12-14 | UCM-CHAT-35 | src/chat/ChatList.jsx | Archive and Restore can leave keyboard focus unset after the row disappears. | defect |
+| 2026-12-14 | UCM-CHAT-35 | tests/chatGeneratedTitle.test.jsx | User titles are covered after rename and in another row, but the initially open user-titled chat lacks a separate pre-rename check. | defect |
+
+## Resolved
+
+| Resolved | Key | Source WO | Resolved by | Finding |
+| --- | --- | --- | --- | --- |
+| 2026-12-14 | 6dd8308a | UCM-CHAT-34 | UCM-CHAT-35 | Standalone desktop threads without a workspace show the panel below the answers. |
+| 2026-12-14 | cb405dd5 | UCM-CHAT-34 | UCM-CHAT-35 | Full references also remain visible outside the tooltip. |
+| 2026-12-14 | 4c5af0d7 | UCM-CHAT-34 | UCM-CHAT-35 | Keyboard focus may be lost on menu dismissal or completion of inline rename. |
+| 2026-12-14 | 97ae289b | UCM-CHAT-34 | UCM-CHAT-35 | The pending rename case starts with a user title and does not isolate the pending guard. |
+| 2026-12-14 | 1c66ca57 | UCM-CHAT-34 | UCM-CHAT-35 | The flex shrink assertion alone cannot prove fit in a short host. |
