@@ -30,6 +30,7 @@ Use existing translated status and retry controls for pending confirmation, canc
 - Existing capabilities: UCM already has the plan picker, subscription section and account APIs. DCM exposes the app API and local entitlements. BCO owns central Stripe sessions and subscription state.
 - Non-goals: No charging logic, local price overrides, raw provider rates, new storefront or global balance. Consumer app controls which components are mounted.
 - Carried: none
+- The Orchestrator may apply the in-scope review fixes by scoped patch following the blocked worker command. Auth and hook files remain outside this order.
 
 ## Tier and prerequisites
 
@@ -126,6 +127,27 @@ The operator deferred implementation. Keep this WO planned and wait for an expli
 
 Gate #1 approved by the operator 2026-12-14 (BCO Expertenchat: "Freigeben, CHAT-33 zuerst"). It covers the revised scope of the 2026-12-13 amendments recorded above and ends the deferral; implementation may start. Order in this repo: UCM-CHAT-33, then UCM-BILL-12; UCM-BILL-13 owns the pilot release. The model control is the one shipped by UCM-CHAT-34 and UCM-CHAT-35. Release, major version and promotion gates stay in effect.
 
+2026-12-14 — Operator approval (UCM-BILL-12 implementation chat, “Yes, complete the in-scope fixes by patch”). The fix worker's inline command was refused on the relative AuthContext import. The Orchestrator owns the scoped fixes within the unchanged Part A. Auth and hook files remain untouched. Review, evidence and release gates are unchanged.
+
 ## Completion
 
-No implementation or acceptance evidence yet.
+
+<!-- acceptance:begin -->
+Acceptance (local-stack, ; derived cause: none)
+
+| ID | Type | Status | Run time | Evidence | Reason |
+|---|---|---|---|---|---|
+| UCM-BILL-12-T2 | T | pass | 2026-12-14 18:57 | .claude/scratch/acceptance-UCM-BILL-12 @0ff4bae+564dbdca; scope frontend, 93 tests; wall 3.98s; reported test time 0.88s; files/classes: tests/billingPlanPicker.test.jsx 0.88s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 9.45s; reported test time 0.97s; files/classes: tests/billingPurchases.test.jsx 0.97s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 13.97s; reported test time 1.09s; files/classes: tests/billingSubscriptionSection.test.jsx 1.09s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 14.58s; reported test time 0.01s; files/classes: tests/billingApi.test.js 0.01s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 15.26s; reported test time 0.01s; files/classes: tests/billingCheckoutContext.test.js 0.01s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 31.97s; reported test time 1.15s; files/classes: tests/billingWithdrawal.test.jsx 1.15s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 50.22s; reported test time 0.81s; files/classes: tests/billingContracts.test.jsx 0.81s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+<!-- acceptance:end -->
+
+Part B: accurate. The existing surfaces use two internal helpers for published offers and checkout status and the existing billing translation set. No change to public exports, dependencies, consumer pins or version 4.49.2.
+
+Implementation ran on codex/gpt-6.1-terra at medium. Two initial blocked attempts made no edits. The bounded client, picker, balance, account integration and evidence assignments completed the initial diff. The first account run resolved codex/gpt-5.6-terra after a catalogue timeout. The account work was redispatched to codex/gpt-6.1-terra. The high-effort fix_blocker worker on codex/gpt-6.1-terra was refused before writing. The Orchestrator applied the approved scoped patches. Foreign-path notices concerned this WO's earlier chunks and register only.
+
+Gate #2. codex/gpt-6.1-terra · lenses: envelope, regression, tests, sec_review, ui_review, duplication (codex/gpt-6-luna) · R1+R2 and regression/security delta · 16 raised · 14 accepted · worst accepted: blocker · carried: 0
+
+- Round 1 accepted eight distinct findings. Corrected scope isolation, confirmation and selected currency, restored legacy team renewal, covered stale prices and mounted account changes, and fixed renewal availability and keyboard focus. The Orchestrator also found and fixed an in-flight checkout lock reset during an otherwise valid account refresh.
+- Round 2 accepted six of seven. Losing fractional credits or keeping stale rights when the last offer disappears blocked completion. Updated both cases, identified purchased grants and project subscriptions correctly, and tightened exhausted-account and zero-cap assertions. Rejected the premature package confirmation claim because DCM payment_delivery._apply records paid together with the local credit. The UI requires a matching authenticated attempt and successful account refresh. A balance increase cannot prove a specific purchase on duplicate returns.
+- Regression/security delta accepted zero of one. Balance-only responses still display the remaining balance. They cannot establish that a grant was purchased. The purchase-specific notice requires package evidence. No open carried findings.
+- The affected frontend gate passed 223 tests across 29 files, with zero skips, at 0ff4bae+564dbdca. The German expired-payment wording was corrected after a translation check failed. T2 passed 93 synthetic tests on that same tree. No live payment, browser journey or consumer visual acceptance was run.
+- Account scope uses the mounted API, authenticated user and optional scopeKey. Project consumers provide object_permissions and scoped API overrides. The authenticated app authorizes each operation. A contextual attempt can retain its currency label in session storage by reference. No provider identifiers, amounts or grants are taken from the return URL. UCM-BILL-13 owns release.
