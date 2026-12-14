@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "wo": "UCM-CHAT-34",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "scope": "frontend"
+  },
+  "actors": {},
+  "criteria": [
+    {
+      "id": "UCM-CHAT-34-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/chatGeneratedTitle.test.jsx",
+        "tests/chatSocket.test.jsx",
+        "tests/chatList.test.jsx"
+      ]
+    }
+  ]
+}
