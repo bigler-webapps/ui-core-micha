@@ -57,7 +57,235 @@ async function openChat(api) {
 beforeEach(() => { globalThis.WebSocket = FakeSocket; });
 afterEach(() => { cleanup(); delete globalThis.WebSocket; FakeSocket.instances = []; });
 
+const subChoice = { entry: 'sub', policy_revision: 4, effort: 'low' };
+const apiChoice = { ...subChoice, entry: 'paid' };
+const subRoute = { id: 'sub', provider: 'claude', family: 'sonnet', route_label: 'Claude-Abo', policy_revision: 4, efforts: ['low', 'high'] };
+const paidRoute = { ...subRoute, id: 'paid', route_label: 'Anthropic API' };
+const offered = (choice = subChoice) => managedCatalogue([subRoute, paidRoute], choice, 4);
+const routeApi = (extra = {}) => makeApi({
+  getCatalogue: vi.fn().mockResolvedValue(offered()),
+  listChats: vi.fn(async ({ archived } = {}) => ({ results: archived ? [] : [{ ...baseChat, selection: subChoice }] })),
+  ...extra,
+});
+const compose = () => {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Hello' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
+};
+async function choosePaid() {
+  fireEvent.click(await screen.findByRole('button', { name: /Claude-Abo/ }));
+  fireEvent.click(screen.getByRole('radio', { name: /Anthropic API/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Chat.close' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+}
+
+describe('managed chat route binding', () => {
+  it('keeps masking options out of the request and forwards normal app context', async () => {
+    let context = { mode: 'context', field_rules: [], detector_exclusions: ['synthetic'] };
+    const api = routeApi();
+    render(<ChatWorkspace api={api} activeChatId={7} getSendContext={() => context} />);
+    await screen.findByRole('button', { name: /Claude-Abo/ });
+    const socket = FakeSocket.instances.at(-1);
+    act(() => socket.open());
+    compose();
+    expect(socket.sent).toEqual([]);
+    context = { project: 'synthetic' };
+    compose();
+    expect(socket.sent).toEqual([{ type: 'send', message: 'Hello', context, selection: subChoice }]);
+  });
+
+  it('blocks while a selection expires before send and recovers from a transient read failure', async () => {
+    const api = routeApi();
+    const socket = await openChat(api);
+    await screen.findByRole('button', { name: /Claude-Abo/ });
+    const refresh = () => act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    api.getCatalogue.mockRejectedValueOnce(new Error('offline'));
+    await refresh();
+    compose();
+    expect(socket.sent).toEqual([]);
+    await refresh();
+    expect(screen.getByRole('textbox', { name: 'Chat.message' }).disabled).toBe(false);
+    let finish;
+    api.getCatalogue.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    await refresh();
+    compose();
+    await act(async () => finish(managedCatalogue([paidRoute], apiChoice, 4)));
+    compose();
+    expect(socket.sent).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Chat.unavailable' })).toBeTruthy();
+  });
+
+  it.each([['app', apiChoice], ['personal', subChoice]])('uses the server-applied %s default for a new chat', async (_, choice) => {
+    const api = routeApi({
+      listChats: vi.fn().mockResolvedValue({ results: [] }),
+      getCatalogue: vi.fn().mockResolvedValue(offered(choice)),
+      createChat: vi.fn().mockResolvedValue({ ...baseChat, selection: choice }),
+    });
+    render(<ChatWorkspace api={api} />);
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Chat.newChat' }))[0]);
+    await screen.findByRole('button', { name: choice === apiChoice ? /Anthropic API/ : /Claude-Abo/ });
+    expect(api.createChat).toHaveBeenCalledWith({});
+    const socket = FakeSocket.instances.at(-1);
+    act(() => socket.open());
+    compose();
+    expect(socket.sent).toEqual([{ type: 'send', message: 'Hello', selection: choice }]);
+  });
+
+  it('binds a failed turn to its subscription even after a deliberate paid switch', async () => {
+    const socket = await openChat(routeApi());
+    await screen.findByRole('button', { name: /Claude-Abo/ });
+    compose();
+    await act(async () => socket.push({ type: 'turn', turn: {
+      id: 't', seq: 1, user_text: 'Hello', assistant_text: '', state: 'failed', error_code: 'timeout', sources: [],
+    } }));
+    await choosePaid();
+    await screen.findByRole('button', { name: /Anthropic API/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.retry' }));
+    expect(socket.sent.map((frame) => frame.selection)).toEqual([subChoice, subChoice]);
+  });
+
+  it('loses Context eligibility without switching to Standard or accepting a late paid acknowledgement', async () => {
+    let finish;
+    const api = routeApi({ updateChat: vi.fn(() => new Promise((resolve) => { finish = resolve; })) });
+    const socket = await openChat(api);
+    await choosePaid();
+    api.getCatalogue.mockResolvedValue(managedCatalogue([{ ...subRoute, efforts: ['high'] }, paidRoute], apiChoice, 4));
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+    await act(async () => finish({ ...baseChat, selection: apiChoice }));
+    await screen.findByRole('button', { name: 'Chat.unavailable' });
+    compose();
+    expect(socket.sent).toEqual([]);
+  });
+
+  it('rejects a conflicting response to a selection update', async () => {
+    const api = routeApi({ updateChat: vi.fn().mockResolvedValue({ ...baseChat, selection: subChoice }) });
+    const socket = await openChat(api);
+    await choosePaid();
+    await screen.findByRole('button', { name: 'Chat.unavailable' });
+    compose();
+    expect(socket.sent).toEqual([]);
+  });
+
+  it('drops late paid updates after a group change and on project switch', async () => {
+    let finish;
+    const api = routeApi({ updateChat: vi.fn(() => new Promise((resolve) => { finish = resolve; })) });
+    const workspace = (scope, version) => <ChatWorkspace api={api} activeChatId={7} scope={scope} authorizationVersion={version} />;
+    const view = render(workspace('first', 1));
+    await screen.findByRole('button', { name: /Claude-Abo/ });
+    act(() => FakeSocket.instances.at(-1).open());
+    await choosePaid();
+    api.getCatalogue.mockResolvedValue(managedCatalogue([paidRoute], apiChoice, 4));
+    view.rerender(workspace('first', 2));
+    await act(async () => finish({ ...baseChat, selection: apiChoice }));
+    await screen.findByRole('button', { name: 'Chat.unavailable' });
+    compose();
+    view.rerender(workspace('second', 2));
+    await waitFor(() => expect(api.listChats).toHaveBeenCalledWith({ scope: 'second' }));
+    await screen.findByRole('button', { name: 'Chat.unavailable' });
+    act(() => FakeSocket.instances.at(-1).open());
+    compose();
+    expect(FakeSocket.instances.flatMap((socket) => socket.sent)).toEqual([]);
+  });
+
+  it('ignores a paid update from the previous project after the new project loads', async () => {
+    let finish;
+    const api = routeApi({ updateChat: vi.fn(() => new Promise((resolve) => { finish = resolve; })) });
+    const workspace = (scope) => <ChatWorkspace api={api} activeChatId={7} scope={scope} />;
+    const view = render(workspace('first'));
+    await screen.findByRole('button', { name: /Claude-Abo/ });
+    await choosePaid();
+    expect(api.updateChat).toHaveBeenCalledWith(7, { selection: apiChoice });
+    view.rerender(workspace('second'));
+    await waitFor(() => expect(api.listChats).toHaveBeenCalledWith({ scope: 'second' }));
+    await screen.findByRole('button', { name: /Claude-Abo/ });
+    const socket = FakeSocket.instances.at(-1);
+    act(() => socket.open());
+    await act(async () => finish({ ...baseChat, selection: apiChoice }));
+    expect(screen.getByRole('button', { name: /Claude-Abo/ })).toBeTruthy();
+    compose();
+    expect(socket.sent).toEqual([{ type: 'send', message: 'Hello', selection: subChoice }]);
+    expect(FakeSocket.instances.flatMap((item) => item.sent).some((frame) => frame.selection?.entry === 'paid')).toBe(false);
+  });
+});
+
 describe('ChatWorkspace streaming', () => {
+  it('sends the selected opaque route with its issued revision', async () => {
+    const routes = ['Claude-Abo', 'Anthropic API'].map((route_label, index) => ({ id: `route-${index}`, provider: 'claude', family: 'sonnet', route_label, policy_revision: 4, efforts: ['low'] }));
+    const selected = { entry: 'route-1', policy_revision: 4, effort: 'low' };
+    const api = makeApi({
+      getCatalogue: vi.fn().mockResolvedValue(managedCatalogue(routes, { entry: 'route-0', policy_revision: 4, effort: 'low' }, 4)),
+      listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, selection: selected }], next: null }),
+    });
+    const socket = await openChat(api);
+    await screen.findByRole('button', { name: /Anthropic API/ });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
+    expect(socket.sent).toEqual([{ type: 'send', message: 'Hello', selection: selected }]);
+  });
+  it.each(['invalid_selection', 'quota_exceeded'])('clears a rejected subscription after %s without dispatching a paid retry', async (code) => {
+    const routes = ['Claude-Abo', 'Anthropic API'].map((route_label, index) => ({ id: `route-${index}`, provider: 'claude', family: 'sonnet', route_label, policy_revision: 4, efforts: ['low'] }));
+    const selected = { entry: 'route-0', policy_revision: 4, effort: 'low' };
+    const api = makeApi({ getCatalogue: vi.fn().mockResolvedValue(managedCatalogue(routes, { entry: 'route-1', policy_revision: 4, effort: 'low' }, 4)), listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, selection: selected }], next: null }) });
+    const socket = await openChat(api);
+    await screen.findByRole('button', { name: /Claude-Abo/ });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
+    const before = api.getCatalogue.mock.calls.length;
+    act(() => socket.push({ type: 'error', code }));
+    await waitFor(() => expect(api.getCatalogue.mock.calls.length).toBeGreaterThan(before));
+    await screen.findByRole('button', { name: 'Chat.unavailable' });
+    if (code === 'invalid_selection') fireEvent.click(screen.getByRole('button', { name: 'Chat.retry' }));
+    else expect(screen.queryByRole('button', { name: 'Chat.retry' })).toBeNull();
+    compose();
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.unavailable' }));
+    expect(screen.queryByRole('radio', { name: /Claude-Abo/ })).toBeNull();
+    expect(socket.sent).toEqual([{ type: 'send', message: 'Hello', selection: selected }]);
+  });
+  it('does not restore a revoked opaque choice after stale, conflicting or legacy refreshes', async () => {
+    const route = { id: 'sub', provider: 'claude', family: 'sonnet', route_label: 'Claude-Abo', policy_revision: 4, efforts: ['low', 'high'] };
+    const paid = { ...route, id: 'paid', route_label: 'Anthropic API' };
+    const selected = { entry: 'sub', policy_revision: 4, effort: 'high' };
+    let current = managedCatalogue([route, paid], selected, 4);
+    const api = makeApi({ getCatalogue: vi.fn().mockImplementation(async () => current), listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, selection: selected }], next: null }) });
+    const socket = await openChat(api);
+    await screen.findByRole('button', { name: /Claude-Abo/ });
+    for (const next of [managedCatalogue([{ ...paid, policy_revision: 5 }], { entry: 'paid', effort: 'low', policy_revision: 5 }, 5), managedCatalogue([route, paid], selected, 4), managedCatalogue([{ ...route, policy_revision: 5 }, { ...paid, policy_revision: 5 }], null, 5), managedCatalogue(managedEntries, null, 6)]) {
+      const count = api.getCatalogue.mock.calls.length;
+      current = next;
+      act(() => document.dispatchEvent(new Event('visibilitychange')));
+      await waitFor(() => expect(api.getCatalogue.mock.calls.length).toBeGreaterThan(count));
+      await act(async () => { await Promise.resolve(); });
+      expect(screen.getByRole('button', { name: 'Chat.unavailable' })).toBeTruthy();
+    }
+    await screen.findByRole('button', { name: 'Chat.unavailable' });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
+    expect(socket.sent).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.unavailable' }));
+    expect(screen.getAllByRole('radio').map((entry) => entry.dataset.modelEntry)).toEqual(['paid']);
+  });
+  it.each([null, { entry: 'claude:sonnet', effort: 'low' }, { entry: 'revoked', policy_revision: 4, effort: 'low' }])('does not dispatch a missing or invalid opaque selection %#', async (selected) => {
+    const routes = ['Claude-Abo', 'Anthropic API'].map((route_label, index) => ({ id: `route-${index}`, provider: 'claude', family: 'sonnet', route_label, policy_revision: 4, efforts: ['low'] }));
+    const api = makeApi({ getCatalogue: vi.fn().mockResolvedValue(managedCatalogue(routes, { entry: 'route-1', policy_revision: 4, effort: 'low' }, 4)), listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, selection: selected }], next: null }) });
+    const socket = await openChat(api);
+    await screen.findByRole('button', { name: 'Chat.unavailable' });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
+    expect(socket.sent).toEqual([]);
+  });
+  it('requires an explicit paid switch and sends the issued choice', async () => {
+    const routes = ['Claude-Abo', 'Anthropic API'].map((route_label, index) => ({ id: `route-${index}`, provider: 'claude', family: 'sonnet', route_label, policy_revision: 4, efforts: ['low'] }));
+    const selected = { entry: 'route-0', policy_revision: 4, effort: 'low' };
+    const api = makeApi({ getCatalogue: vi.fn().mockResolvedValue(managedCatalogue(routes, selected, 4)), listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, selection: selected }], next: null }) });
+    const socket = await openChat(api);
+    fireEvent.click(await screen.findByRole('button', { name: /Claude-Abo/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Claude Sonnet · Anthropic API' }));
+    await waitFor(() => expect(api.updateChat).toHaveBeenCalledWith(7, { selection: { entry: 'route-1', policy_revision: 4, effort: 'low' } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.close' }));
+    await screen.findByRole('button', { name: /Anthropic API/ });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
+    expect(socket.sent).toEqual([{ type: 'send', message: 'Hello', selection: { entry: 'route-1', policy_revision: 4, effort: 'low' } }]);
+  });
   it.each(['standard', 'compact'])('keeps the %s composer borderless in the thread column', async (composerLayout) => {
     render(<ChatWorkspace api={makeApi()} activeChatId={7} composerLayout={composerLayout} />);
     const log = await screen.findByRole('log');
@@ -435,6 +663,20 @@ describe('ChatWorkspace wiring', () => {
     pending.get(8)({ entries: [{ id: 'model-8', label: 'Model Eight', model: 'model-8', efforts: ['low'] }], default: { entry: 'model-8', effort: 'low' } });
     await waitFor(() => expect(screen.getByRole('button', { name: /Model Eight/ })).toBeTruthy());
     expect(screen.queryByRole('button', { name: /Model Seven/ })).toBeNull();
+  });
+
+  it('retains an unmanaged catalogue after a failed refresh only for the same chat', async () => {
+    const chat8 = { ...baseChat, id: 8, title: 'Other' };
+    const api = makeApi({ listChats: vi.fn().mockImplementation(async ({ archived } = {}) => ({ results: archived ? [] : [baseChat, chat8], next: null })) });
+    const view = render(<ChatWorkspace api={api} activeChatId={7} />);
+    await screen.findByRole('button', { name: /Sonnet/ });
+    api.getCatalogue.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+    expect(screen.getByRole('button', { name: /Sonnet/ })).toBeTruthy();
+    api.getCatalogue.mockRejectedValueOnce(new Error('offline'));
+    view.rerender(<ChatWorkspace api={api} activeChatId={8} />);
+    await waitFor(() => expect(api.getCatalogue).toHaveBeenCalledWith({ chat: 8 }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Sonnet/ })).toBeNull());
   });
 
   it('refreshes on foreground return without interrupting a running request', async () => {

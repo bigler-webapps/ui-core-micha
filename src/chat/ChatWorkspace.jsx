@@ -9,7 +9,8 @@ import ChatList from './ChatList';
 import ChatThread from './ChatThread';
 import ChatSourcesPanel from './ChatSourcesPanel';
 import ChatComposer from './ChatComposer';
-import ModelPicker, { publicFamilies } from './ModelPicker';
+import ModelPicker from './ModelPicker';
+import { issued, publicChoice, sameChoice, selectionHistory } from './managedSelection';
 
 const PENDING_ID = 'pending';
 const buildSendFrame = (message, getContext) => {
@@ -57,7 +58,8 @@ const sameChatId = (left, right) => (left == null && right == null)
   || (left != null && right != null && String(left) === String(right));
 const validSelection = (entries, selection) => {
   const entry = entries.find((item) => item.id === selection?.entry);
-  return entry && entry.efforts?.includes(selection?.effort) ? selection : null;
+  return entry && entry.efforts?.includes(selection?.effort)
+    && (entry.policy_revision === undefined || entry.policy_revision === selection?.policy_revision) ? selection : null;
 };
 const validCatalogue = (value) => {
   if (!value || typeof value !== 'object' || !Array.isArray(value.entries)
@@ -103,11 +105,15 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   }, [layout, compactBelow, viewportNarrow, status]);
   const api = useMemo(() => createChatApi(apiOverrides, { apiBase }), [apiOverrides, apiBase]);
 
-  const [catalogue, setCatalogue] = useState({ entries: [], default: null });
+  const [catalogue, setCatalogue] = useState({ entries: [], default: null, pending: true });
+  const catalogueRef = useRef(catalogue);
+  catalogueRef.current = catalogue;
   const [summary, setSummary] = useState(null);
   const [usageLimit, setUsageLimit] = useState(null);
   // The chat the current catalogue was requested for: a general catalogue must never drive the stored selection of a chat.
   const [catalogueChatId, setCatalogueChatId] = useState(null);
+  const catalogueChatIdRef = useRef(catalogueChatId);
+  catalogueChatIdRef.current = catalogueChatId;
   const [chats, setChats] = useState([]);
   // Chats without a message are not listed (UCM-CHAT-16): the server creates the chat when "New chat" is pressed, the list shows it from its
   // first message on. emptyIds are the chats known to be empty; emptyChecks remembers what was found per chat so each is read once.
@@ -123,6 +129,8 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   const [archived, setArchived] = useState([]);
   const [nextChats, setNextChats] = useState(null);
   const [chat, setChat] = useState(null);
+  const currentChat = useRef(chat);
+  currentChat.current = chat;
   const [listsLoaded, setListsLoaded] = useState(false);
   const [turns, setTurns] = useState([]);
   const [olderCursor, setOlderCursor] = useState(null);
@@ -194,9 +202,13 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   const running = turns.some(isGenerating);
   const isArchived = Boolean(chat?.archived_at);
   const usageLimitReached = Boolean(usageLimit && usageLimit.usedUsdMicros >= usageLimit.limitUsdMicros);
-  const selection = chat
-    ? (validSelection(catalogue.entries, chat.selection) || validSelection(catalogue.entries, catalogue.default))
-    : validSelection(catalogue.entries, catalogue.default);
+  const history = useRef(null);
+  if (!history.current) history.current = selectionHistory();
+  const opaquePolicy = history.current.opaque || issued(chat?.selection);
+  const chatCatalogue = sameChatId(catalogueChatId, chat?.id);
+  const selection = opaquePolicy && chat
+    ? (chatCatalogue && !history.current.invalidated(chat.id) ? validSelection(catalogue.entries, chat.selection) : null)
+    : validSelection(catalogue.entries, chat?.selection) || validSelection(catalogue.entries, catalogue.default);
   const activeEntry = catalogue.entries.find((entry) => entry.id === selection?.entry);
   const managedPolicy = catalogue.policy != null;
   const latestUsageTurn = [...turns].reverse().find((turn) => turn.usage);
@@ -204,10 +216,19 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   // Only the newest catalogue request may update the state, so a slow answer for a chat that was left cannot overwrite the active one.
   const catalogueRequest = useRef(0);
   const pendingCatalogue = useRef(null);
-  const catalogueFor = useRef(null);
   const shownChatId = useRef(null);
   // Bumped on every scope change so that a list response of the previous scope is dropped.
   const scopeVersion = useRef(0);
+  const selectionUpdate = useRef(0);
+  const [changingChoice, setChangingChoice] = useState(false);
+  const invalidateChoice = useCallback((chatId, rejected) => {
+    if (!sameChatId(shownChatId.current, chatId) || !history.current.opaque) return;
+    selectionUpdate.current += 1;
+    history.current.invalidate(chatId, rejected);
+    setChangingChoice(false);
+    setChat((current) => current && sameChatId(current.id, chatId) ? { ...current, selection: null } : current);
+    if (rejected) setCatalogue((current) => ({ ...current, entries: current.entries.filter((entry) => entry.id !== rejected.entry) }));
+  }, []);
   const [catalogueLoading, setCatalogueLoading] = useState(false);
   const refreshCatalogue = useCallback(async (chatId) => {
     const version = scopeVersion.current;
@@ -221,27 +242,32 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       const current = request === catalogueRequest.current
         && version === scopeVersion.current
         && sameChatId(shownChatId.current, chatId);
-      if (!current || !validCatalogue(next)) return null;
-      const safe = Object.prototype.hasOwnProperty.call(next, 'policy') ? {
-        entries: publicFamilies(next.entries),
-        default: next.default ? { entry: next.default.entry, effort: next.default.effort } : null,
-        policy: { revision: next.policy.revision },
-      } : next;
-      catalogueFor.current = chatId ?? null;
-      setCatalogue(safe); setCatalogueChatId(chatId ?? null);
+      if (!current) return null;
+      if (!validCatalogue(next)) throw new Error('invalid catalogue');
+      const safe = history.current.accept(chatId, next);
+      if (!safe) return null;
+      if (safe.opaque && chatId != null) {
+        const stored = currentChat.current?.selection;
+        if (stored && !validSelection(safe.entries, stored)) invalidateChoice(chatId);
+      }
+      setCatalogue(safe);
+      setCatalogueChatId(chatId ?? null);
       return safe;
     } catch {
       // A failed load for another chat must not leave the previous chat's models on offer.
-      if (request === catalogueRequest.current && version === scopeVersion.current && chatId !== undefined
-        && sameChatId(shownChatId.current, chatId) && !sameChatId(catalogueFor.current, chatId)) {
-        setCatalogue({ entries: [], default: null });
+      if (request === catalogueRequest.current && version === scopeVersion.current
+        && sameChatId(shownChatId.current, chatId)) {
+        setCatalogue((currentCatalogue) => !currentCatalogue.policy && !currentCatalogue.opaque
+          && chatId != null && sameChatId(catalogueChatIdRef.current, chatId)
+          ? currentCatalogue
+          : { entries: [], default: null, ...(currentCatalogue.policy ? { policy: currentCatalogue.policy, opaque: currentCatalogue.opaque } : {}) });
       }
       return null;
     } finally {
       if (pendingCatalogue.current?.request === request) pendingCatalogue.current = null;
       if (request === catalogueRequest.current) setCatalogueLoading(false);
     }
-  }, [api]);
+  }, [api, invalidateChoice]);
   const generalCatalogueRequested = useRef(false);
   const requestGeneralCatalogue = useCallback(() => {
     if (generalCatalogueRequested.current) return null;
@@ -270,7 +296,20 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       if (current()) setUsageLimit(null);
     }
   }, [api]);
-  useEffect(() => { scopeVersion.current += 1; limitRequest.current += 1; setUsageLimit(null); setChat(null); setListsLoaded(false); appliedId.current = undefined; unloadableIds.current.clear(); }, [scope]);
+  useEffect(() => {
+    scopeVersion.current += 1;
+    history.current = selectionHistory();
+    selectionUpdate.current += 1;
+    setChangingChoice(false);
+    setCatalogue({ entries: [], default: null, pending: true });
+    setCatalogueChatId(null);
+    limitRequest.current += 1;
+    setUsageLimit(null);
+    setChat(null);
+    setListsLoaded(false);
+    appliedId.current = undefined;
+    unloadableIds.current.clear();
+  }, [scope]);
 
   const loadLists = useCallback(async ({ initial = false, preloaded } = {}) => {
     const version = scopeVersion.current;
@@ -406,6 +445,8 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     localTurnPending.current = false;
     connectedChatId.current = null; // the socket of the new chat has not opened yet
     shownChatId.current = chat?.id ?? null;
+    selectionUpdate.current += 1;
+    setChangingChoice(false);
     composeChatRef.current = chat?.id ?? null;
     setTurns([]); setOlderCursor(null); setTool(null); setProblem(null); setSidePanelOpen(false); setOpenedOnce(false); setSummary(null);
   }, [chat?.id]);
@@ -475,13 +516,20 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   useLayoutEffect(() => {
     if (Object.is(previousAuthorization.current, authorizationVersion)) return;
     previousAuthorization.current = authorizationVersion;
+    catalogueRequest.current += 1;
+    pendingCatalogue.current = null;
+    if (chat?.id) invalidateChoice(chat.id);
+    history.current.resetAuthorization();
+    setCatalogue({ entries: [], default: null, policy: { revision: null } });
+    setCatalogueChatId(null);
+    if (chat?.id) refreshCatalogue(chat.id);
     if (!chat?.id || accessLost.current) return;
     suppressProtectedSocket.current = true;
     socketSnapshots.current.clear(); restSnapshots.current.clear(); conflictingTurns.current.clear(); resolvedSocketSnapshots.current.clear(); conflictSocketText.current.clear();
     historyEpoch.current += 1;
     setTurns((current) => current.map((turn) => turn.protected_response ? { ...turn, assistant_text: '' } : turn));
     refreshTurns(chat.id, true);
-  }, [authorizationVersion, chat?.id, refreshTurns]);
+  }, [authorizationVersion, chat?.id, refreshTurns, refreshCatalogue, invalidateChoice]);
 
   // Chats that still carry the server's default title may be empty ones left behind by earlier "New chat" presses: read their first
   // page once and keep the empty ones out of the list. A failed read keeps the chat listed (never hide what might hold a conversation).
@@ -544,7 +592,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
           const keepDisplay = turn.protected_response && (suppressProtected
             || (resolved.has(turn.id) && resolved.get(turn.id) === turn.assistant_text));
           const assistantText = keepDisplay ? (old?.assistant_text ?? '') : turn.assistant_text;
-          return { ...turn, assistant_text: hidden.has(turn.id) ? '' : assistantText, appFrames: old?.appFrames || [] };
+          return { ...turn, selection: old?.selection ?? turn.selection, assistant_text: hidden.has(turn.id) ? '' : assistantText, appFrames: old?.appFrames || [] };
         });
         const ids = new Set(incoming.map((turn) => turn.id));
         return chronological([...incoming, ...current.filter((turn) => !ids.has(turn.id))]);
@@ -574,6 +622,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
         const assistantText = previousConflict ? (matching?.assistant_text ?? '') : frame.turn.assistant_text;
         return settleTurn(current, {
           ...frame.turn,
+          selection: matching?.selection || frame.turn.selection,
           assistant_text: hideDisplay ? '' : assistantText,
           appFrames: matching?.appFrames || [],
         });
@@ -582,15 +631,22 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       else if (changedConflict) refreshTurns(chatId, true, frame.turn.id, true);
       refreshCatalogue(chatId);
       refreshLimit(chatId);
-      if (frame.turn.error_code === 'quota_exceeded') setProblem('quota_exceeded');
+      if (['quota_exceeded', 'invalid_selection'].includes(frame.turn.error_code)) {
+        invalidateChoice(chatId, turnsRef.current.find(isGenerating)?.selection ?? currentChat.current?.selection);
+        setProblem(frame.turn.error_code);
+      }
     } else if (frame.type === 'error') {
       localTurnPending.current = false;
       setTool(null);
       setTurns((current) => failGenerating(current, frame.code));
       setProblem(frame.code); if (frame.code === 'unavailable') setUnavailableReason(frame.reason || unavailableReason);
+      if (frame.code === 'quota_exceeded' || frame.code === 'invalid_selection') {
+        invalidateChoice(chatId, turnsRef.current.find(isGenerating)?.selection ?? currentChat.current?.selection);
+        refreshCatalogue(chatId);
+      }
       if (frame.code === 'quota_exceeded') refreshLimit(chatId);
     }
-  }, [chat?.id, api, refreshCatalogue, refreshLimit, refreshTurns]);
+  }, [chat?.id, api, refreshCatalogue, refreshLimit, refreshTurns, invalidateChoice]);
   const onOpen = useCallback((chatId, reconnected) => { if (reconnected || freshSocketAfterClose.current) suppressProtectedSocket.current = false; freshSocketAfterClose.current = false; if (reconnected) refreshTurns(chatId, true); connectedChatId.current = String(chatId); setOpenedOnce(true); setProblem((current) => (current === 'connection_lost' ? null : current)); }, [refreshTurns]);
   const onClose = useCallback(({ reason, retrying }) => {
     const wasOpen = connectedChatId.current != null;
@@ -685,7 +741,9 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       setFocusRequest((count) => count + 1);
       return;
     }
+    const version = scopeVersion.current;
     const created = await api.createChat(scope !== undefined ? { scope } : {});
+    if (version !== scopeVersion.current) return;
     emptyChecks.current.set(created.id, 'empty');
     setEmptyIds((current) => new Set(current).add(created.id));
     setChats((current) => [created, ...current]);
@@ -693,24 +751,52 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   });
   const updateChat = guarded(async (target, patch) => {
     const renaming = Object.prototype.hasOwnProperty.call(patch, 'title');
+    const selecting = Object.prototype.hasOwnProperty.call(patch, 'selection');
+    const update = selecting ? ++selectionUpdate.current : selectionUpdate.current;
+    const version = scopeVersion.current;
+    if (selecting) setChangingChoice(true);
     if (renaming) renamingIds.current.add(String(target.id));
     try {
       const response = await api.updateChat(target.id, patch);
-      const updated = renaming ? { ...response, title: patch.title, title_source: 'user' } : response;
-      setChat((current) => sameChatId(current?.id, target.id) ? updated : current);
+      if (version !== scopeVersion.current) return;
+      if (selecting) {
+        if (update !== selectionUpdate.current || !sameChatId(shownChatId.current, target.id)) return;
+        if (issued(patch.selection)) {
+          if (!sameChatId(response?.id, target.id) || !sameChoice(response.selection, patch.selection)
+            || !validSelection(catalogueRef.current.entries, patch.selection)) {
+            invalidateChoice(target.id);
+            refreshCatalogue(target.id);
+            return;
+          }
+          history.current.confirm(target.id);
+          setProblem(null);
+        }
+      }
+      setChat((current) => {
+        if (!sameChatId(current?.id, target.id)) return current;
+        const updated = renaming ? { ...response, title: patch.title, title_source: 'user' } : response;
+        return history.current.opaque ? { ...updated, selection: selecting ? patch.selection : current.selection } : updated;
+      });
       await loadLists();
       if (renaming) {
         const keepTitle = (item) => sameChatId(item.id, target.id) ? { ...item, title: patch.title, title_source: 'user' } : item;
         setChats((items) => items.map(keepTitle));
         setArchived((items) => items.map(keepTitle));
       }
+    } catch (error) {
+      if (selecting && update === selectionUpdate.current && issued(patch.selection)) {
+        invalidateChoice(target.id);
+        refreshCatalogue(target.id);
+      }
+      throw error;
     } finally {
+      if (selecting && update === selectionUpdate.current) setChangingChoice(false);
       if (renaming) renamingIds.current.delete(String(target.id));
     }
   });
   const legacyFallbackApplied = useRef(new Set());
   useEffect(() => {
-    if (managedPolicy || !chat || catalogueChatId !== chat.id || !catalogue.entries.length
+    if (managedPolicy || opaquePolicy || !chat || catalogueChatId !== chat.id || !catalogue.entries.length
       || legacyFallbackApplied.current.has(chat.id) || validSelection(catalogue.entries, chat.selection)) return;
     const served = validSelection(catalogue.entries, catalogue.default);
     const fallback = catalogue.entries.find((entry) => entry.default) || catalogue.entries[0];
@@ -718,7 +804,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     if (!next) return;
     legacyFallbackApplied.current.add(chat.id);
     updateChat(chat, { selection: next });
-  }, [chat, catalogue, catalogueChatId, managedPolicy, updateChat]);
+  }, [chat, catalogue, catalogueChatId, managedPolicy, opaquePolicy, updateChat]);
   const deleteChat = guarded(async (target) => {
     await api.deleteChat(target.id);
     setChats((current) => current.filter((item) => item.id !== target.id));
@@ -757,9 +843,20 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     } finally { setOlderBusy(false); }
   });
 
-  const startTurn = (message) => {
+  const selectionReady = !managedPolicy && !opaquePolicy ? !catalogue.pending
+    : Boolean(chatCatalogue && !changingChoice && selection && (!opaquePolicy || (catalogue.opaque && !catalogueLoading)));
+  const startTurn = (message, requestedSelection = selection) => {
+    if (!selectionReady || (opaquePolicy && !validSelection(catalogue.entries, requestedSelection))) return false;
     const built = buildSendFrame(message, getSendContextRef.current);
     if (built.error) { setProblem('action_error'); return false; }
+    if (opaquePolicy) {
+      const forbidden = ['mode', 'masking', 'masking_mode', 'field_rules', 'detector_exclusions', 'exclusions'];
+      if (built.frame.context && forbidden.some((key) => Object.hasOwn(built.frame.context, key))) {
+        setProblem('action_error');
+        return false;
+      }
+      built.frame.selection = publicChoice(requestedSelection);
+    }
     if (!socket.send(built.frame)) return false;
     localTurnPending.current = true;
     setProblem(null);
@@ -768,17 +865,20 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       id: PENDING_ID, user_text: message, assistant_text: '', state: 'generating', sources: [],
       driver: activeEntry?.driver, model: activeEntry?.label || activeEntry?.model, effort: selection?.effort,
       provider: activeEntry?.provider, family: activeEntry?.family,
+      selection: requestedSelection,
     }]);
     return true;
   };
-  const canSendFromSlot = Boolean(chat && !isArchived && socket.connected && !running);
+  const canSendFromSlot = Boolean(chat && !isArchived && socket.connected && !running && selectionReady);
   // A slot may keep an old `send` around: read the latest availability, and close it right away after a send.
   const canSendRef = useRef(false);
   canSendRef.current = canSendFromSlot;
+  const latestStartTurn = useRef(startTurn);
+  latestStartTurn.current = startTurn;
   const sendFromSlot = (text) => {
     const message = typeof text === 'string' ? text : '';
-    if (!canSendRef.current || !message.trim()) return false;
-    const started = startTurn(message);
+    if (!canSendRef.current || !message.trim() || !sameChatId(shownChatId.current, chat?.id)) return false;
+    const started = latestStartTurn.current(message);
     if (started) canSendRef.current = false;
     return started;
   };
@@ -786,8 +886,9 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     ? (args) => renderAnswerExtra({ ...args, send: sendFromSlot, canSend: canSendFromSlot })
     : undefined;
   const retry = (turn) => {
-    if (!socket.connected) return;
-    if (startTurn(turn.user_text)) setTurns((current) => current.filter((item) => item.id !== turn.id));
+    if (!canSendRef.current || !sameChatId(shownChatId.current, chat?.id)
+      || (history.current.opaque && !issued(turn.selection))) return;
+    if (latestStartTurn.current(turn.user_text, turn.selection)) setTurns((current) => current.filter((item) => item.id !== turn.id));
   };
 
   const noticeFor = () => {
@@ -864,8 +965,8 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
                 id: 'long-chat', text: t('Chat.longChatShort'), action: t('Chat.newChat'), onAction: createChat,
                 onDismiss: () => setDismissedComposerNotices((current) => new Set(current).add(`${chat.id}:long-chat`)),
               } : null}
-              draftRequest={draftRequest?.chatId === chat.id ? draftRequest : null} onDraftRequestApplied={onDraftRequestApplied} onSend={(text) => startTurn(text)} onStop={() => socket.send({ type: 'stop' })} running={running} archived={isArchived} connected={socket.connected} inputRef={composerInputRef} usageLimit={usageLimit}
-              actions={<ModelPicker entries={catalogue.entries} selection={selection} managed={Object.prototype.hasOwnProperty.call(catalogue, 'policy')} disabled={isArchived || running || (catalogueLoading && catalogueChatId !== chat.id)} open={pickerOpen} onOpenChange={setPickerOpen} onChange={(next) => updateChat(chat, { selection: next })} balance={tokenBalance} shortLabel={composerLayout === 'compact'} />} /> : null}
+              draftRequest={draftRequest?.chatId === chat.id ? draftRequest : null} onDraftRequestApplied={onDraftRequestApplied} onSend={(text) => startTurn(text)} onStop={() => socket.send({ type: 'stop' })} running={running} archived={isArchived} connected={socket.connected && Boolean(selectionReady || running)} inputRef={composerInputRef} usageLimit={usageLimit}
+              actions={<ModelPicker entries={opaquePolicy && !chatCatalogue ? [] : catalogue.entries} selection={selection} managed={managedPolicy || opaquePolicy} disabled={isArchived || running || (catalogueLoading && !chatCatalogue)} open={pickerOpen} onOpenChange={setPickerOpen} onChange={(next) => updateChat(chat, { selection: next })} balance={tokenBalance} shortLabel={composerLayout === 'compact'} />} /> : null}
           </Stack>
         ) : (
           <Stack alignItems="center" justifyContent="center" spacing={2} sx={{ flex: 1, p: 3 }}>

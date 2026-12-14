@@ -15,6 +15,37 @@ const selection = { entry: 'sonnet', effort: 'high' };
 const show = (props = {}) => { render(<ModelPicker entries={entries} selection={selection} {...props} />); fireEvent.click(screen.getByRole('button', { name: /Claude Sonnet ·/ })); };
 
 describe('ModelPicker', () => {
+  it('accepts opaque colons, rejects legacy identities and stale revisions', () => {
+    const route = { id: 'issued:route', provider: 'claude', family: 'sonnet', route_label: 'Claude-Abo', policy_revision: 4, efforts: ['low'], estimate: { low: { min: 1, max: 2, unit: 'tokens' } } };
+    render(<ModelPicker managed entries={[route, { ...route, id: 'claude:sonnet' }, { ...route, id: 'bad', route_label: 'ChatGPT-Abo' }]} selection={{ entry: route.id, effort: 'low', policy_revision: 3 }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.unavailable' }));
+    expect(screen.getAllByRole('radio')).toHaveLength(1);
+    expect(screen.getByRole('radio').dataset.modelEntry).toBe('issued:route');
+    expect(screen.getByRole('radio').getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByText('Chat.estimateTokensShort:1–2 tokens')).toBeTruthy();
+  });
+  it('shows only the commercial chat catalogue when a subscription is completion-only', () => {
+    const api = { id: 'api', provider: 'claude', family: 'sonnet', route_label: 'Anthropic API', policy_revision: 6, efforts: ['high'] };
+    const entries = [api, { ...api, id: 'lab', provider: 'scicore', family: 'private' },
+      { ...api, id: 'future', provider: 'google', family: 'gemini' }, { ...api, id: 'new', family: 'unknown' }];
+    render(<ModelPicker managed open entries={entries} selection={{ entry: 'api', policy_revision: 6, effort: 'high' }} />);
+    expect(screen.getAllByRole('radio').map((item) => item.dataset.modelEntry)).toEqual(['api']);
+    expect(document.body.textContent).not.toMatch(/Claude-Abo|scicore|gemini|private/i);
+  });
+  it('keeps opaque funding routes distinct and sends their public revision', () => {
+    const routes = ['Claude-Abo', 'Anthropic API'].map((route_label, index) => ({ id: `opaque-${index}`, provider: 'claude', family: 'sonnet', label: 'Sonnet', route_label, policy_revision: 4, efforts: ['low', 'high'] }));
+    const onChange = vi.fn();
+    render(<ModelPicker managed entries={routes} selection={{ entry: 'opaque-0', policy_revision: 4, effort: 'low' }} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: /Sonnet · Claude-Abo/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Claude Sonnet · Anthropic API' }));
+    expect(onChange).toHaveBeenCalledWith({ entry: 'opaque-1', policy_revision: 4, effort: 'low' });
+  });
+  it('rejects ambiguous, mixed and unapproved opaque routes', () => {
+    const route = { id: 'issued', provider: 'claude', family: 'sonnet', route_label: 'Claude-Abo', policy_revision: 4, efforts: ['low'] };
+    render(<ModelPicker managed entries={[route, { ...route, route_label: 'Anthropic API' }, { ...route, id: 'bad', route_label: 'Private account' }, { id: 'claude:sonnet', provider: 'claude', family: 'sonnet', efforts: ['low'] }]} selection={null} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.unavailable' }));
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+  });
   it('lists server entries directly without provider lines or billing chips', () => {
     show();
     expect(screen.getAllByRole('radio')).toHaveLength(4);

@@ -13,6 +13,7 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-14 | UCM-CHAT-34 | tests/chatSocket.test.jsx | The forwarding check overlaps generic frame coverage. Workspace tests prove title application. | nit |
 | 2026-12-14 | UCM-CHAT-35 | src/chat/ChatList.jsx | Archive and Restore can leave keyboard focus unset after the row disappears. | defect |
 | 2026-12-14 | UCM-CHAT-35 | tests/chatGeneratedTitle.test.jsx | User titles are covered after rename and in another row, but the initially open user-titled chat lacks a separate pre-rename check. | defect |
+| 2026-12-14 | UCM-CHAT-33 | src/chat/ChatWorkspace.jsx | Retry can remain visible but do nothing when a historical turn has no issued selection or its original route or effort is unavailable. Give feedback or hide that action without substituting a route. | defect |
 
 ## Resolved
 

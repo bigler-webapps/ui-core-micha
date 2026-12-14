@@ -112,6 +112,8 @@ Use the configured orchestrator workflow and independent review for this snapsho
 
 ## Gate record
 
+2026-12-14 — Operator decision (implementation chat, “Retry with local patches”). Retry this WO with ordinary local patch edits after the SSH hook rejected the worker's inline command. Hooks and Part A scope remain unchanged.
+
 2026-12-13 — Operator decision in the BCO planning chat (“Gut, bitte alles so anpassen”): split local subscription protection into DCM-PRIV-14 after BILL-18, with separate chat and completion permissions for every app. Central selection stays in CHAT-38/39. This planning amendment supersedes conflicting release and scope notes. No new handover, activation or promotion approval.
 
 2026-12-13 — Operator amendment in the BCO planning chat. Use app-owned Standard opt-in and Context opt-out after the standalone DCM-PRIV-13 release. Existing provider holds remain. Planning only. No new implementation, handover or promotion approval.
@@ -124,4 +126,23 @@ Gate #1 approved by the operator 2026-12-14 (BCO Expertenchat: "Freigeben, CHAT-
 
 ## Completion
 
-No implementation or acceptance evidence yet.
+
+<!-- acceptance:begin -->
+Acceptance (local-stack, ; derived cause: none)
+
+| ID | Type | Status | Run time | Evidence | Reason |
+|---|---|---|---|---|---|
+| UCM-CHAT-33-T2 | T | pass | 2026-12-14 18:16 | .claude/scratch/acceptance-UCM-CHAT-33 @0960554+fad3c818; scope frontend, 60 tests; wall 6.75s; reported test time 0.53s; files/classes: tests/chatPicker.test.jsx 0.53s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 21.48s; reported test time 8.92s; files/classes: tests/chatWorkspace.test.jsx 8.92s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+<!-- acceptance:end -->
+Part B: accurate. The two components use an internal managedSelection.js helper to retain public route history and prevent stale restores. No public export, release file or consumer changed.
+
+DCM-CHAT-38 and DCM-CHAT-39 were done at handover. DCM supplies the effective entries and binds the default at creation. The picker distinguishes routes by issued ID and renders only approved funding labels. Managed sends include only the issued entry, revision and effort as selection. Retry requires the original choice to remain valid. A historical turn without that identity cannot safely be retried by family.
+
+Implementation ran on codex/gpt-6.1-terra, initially medium. The SSH hook rejected an inline local command before any product write. The operator approved local patches. Implementation continued at high effort for the risk of switching payment sources. Both fix_blocker dispatches ran at high effort. The first returned incomplete with three red tests after its single run. The Codex parent completed the fixes and missing evidence after the round's one fix dispatch was spent. Independent closing review covered that work. The worker's foreign-path notices referred only to this WO's register and prior changes outside the final worker's narrow assignment.
+
+Gate #2. codex/gpt-6.1-terra · lenses: envelope, regression, tests, sec_review, ui_review, duplication (codex/gpt-6-luna) · rounds 1+2 and regression/security delta · 13 raised · 9 accepted · worst accepted: blocker · carried: 1
+
+- Round 1 (8 raised, 6 accepted). Fixed colon-bearing opaque IDs, legacy quota recovery, temporary refresh recovery and three gaps covering stale catalogues, selection responses and rejected sends or retry. Required evidence gaps were blockers. The disconnected-message finding did not reproduce in the composer code, where connected controls input availability. The contract requires the exact server label Claude-Abo.
+- Round 2 (5 raised, 3 accepted). Preserved an unmanaged chat's catalogue on a failed refresh and proved a late paid update cannot cross projects. These were required compatibility and evidence fixes. Carried one Retry feedback issue in work-orders/carried.md, combining the history and unavailable-route observations. The second label observation concerns the same required label. Regression and security delta review found no issues.
+- Orchestrator scope and exposure check passed. No new permission logic, private route data, activation of held providers or change to reply captions. Authorization stays on the server. Tests use synthetic data. No browser or consumer verification was adopted.
+- UCM-CHAT-33-T2 passed through acceptance.py above. The affected frontend gate passed 259 tests across 25 files at 0960554+2d9bc164, with no skips or failures. The release remains with UCM-BILL-13.

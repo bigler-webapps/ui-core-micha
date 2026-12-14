@@ -11,17 +11,34 @@ const MANAGED_FAMILIES = {
   claude: { fable: 'Fable', opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku' },
 };
 const PROVIDER_LABELS = { openai: 'OpenAI', claude: 'Claude' };
+const PUBLIC_ROUTES = { claude: ['Claude-Abo', 'Anthropic API'], openai: ['OpenAI API'] };
+const LEGACY_IDS = new Set(Object.entries(MANAGED_FAMILIES).flatMap(([provider, families]) =>
+  Object.keys(families).map((family) => `${provider}:${family}`)));
 
 export function publicFamilies(entries) {
+  const opaqueCatalogue = entries.some((entry) => entry && (Object.hasOwn(entry, 'policy_revision') || Object.hasOwn(entry, 'route_label')));
+  const counts = new Map();
+  entries.forEach((entry) => counts.set(entry?.id, (counts.get(entry?.id) || 0) + 1));
   const seen = new Set();
   return entries.flatMap((entry) => {
-    const label = MANAGED_FAMILIES[entry?.provider]?.[entry?.family];
-    const id = `${entry?.provider}:${entry?.family}`;
-    if (!label || entry.id !== id || seen.has(id) || !Array.isArray(entry.efforts)) return [];
+    if (typeof entry?.provider !== 'string' || typeof entry.family !== 'string' || !Object.hasOwn(MANAGED_FAMILIES, entry.provider)) return [];
+    const families = MANAGED_FAMILIES[entry.provider];
+    if (!Object.hasOwn(families, entry.family) || !Array.isArray(entry.efforts)) return [];
+    const label = families[entry.family];
+    const opaque = Number.isInteger(entry?.policy_revision);
+    const id = opaque ? entry.id : `${entry.provider}:${entry.family}`;
+    if (opaqueCatalogue) {
+      if (!opaque || typeof id !== 'string' || !id.trim() || counts.get(id) !== 1
+        || LEGACY_IDS.has(id) || !PUBLIC_ROUTES[entry.provider].includes(entry.route_label)) return [];
+    } else if (entry.id !== id || seen.has(id)) return [];
     const efforts = EFFORTS.filter((effort) => entry.efforts.includes(effort));
     if (!efforts.length) return [];
     seen.add(id);
-    return [{ id, provider: entry.provider, family: entry.family, label, efforts }];
+    const estimate = Object.fromEntries(efforts.flatMap((effort) => {
+      const value = entry.estimate?.[effort];
+      return value && ['tokens', 'level'].includes(value.unit) && Number.isFinite(value.min) && Number.isFinite(value.max) ? [[effort, { unit: value.unit, min: value.min, max: value.max }]] : [];
+    }));
+    return [{ id, provider: entry.provider, family: entry.family, label, efforts, estimate, ...(opaque ? { policy_revision: entry.policy_revision, route_label: entry.route_label } : {}) }];
   });
 }
 export const CHAT_MODEL_TRIGGER_SX = { minWidth: 0, px: 1.25, color: 'text.secondary', whiteSpace: 'nowrap', flexShrink: 0, maxWidth: { xs: 140, sm: 'none' } };
@@ -38,7 +55,7 @@ export const CHAT_MODEL_PANEL_SHEET_SX = { ...CHAT_MODEL_PANEL_SX, width: '100%'
 const supported = (entry, effort) => entry?.efforts?.includes(effort);
 const validSelection = (entries, selection) => {
   const entry = entries.find((item) => item.id === selection?.entry);
-  return entry && supported(entry, selection?.effort) ? selection : null;
+  return entry && supported(entry, selection?.effort) && (entry.policy_revision === undefined || entry.policy_revision === selection?.policy_revision) ? selection : null;
 };
 const fallback = (entries) => {
   const entry = entries.find((item) => item.default) || entries[0];
@@ -109,13 +126,13 @@ export function ModelPicker({ entries: rawEntries = [], selection, onChange, dis
     : LEVELS.map((level) => [level, entries.filter((entry) => entry.level === level)])).filter(([, items]) => items.length);
   const unknown = managed ? [] : entries.filter((entry) => !LEVELS.includes(entry.level));
   const orderedEntries = [...grouped.flatMap(([, items]) => items), ...unknown];
-  const selectEntry = (entry) => onChange?.({ entry: entry.id, effort: supported(entry, effort) ? effort : entry.efforts?.[0] });
+  const selectEntry = (entry) => onChange?.({ entry: entry.id, ...(entry.policy_revision !== undefined ? { policy_revision: entry.policy_revision } : {}), effort: supported(entry, effort) ? effort : entry.efforts?.[0] });
   const entryRow = (entry, index) => {
     const shown = supported(entry, effort) ? effort : entry.efforts?.[0];
-    const estimate = managed ? null : estimateText(entry, shown, t, language);
+    const estimate = estimateText(entry, shown, t, language);
     const checked = entry.id === active?.id;
-    return <ListItemButton key={entry.id} role="radio" aria-label={managed ? `${PROVIDER_LABELS[entry.provider]} ${entry.label}` : undefined} aria-checked={checked} tabIndex={checked || (!active && index === 0) ? 0 : -1} data-model-entry={entry.id} selected={checked} sx={managed && checked ? { ...CHAT_MODEL_ENTRY_SX, position: 'relative', '&::before': { content: '""', position: 'absolute', left: 0, top: 4, bottom: 4, width: 3, bgcolor: 'primary.main' } } : CHAT_MODEL_ENTRY_SX} onClick={() => selectEntry(entry)}>
-      <Box sx={CHAT_MODEL_ENTRY_CONTENT_SX}><Typography variant="body2" fontWeight={checked ? 600 : 400}>{managed ? entry.label : sourceNamedLabel(entry, originalLabel(entry), duplicateRows)}</Typography>{estimate ? <Typography variant="caption" color="text.secondary" sx={CHAT_MODEL_COST_SX}>{estimate}</Typography> : null}</Box>
+    return <ListItemButton key={entry.id} role="radio" aria-label={managed ? `${PROVIDER_LABELS[entry.provider]} ${entry.label}${entry.route_label ? ` · ${entry.route_label}` : ''}` : undefined} aria-checked={checked} tabIndex={checked || (!active && index === 0) ? 0 : -1} data-model-entry={entry.id} selected={checked} sx={managed && checked ? { ...CHAT_MODEL_ENTRY_SX, position: 'relative', '&::before': { content: '""', position: 'absolute', left: 0, top: 4, bottom: 4, width: 3, bgcolor: 'primary.main' } } : CHAT_MODEL_ENTRY_SX} onClick={() => selectEntry(entry)}>
+      <Box sx={CHAT_MODEL_ENTRY_CONTENT_SX}><Typography variant="body2" fontWeight={checked ? 600 : 400}>{managed ? `${entry.label}${entry.route_label ? ` · ${entry.route_label}` : ''}` : sourceNamedLabel(entry, originalLabel(entry), duplicateRows)}</Typography>{estimate ? <Typography variant="caption" color="text.secondary" sx={CHAT_MODEL_COST_SX}>{estimate}</Typography> : null}</Box>
     </ListItemButton>;
   };
   // Radio-group keyboard behaviour: arrows move the focus and the choice, only the checked row is a tab stop.
@@ -143,7 +160,7 @@ export function ModelPicker({ entries: rawEntries = [], selection, onChange, dis
         </Box>
         {active ? <Box>
           <Typography variant="subtitle2" sx={{ mb: 0.75 }}>{t('Chat.effortLabel')}</Typography>
-          <ToggleButtonGroup exclusive fullWidth size="small" value={effort || null} aria-label={t('Chat.effortLabel')} onChange={(_event, next) => { if (next) onChange?.({ entry: active.id, effort: next }); }}>
+          <ToggleButtonGroup exclusive fullWidth size="small" value={effort || null} aria-label={t('Chat.effortLabel')} onChange={(_event, next) => { if (next) onChange?.({ entry: active.id, ...(active.policy_revision !== undefined ? { policy_revision: active.policy_revision } : {}), effort: next }); }}>
             {EFFORTS.filter((item) => active.efforts?.includes(item)).map((item) => <ToggleButton key={item} value={item} sx={CHAT_MODEL_EFFORT_SX}>{EFFORT_LABELS[item]}</ToggleButton>)}
           </ToggleButtonGroup>
         </Box> : null}
@@ -151,7 +168,7 @@ export function ModelPicker({ entries: rawEntries = [], selection, onChange, dis
       </Stack>
     </Box>
   );
-  const trigger = <Button ref={anchor} size="small" color="inherit" sx={shortLabel ? CHAT_MODEL_TRIGGER_SHORT_SX : CHAT_MODEL_TRIGGER_SX} disabled={disabled || (!managed && !entries.length)} onClick={() => setOpen(true)} aria-haspopup="dialog"><Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{active ? `${managed ? `${PROVIDER_LABELS[active.provider]} · ${active.label}` : sourceNamedLabel(active, cleanLabel(active, shortLabel), duplicateTriggers)} · ${t(`Chat.effort.${effort}`)} ▾` : t('Chat.unavailable')}</Box></Button>;
+  const trigger = <Button ref={anchor} size="small" color="inherit" sx={shortLabel || (managed && active?.route_label) ? CHAT_MODEL_TRIGGER_SHORT_SX : CHAT_MODEL_TRIGGER_SX} disabled={disabled || (!managed && !entries.length)} onClick={() => setOpen(true)} aria-haspopup="dialog"><Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{active ? `${managed ? `${PROVIDER_LABELS[active.provider]} · ${active.label}${active.route_label ? ` · ${active.route_label}` : ''}` : sourceNamedLabel(active, cleanLabel(active, shortLabel), duplicateTriggers)} · ${t(`Chat.effort.${effort}`)} ▾` : t('Chat.unavailable')}</Box></Button>;
   return <>{trigger}{narrow ? <Drawer anchor="bottom" open={isOpen} onClose={() => setOpen(false)}>{content}</Drawer> : <Popover open={isOpen} anchorEl={anchor.current} onClose={() => setOpen(false)} anchorOrigin={{ vertical: 'top', horizontal: 'left' }} transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}>{content}</Popover>}</>;
 }
 export default ModelPicker;
