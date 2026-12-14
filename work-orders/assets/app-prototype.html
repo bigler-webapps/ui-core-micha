@@ -573,13 +573,43 @@ svg.i { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
 .grabber { width: 36px; height: 4px; border-radius: 2px; background: var(--divider); margin: 0 auto 4px; flex: 0 0 auto; }
 .drawer { position: absolute; top: 0; bottom: 0; left: 0; width: 300px; z-index: 8; box-shadow: 4px 0 24px rgba(33,37,41,.18); display: flex; }
 .drawer .side { width: 100%; border-right: 0; }
+
+/* Variants B and C for sources and tools */
+.chips-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip.tool, .chip.src { background: var(--subtle); color: var(--ink-2); height: 24px; border-radius: 12px; padding: 0 10px; }
+.chip.tool svg, .chip.src svg { width: 13px; height: 13px; fill: var(--ink-3); }
+.chip.src { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.inline-details { width: 100%; border: 1px solid var(--divider); border-radius: 8px; padding: 2px 0 6px; margin-top: -4px; }
+.inline-details .sec { padding-top: 8px; }
+.details-trigger > svg:last-child { width: 18px; height: 18px; margin-left: -2px; }
+.chip.ctx { background: var(--accent-tint); color: var(--primary-dark); }
+.btn.small { height: 28px; font-size: 12px; padding: 0 10px; }
+.meter-line { font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.meter { height: 4px; border-radius: 2px; background: var(--subtle); overflow: hidden; margin-top: 4px; }
+.meter i { display: block; height: 100%; background: var(--primary); }
+
+/* Review overlay: app slots (document layer, never screen content) */
+.slot { position: relative; outline: 2px dashed #C2410C; outline-offset: 3px; border-radius: 4px; margin-top: 16px; }
+.slot::before { content: attr(data-slot); position: absolute; top: -19px; left: -3px; font: 600 10.5px/1 var(--mono); color: #FFFFFF; background: #C2410C; padding: 3px 5px; border-radius: 3px; white-space: nowrap; z-index: 2; }
+.below .ctx-slot { margin-right: auto; margin-top: 0; }
+.below .ctx-slot::before { top: auto; bottom: -21px; }
+.composer .col > .slot { margin-bottom: 10px; }
+.proto-controls { max-width: 1280px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--divider); border-radius: 6px; background: var(--paper); font-size: 12.5px; }
+.proto-controls .seg { display: inline-grid; min-width: 360px; }
+.proto-controls label { display: inline-flex; gap: 6px; align-items: center; }
+.slot-legend { max-width: 1280px; margin: 0 0 20px; font-size: 12.5px; color: var(--ink-2); }
+.slot-legend table { border-collapse: collapse; width: 100%; }
+.slot-legend td, .slot-legend th { text-align: left; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--divider); vertical-align: top; }
+.slot-legend code { font-family: var(--mono); font-size: 11.5px; }
 </style>
 
 
 <div class="spec">
   <div><b>Coverage:</b> the shared ui-core-micha chat surface (<code>ChatWorkspace</code>, <code>ChatList</code>, <code>ChatThread</code>, <code>ChatComposer</code> in both layouts): chat list with date groups, inline rename, archive, delete and the archived view; the thread with finished, streaming and interrupted answers; the place for an answer's sources and tools; the composer with one send/stop button and the model control below the input; the empty chat; the generated title after the first answer. Both frames are operable and keep their own state.</div>
-  <div><b>Removed compared with the shipped chat:</b> the reply caption under each answer (model, effort, tokens) and its host switch; the model-change divider; the source chips and the tool-step chips under each answer; the separate outlined Stop and Send buttons of the standard composer; the model control inside the input row or the context row; the filled "New chat" button; the collapsible archived section; the rename dialog; the archived caption under the thread and the Archived chip and Restore button in the top bar.</div>
+  <div><b>Removed compared with the shipped chat:</b> the reply caption under each answer (model, effort, tokens) and its host switch; the model-change divider; the separate outlined Stop and Send buttons of the standard composer; the model control inside the input row or the context row; the filled "New chat" button; the collapsible archived section; the rename dialog; the archived caption under the thread and the Archived chip and Restore button in the top bar.</div>
   <div><b>Kept, not drawn:</b> the model picker's own content (UCM-CHAT-12/21); the shipped delete confirmation; the usage meter, the composer notice and the long-chat notice above the input; the host context of the compact layout, now left of the model control below the input; the group grants button and the Reconnecting chip in the top bar; load older and load more; the summary toggle; host answer extras and turn errors; the host side panel, which the sources panel covers while open; the states without a selected chat, without a model and unavailable.</div>
+  <div><b>Open decision:</b> the place for an answer's sources and tools. A: one trigger opens a side panel (1280) or a sheet (375). B: the same trigger expands the list in place under the answer. C: source and tool chips under each answer, as shipped today. The switch below selects the variant; ANS-2 to ANS-4 are written for A and are revised once the variant is chosen.</div>
+  <div><b>App slots:</b> "Show app slots" outlines where host apps add their own content. The outlines and labels are a review layer, not screen content.</div>
   <div><b>Example content:</b> chats, questions, answers, file names and tool steps are synthetic. Answers are simulated.</div>
 </div>
 
@@ -589,6 +619,7 @@ svg.i { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></symbol>
   <symbol id="i-side" viewBox="0 0 24 24"><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5zm2 0v14h4V5H5zm6 0v14h8V5h-8z"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></symbol>
+  <symbol id="i-up-chev" viewBox="0 0 24 24"><path d="M7 14l5-5 5 5z"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/></symbol>
@@ -599,6 +630,30 @@ svg.i { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></symbol>
 </svg>
+
+<div class="proto-controls" role="group" aria-label="Prototype view">
+  <span><b>Sources and tools, open decision:</b></span>
+  <div class="seg" role="group" aria-label="Sources and tools variant">
+    <button data-variant="panel" aria-pressed="true">A · Side panel</button>
+    <button data-variant="inline" aria-pressed="false">B · Expand in place</button>
+    <button data-variant="chips" aria-pressed="false">C · Chips as shipped</button>
+  </div>
+  <label><input type="checkbox" data-slots> Show app slots</label>
+</div>
+
+<div class="slot-legend" data-slot-legend hidden>
+  <table>
+    <tr><th>Slot</th><th>Where</th><th>Used by today</th></tr>
+    <tr><td><code>renderAnswerExtra</code></td><td>Below a finished answer, under its sources and tools</td><td>cockpit PR chat (Use as fix instruction), hram (app frames, execution results), jg-ferien pages (proposal refresh), maana (proposals), survey_app AI builder</td></tr>
+    <tr><td><code>renderComposerContext</code></td><td>Below the input, left of the model control (compact layout)</td><td>hram (page and subject chip), maana</td></tr>
+    <tr><td><code>renderTurnError</code></td><td>In place of the error message of a failed answer (not drawn)</td><td>jg-ferien, maana, survey_app (protected content)</td></tr>
+    <tr><td><code>unavailableReasonText</code></td><td>Text of the unavailable state (not drawn)</td><td>hram, maana, survey_app</td></tr>
+    <tr><td><code>sidePanel</code></td><td>Third column at 1280; the sources panel (A) takes it while open</td><td>none</td></tr>
+    <tr><td><code>renderComposerExtra</code></td><td>Above the input, beside the usage meter</td><td>none</td></tr>
+    <tr><td><code>onNavigate</code>, <code>onAppFrame</code></td><td>No surface of their own: app reacts to links and app frames</td><td>Cinevia, hram, maana, survey_app</td></tr>
+    <tr><td>Usage meter and notices</td><td>Above the input; drawn by ui-core-micha from the app's limits</td><td>all with billing</td></tr>
+  </table>
+</div>
 
 <div class="frames">
   <div class="frame"><div class="frame-label">1280 px · operable</div><div class="vp vp-1280" id="app-1280"></div></div>
@@ -707,9 +762,24 @@ function App(root) {
     if (t.sources.length) parts.push(plural(t.sources.length, 'source', 'sources'));
     if (t.tools.length) parts.push(plural(t.tools.length, 'tool', 'tools'));
     const open = S.details && S.details.chat === S.current && S.details.turn === i;
-    const trigger = parts.length ? `<button class="details-trigger" data-act="details" data-turn="${i}" aria-expanded="${open}">${icon('i-info','i')}${parts.join(' · ')}</button>` : '';
+    const variant = window.PROTO.variant;
+    let place = '';
+    if (variant === 'chips') {
+      place = (t.tools.length ? `<div class="chips-row">${t.tools.map(x => `<span class="chip tool">${icon('i-search','i')}${esc(x)}</span>`).join('')}</div>` : '')
+        + (t.sources.length ? `<div class="chips-row">${t.sources.map(s => `<span class="chip src" title="${esc(s.folder + '/' + s.name)}">${icon('i-doc','i')}${esc(s.name)}</span>`).join('')}</div>` : '');
+    } else if (parts.length) {
+      place = `<button class="details-trigger" data-act="details" data-turn="${i}" aria-expanded="${open}">${icon('i-info','i')}${parts.join(' · ')}${variant === 'inline' ? icon(open ? 'i-up-chev' : 'i-down') : ''}</button>`;
+      if (variant === 'inline' && open) place += `<div class="inline-details">${detailsBody(t)}</div>`;
+    }
     const interrupted = t.state === 'interrupted' && !chat().archived ? `<div class="inline-retry"><span class="chip stale"><span class="dot"></span>Interrupted</span><button class="btn text" data-act="retry" data-turn="${i}">Retry</button></div>` : '';
-    return `<div class="msg-ai">${body}${trigger}${interrupted}</div>`;
+    const lastDone = chat().turns.map(x => x.state).lastIndexOf('done') === i;
+    const extra = window.PROTO.slots && lastDone ? `<div class="slot" data-slot="renderAnswerExtra · cockpit, hram, jg-ferien, maana, survey_app"><button class="btn outlined small">Use as fix instruction</button></div>` : '';
+    return `<div class="msg-ai">${body}${place}${extra}${interrupted}</div>`;
+  }
+  function detailsBody(t) {
+    const src = t.sources.length ? `<div class="sec">Sources</div>` + t.sources.map(s => `<div class="drow">${icon('i-doc','i')}<div><div class="drow-name">${esc(s.name)}</div><div class="drow-sub" title="${esc(s.folder + '/' + s.name)}">${esc(s.folder)}</div></div></div>`).join('') : '';
+    const tools = t.tools.length ? `<div class="sec">Tools used</div>` + t.tools.map(x => `<div class="drow">${icon('i-search','i')}<div>${esc(x)}</div></div>`).join('') : '';
+    return src + tools;
   }
   function composerHtml() {
     const c = chat();
@@ -718,10 +788,11 @@ function App(root) {
     const m = model();
     const picker = S.picker ? pickerHtml() : '';
     return `<div class="composer"><div class="col">
+      ${window.PROTO.slots ? `<div class="slot" data-slot="UCM · usage meter and notices"><div class="meter-line">CHF 3.20 of 10.00 used</div><div class="meter"><i style="width:32%"></i></div></div>` : ''}
       <div class="card"><textarea rows="1" placeholder="Message" aria-label="Message" data-input>${esc(S.draft)}</textarea>
         ${busy ? `<button class="send stop" data-act="stop" aria-label="Stop">${icon('i-stop')}</button>`
                : `<button class="send" data-act="send" aria-label="Send" ${S.draft.trim() ? '' : 'disabled'}>${icon('i-up')}</button>`}</div>
-      <div class="below"><button class="model-btn" data-act="picker" aria-haspopup="listbox" aria-expanded="${S.picker}">${esc(m.name)} <span class="effort">${S.effort}</span>${icon('i-down')}</button>${narrow ? '' : picker}</div>
+      <div class="below">${window.PROTO.slots ? `<div class="slot ctx-slot" data-slot="renderComposerContext · hram, maana"><span class="chip ctx">Scenario · Kigoma baseline</span></div>` : ''}<button class="model-btn" data-act="picker" aria-haspopup="listbox" aria-expanded="${S.picker}">${esc(m.name)} <span class="effort">${S.effort}</span>${icon('i-down')}</button>${narrow ? '' : picker}</div>
     </div></div>`;
   }
   function pickerHtml() {
@@ -755,7 +826,7 @@ function App(root) {
   function render() {
     const keepFocus = document.activeElement && root.contains(document.activeElement) && document.activeElement.matches('[data-input]');
     const thread = root.querySelector('[data-thread]'); const atEnd = !thread || thread.scrollHeight - thread.scrollTop - thread.clientHeight < 60;
-    const detailsOpen = !!(S.details && S.details.chat === S.current);
+    const detailsOpen = window.PROTO.variant === 'panel' && !!(S.details && S.details.chat === S.current);
     let html;
     if (narrow) {
       html = `<div class="ws">${mainHtml()}</div>` +
@@ -845,8 +916,20 @@ function App(root) {
   document.addEventListener('click', ev => {
     if ((S.picker || S.menu) && !ev.target.closest('.picker, .model-btn, .menu, .more')) { S.picker = false; S.menu = null; render(); }
   });
+  document.addEventListener('proto-change', () => { S.details = null; render(); });
   render();
 }
+window.PROTO = {variant: 'panel', slots: false};
+document.querySelectorAll('[data-variant]').forEach(b => b.addEventListener('click', () => {
+  window.PROTO.variant = b.dataset.variant;
+  document.querySelectorAll('[data-variant]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  document.dispatchEvent(new Event('proto-change'));
+}));
+document.querySelector('[data-slots]').addEventListener('change', ev => {
+  window.PROTO.slots = ev.target.checked;
+  document.querySelector('[data-slot-legend]').hidden = !ev.target.checked;
+  document.dispatchEvent(new Event('proto-change'));
+});
 App(document.getElementById('app-1280'));
 App(document.getElementById('app-375'));
 }
