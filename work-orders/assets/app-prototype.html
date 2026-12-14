@@ -422,7 +422,7 @@ if (new URLSearchParams(location.search).get('scene') === 'object-grants') {
 }
 * { box-sizing: border-box; }
 body { background: var(--page); color: var(--ink); font-family: var(--font); font-size: 13px; margin: 0; padding: 24px 16px 40px; }
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; min-height: 0; border-radius: 0; }
 button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .frames { display: flex; gap: 32px; align-items: flex-start; overflow-x: auto; padding-bottom: 8px; }
 .frame { flex: 0 0 auto; display: grid; gap: 8px; align-content: start; }
@@ -574,14 +574,29 @@ svg.i { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
 .drawer { position: absolute; top: 0; bottom: 0; left: 0; width: 300px; z-index: 8; box-shadow: 4px 0 24px rgba(33,37,41,.18); display: flex; }
 .drawer .side { width: 100%; border-right: 0; }
 
-/* Variants B and C for sources and tools */
-.chips-row { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip.tool, .chip.src { background: var(--subtle); color: var(--ink-2); height: 24px; border-radius: 12px; padding: 0 10px; }
-.chip.tool svg, .chip.src svg { width: 13px; height: 13px; fill: var(--ink-3); }
-.chip.src { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
-.inline-details { width: 100%; border: 1px solid var(--divider); border-radius: 8px; padding: 2px 0 6px; margin-top: -4px; }
-.inline-details .sec { padding-top: 8px; }
-.details-trigger > svg:last-child { width: 18px; height: 18px; margin-left: -2px; }
+/* Chat permissions: entry below the input, dialog content as shipped (UCM-CHAT-28) */
+.below-left { display: flex; align-items: center; gap: 6px; margin-right: auto; min-width: 0; }
+.grants-btn { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 6px; border-radius: 6px; color: var(--ink-2); font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.grants-btn svg { width: 18px; height: 18px; fill: var(--ink-3); }
+.grants-btn:hover { background: var(--subtle); }
+.dialog.grants { width: min(420px, calc(100% - 24px)); top: 50%; max-height: calc(100% - 24px); padding: 0; gap: 0; grid-template-rows: auto minmax(0, 1fr) auto; }
+.g-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 8px 12px 18px; border-bottom: 1px solid var(--divider); }
+.g-body { overflow-y: auto; padding: 12px 18px; }
+.dialog.grants .row-actions { padding: 10px 12px; border-top: 1px solid var(--divider); }
+.g-scope { color: var(--ink-2); margin-bottom: 8px; }
+.g-sec { font-weight: 600; margin: 12px 0 8px; }
+.g-group { border: 1px solid var(--divider); border-radius: 4px; margin-bottom: 8px; }
+.g-row { display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 4px; }
+.g-row .icon-btn svg { width: 20px; height: 20px; fill: var(--ink-3); }
+.g-text { flex: 1 1 auto; min-width: 0; }
+.g-sub { font-size: 11.5px; color: var(--ink-3); }
+.g-members { padding: 0 16px 8px 40px; display: grid; gap: 4px; color: var(--ink-2); }
+.switch { width: 34px; height: 20px; border-radius: 10px; background: rgba(33,37,41,.26); position: relative; flex: 0 0 34px; }
+.switch span { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .12s; }
+.switch[aria-checked="true"] { background: var(--primary); }
+.switch[aria-checked="true"] span { left: 16px; }
+
+/* Host slot examples (shown only with the app slot overlay) */
 .chip.ctx { background: var(--accent-tint); color: var(--primary-dark); }
 .btn.small { height: 28px; font-size: 12px; padding: 0 10px; }
 .meter-line { font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
@@ -591,11 +606,10 @@ svg.i { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
 /* Review overlay: app slots (document layer, never screen content) */
 .slot { position: relative; outline: 2px dashed #C2410C; outline-offset: 3px; border-radius: 4px; margin-top: 16px; }
 .slot::before { content: attr(data-slot); position: absolute; top: -19px; left: -3px; font: 600 10.5px/1 var(--mono); color: #FFFFFF; background: #C2410C; padding: 3px 5px; border-radius: 3px; white-space: nowrap; z-index: 2; }
-.below .ctx-slot { margin-right: auto; margin-top: 0; }
+.below .ctx-slot { margin-top: 0; }
 .below .ctx-slot::before { top: auto; bottom: -21px; }
 .composer .col > .slot { margin-bottom: 10px; }
 .proto-controls { max-width: 1280px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--divider); border-radius: 6px; background: var(--paper); font-size: 12.5px; }
-.proto-controls .seg { display: inline-grid; min-width: 360px; }
 .proto-controls label { display: inline-flex; gap: 6px; align-items: center; }
 .slot-legend { max-width: 1280px; margin: 0 0 20px; font-size: 12.5px; color: var(--ink-2); }
 .slot-legend table { border-collapse: collapse; width: 100%; }
@@ -606,9 +620,8 @@ svg.i { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
 
 <div class="spec">
   <div><b>Coverage:</b> the shared ui-core-micha chat surface (<code>ChatWorkspace</code>, <code>ChatList</code>, <code>ChatThread</code>, <code>ChatComposer</code> in both layouts): chat list with date groups, inline rename, archive, delete and the archived view; the thread with finished, streaming and interrupted answers; the place for an answer's sources and tools; the composer with one send/stop button and the model control below the input; the empty chat; the generated title after the first answer. Both frames are operable and keep their own state.</div>
-  <div><b>Removed compared with the shipped chat:</b> the reply caption under each answer (model, effort, tokens) and its host switch; the model-change divider; the separate outlined Stop and Send buttons of the standard composer; the model control inside the input row or the context row; the filled "New chat" button; the collapsible archived section; the rename dialog; the archived caption under the thread and the Archived chip and Restore button in the top bar.</div>
-  <div><b>Kept, not drawn:</b> the model picker's own content (UCM-CHAT-12/21); the shipped delete confirmation; the usage meter, the composer notice and the long-chat notice above the input; the host context of the compact layout, now left of the model control below the input; the group grants button and the Reconnecting chip in the top bar; load older and load more; the summary toggle; host answer extras and turn errors; the host side panel, which the sources panel covers while open; the states without a selected chat, without a model and unavailable.</div>
-  <div><b>Open decision:</b> the place for an answer's sources and tools. A: one trigger opens a side panel (1280) or a sheet (375). B: the same trigger expands the list in place under the answer. C: source and tool chips under each answer, as shipped today. The switch below selects the variant; ANS-2 to ANS-4 are written for A and are revised once the variant is chosen.</div>
+  <div><b>Removed compared with the shipped chat:</b> the reply caption under each answer (model, effort, tokens) and its host switch; the model-change divider; the source chips and the tool-step chips under each answer; the separate outlined Stop and Send buttons of the standard composer; the model control inside the input row or the context row; the chat permissions button in the top bar (it moves below the input); the filled "New chat" button; the collapsible archived section; the rename dialog; the archived caption under the thread and the Archived chip and Restore button in the top bar.</div>
+  <div><b>Kept, not drawn:</b> the model picker's own content (UCM-CHAT-12/21); the shipped delete confirmation; the usage meter, the composer notice and the long-chat notice above the input; the host context of the compact layout, now left of the model control below the input; the content and behaviour of the chat permissions dialog (UCM-CHAT-28: object selection, policy captions, reauthorize hint, stale, error and saved states, Save with revision check); the Reconnecting chip in the top bar; load older and load more; the summary toggle; host answer extras and turn errors; the host side panel, which the sources panel covers while open; the states without a selected chat, without a model and unavailable.</div>
   <div><b>App slots:</b> "Show app slots" outlines where host apps add their own content. The outlines and labels are a review layer, not screen content.</div>
   <div><b>Example content:</b> chats, questions, answers, file names and tool steps are synthetic. Answers are simulated.</div>
 </div>
@@ -620,6 +633,7 @@ svg.i { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
   <symbol id="i-side" viewBox="0 0 24 24"><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5zm2 0v14h4V5H5zm6 0v14h8V5h-8z"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></symbol>
   <symbol id="i-up-chev" viewBox="0 0 24 24"><path d="M7 14l5-5 5 5z"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/></symbol>
@@ -632,12 +646,6 @@ svg.i { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
 </svg>
 
 <div class="proto-controls" role="group" aria-label="Prototype view">
-  <span><b>Sources and tools, open decision:</b></span>
-  <div class="seg" role="group" aria-label="Sources and tools variant">
-    <button data-variant="panel" aria-pressed="true">A · Side panel</button>
-    <button data-variant="inline" aria-pressed="false">B · Expand in place</button>
-    <button data-variant="chips" aria-pressed="false">C · Chips as shipped</button>
-  </div>
   <label><input type="checkbox" data-slots> Show app slots</label>
 </div>
 
@@ -672,6 +680,7 @@ svg.i { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
       <tr><td>UCM-CHAT-ANS-5</td><td>Answer being written while a tool runs</td><td>Send a message and watch</td><td>"Searching the knowledge base" shows inside the answer while the tool runs and disappears when the answer finishes; the step is then counted in the trigger.</td></tr>
       <tr><td>UCM-CHAT-CMP-1</td><td>Composer, idle, generating and stopped; 375 and 1280</td><td>Type, send, then stop</td><td>One round button at the right of the input: disabled while the input is empty, sends when there is text (also with Enter; Shift+Enter adds a line), turns into Stop while an answer is generated. Stop ends the answer, marks it "Interrupted" with Retry.</td></tr>
       <tr><td>UCM-CHAT-CMP-2</td><td>Model and effort selection; 375 and 1280</td><td>Activate the model control below the composer, pick a model and an effort</td><td>At 1280 a popover opens above the control, at 375 a bottom sheet; models are grouped by route with their cost hint; the effort choices follow the chosen model; the control then shows the new model and effort. There is no model control in the top bar.</td></tr>
+      <tr><td>UCM-CHAT-CMP-3</td><td>Chat permissions; chat with permission groups; 375 and 1280</td><td>Look below the input, activate the permissions control, expand a group, switch a group, then Cancel; repeat and Save</td><td>Below the input on the left (after a host context, if any) sits one control with the number of groups switched on; it appears only when the app supports chat permissions. It opens the shipped "Chat permissions" dialog with "Applies to this chat", Read and Write groups, their switches and member lists. Cancel and Escape leave the count unchanged; Save applies it and the count follows. There is no permissions button in the top bar.</td></tr>
       <tr><td>UCM-CHAT-LIST-1</td><td>Chat list; 1280 sidebar, 375 drawer from the menu button</td><td>Look at the list, select a chat</td><td>"New chat" at the top, chats grouped under "Today", "Yesterday", "Previous 7 days" and "Older", one line per chat without a date line; the open chat is highlighted. At 375 selecting a chat closes the drawer.</td></tr>
       <tr><td>UCM-CHAT-LIST-2</td><td>Chat actions</td><td>Open a chat's "…" menu: Rename, Archive, Delete</td><td>Rename edits the title in place (Enter saves, Escape cancels); Archive moves the chat to Archived; Delete asks for confirmation before removing it.</td></tr>
       <tr><td>UCM-CHAT-LIST-3</td><td>Archived view</td><td>Activate "Archived", open an archived chat, Restore</td><td>The list shows archived chats with a back control; an archived chat opens read-only with Restore in place of the composer; Restore returns it to the list.</td></tr>
@@ -722,7 +731,17 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 function App(root) {
   const narrow = root.classList.contains('vp-375');
   const S = {chats: seed(), current: 1, view: 'chats', menu: null, renaming: null, confirm: null, details: null,
-             picker: false, drawer: false, collapsed: false, model: 'opus', effort: 'High', timer: null, draft: ''};
+             picker: false, drawer: false, collapsed: false, model: 'opus', effort: 'High', timer: null, draft: '',
+             grants: null, grantsOpen: [], grantsSaved: false,
+             groups: [
+               {id: 'docs', kind: 'read', label: 'Documents', sub: '2 of 2 available', on: true},
+               {id: 'minutes', kind: 'read', label: 'Meeting minutes', sub: '1 of 1 available', on: true},
+               {id: 'calendar', kind: 'read', label: 'Calendar', sub: '1 of 1 available', on: false},
+               {id: 'tasks', kind: 'write', label: 'Tasks', sub: 'With confirmation', on: true},
+               {id: 'drafts', kind: 'write', label: 'Document drafts', sub: 'With confirmation', on: false}
+             ]};
+  const MEMBERS = {docs: ['Search documents', 'Read a document'], minutes: ['Read meeting minutes'], calendar: ['Read calendar entries'],
+                   tasks: ['Create a task', 'Assign a task'], drafts: ['Create a draft']};
   const chat = () => S.chats.find(c => c.id === S.current);
   const model = () => MODELS.find(m => m.id === S.model);
 
@@ -762,24 +781,11 @@ function App(root) {
     if (t.sources.length) parts.push(plural(t.sources.length, 'source', 'sources'));
     if (t.tools.length) parts.push(plural(t.tools.length, 'tool', 'tools'));
     const open = S.details && S.details.chat === S.current && S.details.turn === i;
-    const variant = window.PROTO.variant;
-    let place = '';
-    if (variant === 'chips') {
-      place = (t.tools.length ? `<div class="chips-row">${t.tools.map(x => `<span class="chip tool">${icon('i-search','i')}${esc(x)}</span>`).join('')}</div>` : '')
-        + (t.sources.length ? `<div class="chips-row">${t.sources.map(s => `<span class="chip src" title="${esc(s.folder + '/' + s.name)}">${icon('i-doc','i')}${esc(s.name)}</span>`).join('')}</div>` : '');
-    } else if (parts.length) {
-      place = `<button class="details-trigger" data-act="details" data-turn="${i}" aria-expanded="${open}">${icon('i-info','i')}${parts.join(' · ')}${variant === 'inline' ? icon(open ? 'i-up-chev' : 'i-down') : ''}</button>`;
-      if (variant === 'inline' && open) place += `<div class="inline-details">${detailsBody(t)}</div>`;
-    }
+    const place = parts.length ? `<button class="details-trigger" data-act="details" data-turn="${i}" aria-expanded="${open}">${icon('i-info','i')}${parts.join(' · ')}</button>` : '';
     const interrupted = t.state === 'interrupted' && !chat().archived ? `<div class="inline-retry"><span class="chip stale"><span class="dot"></span>Interrupted</span><button class="btn text" data-act="retry" data-turn="${i}">Retry</button></div>` : '';
     const lastDone = chat().turns.map(x => x.state).lastIndexOf('done') === i;
     const extra = window.PROTO.slots && lastDone ? `<div class="slot" data-slot="renderAnswerExtra · cockpit, hram, jg-ferien, maana, survey_app"><button class="btn outlined small">Use as fix instruction</button></div>` : '';
     return `<div class="msg-ai">${body}${place}${extra}${interrupted}</div>`;
-  }
-  function detailsBody(t) {
-    const src = t.sources.length ? `<div class="sec">Sources</div>` + t.sources.map(s => `<div class="drow">${icon('i-doc','i')}<div><div class="drow-name">${esc(s.name)}</div><div class="drow-sub" title="${esc(s.folder + '/' + s.name)}">${esc(s.folder)}</div></div></div>`).join('') : '';
-    const tools = t.tools.length ? `<div class="sec">Tools used</div>` + t.tools.map(x => `<div class="drow">${icon('i-search','i')}<div>${esc(x)}</div></div>`).join('') : '';
-    return src + tools;
   }
   function composerHtml() {
     const c = chat();
@@ -792,7 +798,7 @@ function App(root) {
       <div class="card"><textarea rows="1" placeholder="Message" aria-label="Message" data-input>${esc(S.draft)}</textarea>
         ${busy ? `<button class="send stop" data-act="stop" aria-label="Stop">${icon('i-stop')}</button>`
                : `<button class="send" data-act="send" aria-label="Send" ${S.draft.trim() ? '' : 'disabled'}>${icon('i-up')}</button>`}</div>
-      <div class="below">${window.PROTO.slots ? `<div class="slot ctx-slot" data-slot="renderComposerContext · hram, maana"><span class="chip ctx">Scenario · Kigoma baseline</span></div>` : ''}<button class="model-btn" data-act="picker" aria-haspopup="listbox" aria-expanded="${S.picker}">${esc(m.name)} <span class="effort">${S.effort}</span>${icon('i-down')}</button>${narrow ? '' : picker}</div>
+      <div class="below"><div class="below-left">${window.PROTO.slots ? `<div class="slot ctx-slot" data-slot="renderComposerContext · hram, maana"><span class="chip ctx">Scenario · Kigoma baseline</span></div>` : ''}<button class="grants-btn" data-act="grants" aria-label="Chat permissions, ${S.groups.filter(g => g.on).length} on" title="Chat permissions">${icon('i-tune')}<span>${S.groups.filter(g => g.on).length}</span></button></div><button class="model-btn" data-act="picker" aria-haspopup="listbox" aria-expanded="${S.picker}">${esc(m.name)} <span class="effort">${S.effort}</span>${icon('i-down')}</button>${narrow ? '' : picker}</div>
     </div></div>`;
   }
   function pickerHtml() {
@@ -801,6 +807,17 @@ function App(root) {
       return head + `<button class="opt" role="option" data-act="model" data-id="${m.id}" aria-selected="${m.id === S.model}">${m.id === S.model ? icon('i-check','i') : '<span></span>'}<span class="name">${m.name}</span><span class="cost">${m.cost}</span></button>`; }).join('');
     const seg = model().efforts.map(e => `<button data-act="effort" data-e="${e}" aria-pressed="${e === S.effort}">${e}</button>`).join('');
     return `<div class="picker" role="listbox" aria-label="Model">${narrow ? '<div class="grabber"></div>' : ''}${opts}<div class="effort-row"><span class="p-grp" style="padding:0">Effort</span><div class="seg" role="group" aria-label="Effort">${seg}</div></div></div>`;
+  }
+  function grantsHtml() {
+    const sw = g => `<button class="switch" role="switch" aria-checked="${S.grants[g.id]}" aria-label="${esc(g.label)}" data-act="grant-toggle" data-id="${g.id}"><span></span></button>`;
+    const section = (kind, title) => `<div class="g-sec">${title}</div>` + S.groups.filter(g => g.kind === kind).map(g => {
+      const open = S.grantsOpen.includes(g.id);
+      return `<div class="g-group"><div class="g-row"><button class="icon-btn" data-act="grant-expand" data-id="${g.id}" aria-expanded="${open}" aria-label="${esc(g.label)}">${icon(open ? 'i-up-chev' : 'i-down')}</button><div class="g-text"><div>${esc(g.label)}</div><div class="g-sub">${esc(g.sub)}</div></div>${sw(g)}</div>${open ? `<div class="g-members">${MEMBERS[g.id].map(m => `<div>${esc(m)}</div>`).join('')}</div>` : ''}</div>`;
+    }).join('');
+    return `<div class="scrim" data-act="grants-cancel"></div><div class="dialog grants" role="dialog" aria-label="Chat permissions">
+      <div class="g-head"><h3>Chat permissions</h3><button class="icon-btn" data-act="grants-cancel" aria-label="Close">${icon('i-close')}</button></div>
+      <div class="g-body"><div class="g-scope">Applies to this chat</div>${section('read', 'Read')}${section('write', 'Write')}</div>
+      <div class="row-actions"><button class="btn text" data-act="grants-cancel">Cancel</button><button class="btn contained" data-act="grants-save">Save</button></div></div>`;
   }
   function detailsHtml() {
     const c = S.chats.find(x => x.id === S.details.chat); const t = c && c.turns[S.details.turn];
@@ -826,7 +843,7 @@ function App(root) {
   function render() {
     const keepFocus = document.activeElement && root.contains(document.activeElement) && document.activeElement.matches('[data-input]');
     const thread = root.querySelector('[data-thread]'); const atEnd = !thread || thread.scrollHeight - thread.scrollTop - thread.clientHeight < 60;
-    const detailsOpen = window.PROTO.variant === 'panel' && !!(S.details && S.details.chat === S.current);
+    const detailsOpen = !!(S.details && S.details.chat === S.current);
     let html;
     if (narrow) {
       html = `<div class="ws">${mainHtml()}</div>` +
@@ -836,7 +853,8 @@ function App(root) {
     } else {
       html = `<div class="ws ${detailsOpen ? 'details-open' : ''} ${S.collapsed ? 'side-collapsed' : ''}">${S.collapsed ? '<div></div>' : sideHtml()}${mainHtml()}${detailsOpen ? detailsHtml() : ''}</div>`;
     }
-    if (S.confirm) html += `<div class="scrim" data-act="confirm-cancel"></div><div class="dialog" role="alertdialog" aria-label="Delete this chat?"><h3>Delete this chat?</h3><div class="row-actions"><button class="btn text" data-act="confirm-cancel">Cancel</button><button class="btn danger" data-act="confirm-delete">Delete</button></div></div>`;
+    if (S.grants) html += grantsHtml();
+    if (S.confirm) html +=`<div class="scrim" data-act="confirm-cancel"></div><div class="dialog" role="alertdialog" aria-label="Delete this chat?"><h3>Delete this chat?</h3><div class="row-actions"><button class="btn text" data-act="confirm-cancel">Cancel</button><button class="btn danger" data-act="confirm-delete">Delete</button></div></div>`;
     root.innerHTML = html;
     const t2 = root.querySelector('[data-thread]'); if (t2 && atEnd) t2.scrollTop = t2.scrollHeight;
     const r = root.querySelector('[data-rename]'); if (r) { r.focus(); r.select(); }
@@ -885,6 +903,11 @@ function App(root) {
       case 'drawer-close': S.drawer = false; break;
       case 'details': { const turn = Number(el.dataset.turn); S.details = S.details && S.details.chat === S.current && S.details.turn === turn ? null : {chat: S.current, turn}; break; }
       case 'details-close': S.details = null; break;
+      case 'grants': S.picker = false; S.grants = Object.fromEntries(S.groups.map(g => [g.id, g.on])); S.grantsOpen = []; break;
+      case 'grant-toggle': S.grants[el.dataset.id] = !S.grants[el.dataset.id]; break;
+      case 'grant-expand': { const id = el.dataset.id; S.grantsOpen = S.grantsOpen.includes(id) ? S.grantsOpen.filter(x => x !== id) : [...S.grantsOpen, id]; break; }
+      case 'grants-cancel': S.grants = null; break;
+      case 'grants-save': S.groups.forEach(g => { g.on = S.grants[g.id]; }); S.grants = null; break;
       case 'picker': S.picker = !S.picker; break;
       case 'picker-close': S.picker = false; break;
       case 'model': S.model = el.dataset.id; if (!model().efforts.includes(S.effort)) S.effort = model().efforts[model().efforts.length - 1]; break;
@@ -911,7 +934,7 @@ function App(root) {
     }
   });
   document.addEventListener('keydown', ev => {
-    if (ev.key === 'Escape' && (S.picker || S.menu || S.details || S.drawer || S.confirm)) { S.picker = false; S.menu = null; S.details = null; S.drawer = false; S.confirm = null; render(); }
+    if (ev.key === 'Escape' && (S.picker || S.menu || S.details || S.drawer || S.confirm || S.grants)) { S.picker = false; S.menu = null; S.details = null; S.drawer = false; S.confirm = null; S.grants = null; render(); }
   });
   document.addEventListener('click', ev => {
     if ((S.picker || S.menu) && !ev.target.closest('.picker, .model-btn, .menu, .more')) { S.picker = false; S.menu = null; render(); }
@@ -919,12 +942,7 @@ function App(root) {
   document.addEventListener('proto-change', () => { S.details = null; render(); });
   render();
 }
-window.PROTO = {variant: 'panel', slots: false};
-document.querySelectorAll('[data-variant]').forEach(b => b.addEventListener('click', () => {
-  window.PROTO.variant = b.dataset.variant;
-  document.querySelectorAll('[data-variant]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-  document.dispatchEvent(new Event('proto-change'));
-}));
+window.PROTO = {slots: false};
 document.querySelector('[data-slots]').addEventListener('change', ev => {
   window.PROTO.slots = ev.target.checked;
   document.querySelector('[data-slot-legend]').hidden = !ev.target.checked;
