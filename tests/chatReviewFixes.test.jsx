@@ -61,13 +61,18 @@ describe('picker rows', () => {
 
 describe('reply cost', () => {
   const turn = (extra) => ({ id: 1, seq: 1, user_text: 'Q', assistant_text: 'A', state: 'completed', sources: [], ...extra });
-  it('shows model, effort and the converted number and calls the converter with the turn usage', () => {
+  it('shows model and the converted number and calls the converter with the turn usage', () => {
     const usage = { input_tokens: 2 };
     const convert = vi.fn(() => 12345);
     render(<ChatThread turns={[turn({ model: 'Sonnet', effort: 'high', usage })]} usageToTokens={convert} />);
     expect(convert).toHaveBeenCalledWith(usage);
     const caption = screen.getByText(/Chat.replyTokens/).textContent;
-    expect(caption).toBe('Sonnet · Chat.effort.high · Chat.replyTokens ' + new Intl.NumberFormat('de').format(12345));
+    expect(caption).toBe('Sonnet · Chat.replyTokens ' + new Intl.NumberFormat('de').format(12345));
+  });
+
+  it('renders a zero token count without a model', () => {
+    render(<ChatThread turns={[turn({ effort: 'high', usage: { total: 0 } })]} usageToTokens={(usage) => usage.total} />);
+    expect(screen.getByText('Chat.replyTokens 0')).toBeTruthy();
   });
 
   it('shows the cost even when the turn carries no model or effort', () => {

@@ -53,9 +53,9 @@ function Answer({ turn, tool, onRetry, chat, renderAnswerExtra, renderTurnError,
     const tokens = turn.usage && usageToTokens?.(turn.usage);
     if (Number.isInteger(tokens) && tokens >= 0) {
       const count = new Intl.NumberFormat(typeof i18n?.language === 'string' ? i18n.language.split('_')[0] || undefined : undefined).format(tokens);
-      return [turn.model, turn.effort && t(`Chat.effort.${turn.effort}`), t('Chat.replyTokens', { n: count })].filter(Boolean).join(' · ');
+      return [turn.model, t('Chat.replyTokens', { n: count })].filter(Boolean).join(' · ');
     }
-    return selectionLine(turn, t);
+    return turn.model || '';
   };
   return (
     <Stack spacing={1} aria-busy={generating}>

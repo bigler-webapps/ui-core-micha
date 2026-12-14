@@ -97,7 +97,7 @@ describe('ChatThread', () => {
     const saved = turn({ driver: undefined, model: undefined, provider: 'openai', family: 'sol', effort: 'low' });
     const { rerender, container } = render(<ChatThread turns={[saved]} />);
     expect(container.textContent).not.toContain('Sol');
-    expect(container.textContent).toContain('Chat.effort.low');
+    expect(container.textContent).not.toContain('Chat.effort.low');
     rerender(<ChatThread turns={[{ ...saved, usage: { total: 3 } }]} usageToTokens={(usage) => usage.total} />);
     expect(container.textContent).not.toContain('Sol');
     expect(container.textContent).toContain('Chat.replyTokens');

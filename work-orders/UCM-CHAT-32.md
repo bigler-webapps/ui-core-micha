@@ -108,4 +108,18 @@ The operator deferred implementation. Keep this WO planned and wait for an expli
 
 ## Completion
 
-No implementation or acceptance evidence yet.
+
+<!-- acceptance:begin -->
+Acceptance (local-stack, ; derived cause: none)
+
+| ID | Type | Status | Run time | Evidence | Reason |
+|---|---|---|---|---|---|
+| UCM-CHAT-32-T2 | T | pass | 2026-12-14 14:35 | .claude/scratch/acceptance-UCM-CHAT-32 @152651f+b0018fb3; scope frontend, 75 tests; wall 6.18s; reported test time 0.14s; files/classes: tests/chatReplyCost.test.jsx 0.14s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 11.53s; reported test time 0.56s; files/classes: tests/chatThread.test.jsx 0.56s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 18.12s; reported test time 1.68s; files/classes: tests/chatReviewFixes.test.jsx 1.68s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 22.60s; reported test time 0.45s; files/classes: tests/chatPicker.test.jsx 0.45s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 31.73s; reported test time 4.71s; files/classes: tests/chatWorkspace.test.jsx 4.71s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+<!-- acceptance:end -->
+Part B: accurate
+
+- Codex/gpt-6.1-terra (medium) implemented the caption and tests. No fallback. The register warning was this order's own status change.
+- Reviewed scope, security, permissions and exposure. Only caption text changed. No changes to exports, access, history, selection or release configuration. No standalone publish.
+- Both review rounds used codex/gpt-6.1-terra for envelope, regression, tests, sec_review and ui_review and codex/gpt-6-luna for duplication. Round 1 found a zero-count assertion defect. The Orchestrator added an exact rendered zero assertion with the interpolating translation mock. Round 2 covered the correction.
+- One closing tests nit in carried.md. The test would miss an empty wrapper. Inspection confirmed the caption is a direct Stack child and returns null when absent. No blockers.
+- The five selected suites passed T2, including the divider, picker and outgoing selection. Use an interpolating translation mock for numeric assertions.
