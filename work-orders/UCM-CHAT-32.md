@@ -100,6 +100,8 @@ Use the configured orchestrator workflow and independent review for this snapsho
 
 ## Gate record
 
+2026-12-14 — Start instruction by the operator (BCO Expertenchat, answer "Ja, beide"). Implementation starts on the Part A approved at Gate #1; no separate release for the reply caption.
+
 Gate #1 approved by the operator 2026-12-12 (BCO planning chat, explicit reply approving the 23 pilot WOs, excluding Gemini and sciCORE). This approval covers UCM-CHAT-32 at 3e85ba3.
 
 The operator deferred implementation. Keep this WO planned and wait for an explicit start instruction. All prerequisites and later gates remain in effect.
