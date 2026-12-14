@@ -127,6 +127,8 @@ Gate #1 approved by the operator 2026-12-12 (BCO planning chat, explicit reply a
 
 The operator deferred implementation. Keep this WO planned and wait for an explicit start instruction. All prerequisites and later gates remain in effect.
 
+Gate #1 approved by the operator 2026-12-14 (BCO Expertenchat: "Freigeben, Übergabe"). It covers the revised scope of the 2026-12-13 amendments recorded above and ends the deferral; implementation may start. UCM-CHAT-33 and UCM-BILL-12 have landed; DCM-BILL-21 has landed at c6f64d2 and supplies the tested team responses. This WO owns the UCM pilot release, which follows the DCM publish by DCM-BILL-21. Release, major version and promotion gates stay in effect.
+
 ## Completion
 
 No implementation or acceptance evidence yet.
