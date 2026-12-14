@@ -149,12 +149,27 @@ Implementation landed before the release. No dependency, workflow or consumer ch
 
 The Orchestrator prepared release metadata only. Reviewed the accumulated changes since npm 4.49.2 at d896dd2 (same sources as 52fd332). The seven source commits cover UCM-CHAT-32 through UCM-CHAT-35, UCM-BILL-12, UCM-BILL-13 and the combined theme correction. Verified the changelog, unchanged public entry points, dependency ranges, lockfile, workflow and build configuration. No new authorization or exposure surface in this release diff.
 
-DCM 3.72.0 prerequisite verified against the two non-yanked PyPI hashes in b7770af and successful workflow 49364178765. Billing sources at 516c67f match c6f64d2. DCM compatibility passed 41 tests with the DCM test environment first on PATH. UCM 4.50.0 passed 1655 frontend tests in 200 files and 58 T2 tests. Local build produced 187 dist files. R4 is the separate operator-approved release review. No findings. Keep in-review until npm artifact verification.
+DCM 3.72.0 prerequisite verified against the two non-yanked PyPI hashes in b7770af and [successful workflow 49364178765](https://github.com/bigler-webapps/django-core-micha/actions/runs/49364178765). Billing sources at 516c67f match c6f64d2. DCM compatibility passed 41 tests with the DCM test environment first on PATH. UCM 4.50.0 passed 1655 frontend tests in 200 files and 58 T2 tests. Local build produced 187 dist files. R4 is the separate operator-approved release review. No findings.
 
     python -I "C:/Users/Micha Bigler/Documents/webapps/.claude/scripts/tests.py" --repo django-core-micha --scope backend --select src/django_core_micha/billing/tests/test_team_billing.py --select src/django_core_micha/billing/tests/test_payment_delivery_team.py --select src/django_core_micha/billing/tests/test_me_details.py --select src/django_core_micha/assistant/tests/test_completion.py
     python -I "C:/Users/Micha Bigler/Documents/webapps/.claude/scripts/tests.py" --repo ui-core-micha --wo UCM-BILL-13 --scope frontend --full shared-core
     python -I "C:/Users/Micha Bigler/Documents/webapps/.claude/scripts/acceptance.py" --repo ui-core-micha --wo UCM-BILL-13 --ids UCM-BILL-13-T2
     pnpm --dir ui-core-micha run build --outDir "C:/Users/Micha Bigler/Documents/webapps/.claude/scratch/UCM-BILL-13-4500/dist" --newLine lf
+
+### Published pair for MAANA-AI-7 and BCO-AI-9
+
+Verified [@micha.bigler/ui-core-micha 4.50.0](https://www.npmjs.com/package/@micha.bigler/ui-core-micha/v/4.50.0) and [django-core-micha 3.72.0](https://pypi.org/project/django-core-micha/3.72.0/). No consumer pins. Release commit 366ab8664ff4fb8f4a3be64098b7438480328ab8, npm gitHead bc3b6a2fa3d6c1a9d8c4751a20682b5802da35d0. [Main workflow 49376717898](https://github.com/bigler-webapps/ui-core-micha/actions/runs/49376717898/job/151963990796) built, tested and published once using trusted publishing with [signed provenance](https://search.sigstore.dev/?logIndex=4405771401).
+
+The registry initially served the previous metadata and then a tarball 404. After propagation, latest resolved to 4.50.0 and an exact-version install in a new directory succeeded. Verified the registry tarball against the workflow SHA-1 and registry SHA-512, checked the installed lock integrity and compared every installed package file byte-for-byte with the archive. Its 187 compiled files and three metadata files matched the local build and checkout after line-ending normalization. All five export targets exist.
+
+- SHA-1 `dfa298560e681ed362398292f3d4526841dcfca6`
+- Integrity `sha512-JjjHUCQjUUZknTdvIEhS7BMn1q8OhgWztwtn+46lEo4BoZR+qFuo5BpVItPLdrmfR1m7sxlCQ5TG/LyDQ3vwwA==`
+
+Verification commands (local scratch):
+
+    npm install --prefix .claude/scratch/UCM-BILL-13-4500/installed --registry=https://registry.npmjs.org --cache .claude/scratch/UCM-BILL-13-4500/cache --ignore-scripts --no-audit --no-fund --save-exact "@micha.bigler/ui-core-micha@4.50.0" --prefer-online
+    npm ls --prefix .claude/scratch/UCM-BILL-13-4500/installed --depth=0
+    python -I .claude/scratch/UCM-BILL-13-4500/verify.py bc3b6a2fa3d6c1a9d8c4751a20682b5802da35d0 installed
 
 Part B: errors: Orchestrator added the translation and DCM contract paths. Two internal team components and two dedicated regression files keep existing public exports. T2 includes both new suites.
 
