@@ -113,5 +113,6 @@ Run `work-orders/UCM-CHAT-35.acceptance.json` (T rows through `tests.py --repo u
 ## Gate record
 
 2026-12-14 — Operator request in the BCO Expertenchat after the UCM-CHAT-34 acceptance ("Ja, anlegen"): a correction WO for the thread column, the list control, the "New chat" row and the empty-state divider, plus the carried UCM-CHAT-34 findings on the sources panel, focus, the standalone thread and two test gaps.
+Gate #1 approved by the operator 2026-12-14 (BCO Expertenchat: "Freigeben, Übergabetext").
 
 ## Completion
