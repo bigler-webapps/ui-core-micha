@@ -112,7 +112,24 @@ Run `python -I .claude/scripts/acceptance.py --repo ui-core-micha --wo UCM-DES-2
 
 ## Completion
 
-Pending. Record the reviewed snapshot, evidence by ID, independent findings and dispositions, carried keys, actual roles and models, Part B accuracy and landing here.
+
+<!-- acceptance:begin -->
+Acceptance (tests, ; derived cause: none)
+
+| ID | Type | Status | Run time | Evidence | Reason |
+|---|---|---|---|---|---|
+| UCM-DES-2-T1 | T | pass | 2026-12-14 23:30 | .claude/scratch/acceptance-UCM-DES-2 @0c6aca8+a26eaf4c; scope frontend, 2 tests; wall 0.61s; reported test time 0.01s; files/classes: tests/designReferences.test.js 0.01s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+<!-- acceptance:end -->
+2026-12-14 · Codex/GPT-6 orchestrated and refined the documentation and checks. Codex/gpt-6.1-terra (medium) implemented. Part B: accurate. No carried keys. Landing targets main, with the implementation SHA in the register. No runtime, package, version, release or consumer pin changes.
+
+Independent text assessment by codex/gpt-6.1-terra compared UCM 0c6aca83, webapps/DESIGN.md at 89a83d9570bb4476d8bdd349c21f2089dd79b1b0 (WS-GOV-265 on master), the archived skill at 1e3924a7 and the new references. General principles belong to the workspace, technical contracts to UCM and identity overrides to apps. Historical numbers map to their sections, including #8a and #14. Migration checks cover installed APIs, conditional upgrades, override differences and effects across screens. One defect raised and accepted. Self-check verified the added array length instruction against the archive. This small text correction leaves the reviewed assumptions unchanged.
+
+Independent codex/gpt-6.1-terra lenses (requirements, engineering, tests, sec_review) reviewed two rounds. Round 1 found weak #14 coverage, fixed by checking each section against all its IDs. Round 2 (diff e2c6081b17be55b12a9d3cf3bc37a347c088a56f3597e2f3b0bdfda67bc258ef) flagged missing assessment evidence, supplied above. Two lens defects accepted and resolved. No open findings. Final affected set and acceptance passed offline, two tests each.
+
+- `python -I .claude/scripts/tests.py --repo ui-core-micha --wo UCM-DES-2 --scope frontend --select tests/designReferences.test.js`
+- `python -I .claude/scripts/acceptance.py --repo ui-core-micha --wo UCM-DES-2`
+
+2026-12-14 · Operator approved Codex as Orchestrator in the handover chat.
 
 ## Gate record
 
