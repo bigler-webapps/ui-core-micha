@@ -122,5 +122,6 @@ Run `work-orders/UCM-CHAT-34.acceptance.json` (T rows through `tests.py --repo u
 2026-12-14 — Operator request in the BCO Expertenchat: set the chat title automatically after the first turn.
 2026-12-14 — Scope widened by the operator in the BCO Expertenchat ("Gut, machst du mir auch das UCM-WO für den neuen Prototyp und den neuen Titel fertig"): the chat surface redesign of the prototype scene `chat-surface` joins this WO. Earlier operator directions in the same chat: no model or token line under answers, no model-change divider, no model line in an empty chat, a dedicated place for tools and sources, one send/stop button, orientation on the Claude desktop app, a remodelled chat list, an operable prototype ("Ja, viel besser").
 2026-12-14 — Operator decisions in the BCO Expertenchat: sources and tools in a side panel, chosen from three drawn variants ("A · Seitenpanel"); chat permissions integrated into the chat surface ("Und kannst du auch die erlaubten Werkzeuge in den Protoyp integrieren?"), entry point below the input, dialog as shipped.
+Gate #1 approved by the operator 2026-12-14 (BCO Expertenchat: "Freigeben, Übergabetext").
 
 ## Completion
