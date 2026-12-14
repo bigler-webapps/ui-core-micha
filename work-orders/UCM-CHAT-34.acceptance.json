@@ -13,7 +13,7 @@
       "tests/chatSourcesPanel.test.jsx", "tests/chatThread.test.jsx", "tests/chatReplyCost.test.jsx", "tests/chatReplyCaptionWorkspace.test.jsx"
     ]},
     {"id": "UCM-CHAT-34-T2", "type": "T", "scope": "frontend", "select": [
-      "tests/chatCompactComposer.test.jsx", "tests/chatComposerDraft.test.jsx"
+      "tests/chatCompactComposer.test.jsx", "tests/chatComposerDraft.test.jsx", "tests/chatGroupGrants.test.jsx"
     ]},
     {"id": "UCM-CHAT-34-T3", "type": "T", "scope": "frontend", "select": [
       "tests/chatList.test.jsx", "tests/chatEmptyChats.test.jsx", "tests/chatActiveChat.test.jsx"
@@ -50,7 +50,7 @@
        "1280": {"text": "1280 px · operable", "capture": "#app-1280"}
      }},
     {"id": "CHAT-V3", "type": "V", "actor": "user", "state": "New chat without messages",
-     "criterion": "The thread area shows the heading How can I help? with the message input centred below it and one round send button inside the input; the model control with model and effort sits below the input on the right.",
+     "criterion": "The thread area shows the heading How can I help? with the message input centred below it and one round send button inside the input; under the input, the chat permissions control with its count sits on the left and the model control with model and effort on the right.",
      "route": "/?fixture=empty#chat-surface", "widths": [375, 1280],
      "prototype": "app-prototype.html?scene=chat-surface",
      "prototype_setup": [

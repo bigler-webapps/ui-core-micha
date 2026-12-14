@@ -7,7 +7,7 @@
 - Goal: the shared chat surface follows the pinned prototype: a quiet thread without per-answer model lines, one place for an answer's sources and tools, one send/stop button with the model control below the input, a remodelled chat list, and the title DCM-CHAT-42 generates after the first answer, shown without reload.
 - Expected outcome, at 375 and 1280 px, in both composer layouts:
   - Thread: no reply caption, no model-change divider. Below a finished answer with sources or tool steps sits one quiet trigger with counts; it opens a "Sources and tools" panel at the right edge (1280) or a bottom sheet (375) with the answer's sources (name, folder, full reference on hover) and tool steps in order. One answer at a time; Close or another trigger changes it. With a host side panel, the sources panel takes that column while open. The running tool status stays inside the answer while it is written.
-  - Composer: one round button at the right of the input. It sends, is disabled for an empty input, an archived chat, a lost connection or a reached limit, and becomes Stop while an answer runs. The model control (the existing `ModelPicker`, its content unchanged) sits below the input on the right; in the compact layout the host context sits on the same row to its left. Usage meter and notices stay above the input.
+  - Composer: one round button at the right of the input. It sends, is disabled for an empty input, an archived chat, a lost connection or a reached limit, and becomes Stop while an answer runs. The model control (the existing `ModelPicker`, its content unchanged) sits below the input on the right. On the left of the same row sit, in this order, the host context (compact layout) and the chat permissions control: one icon with the number of permission groups switched on, shown only where the app supports chat permissions, opening the shipped "Chat permissions" dialog (`ChatGroupGrants`, content and saving unchanged); the count follows a save. Usage meter and notices stay above the input.
   - Empty chat: the heading "How can I help?" with the composer centred below it.
   - Chat list: a quiet "New chat" row at the top; active chats grouped by `updated_at` under "Today", "Yesterday", "Previous 7 days" and "Older" in the user's time zone; one line per chat; the "…" menu appears on hover or focus at 1280 and always at 375. Rename edits in place (Enter saves, Escape cancels, empty keeps the old title). Archive, Restore and the shipped delete confirmation as today. "Archived" with its count opens a separate archived list with a back control. At 1280 the list can be hidden and shown again; while hidden, the list button and "New chat" sit in the top bar. At 375 the list opens as a drawer from a menu button in the top bar and closes on selection.
   - Archived chat: read-only thread, and in place of the composer a bar with the "Archived" chip and Restore.
@@ -17,8 +17,8 @@
 
 ## Scope + non-goals
 
-- Replaces / removes: the reply caption under answers and the `showReplyCaption` behaviour (the prop is accepted and ignored); the model-change divider; source chips and tool-step chips under answers; the outlined Stop plus Send pair of the standard composer; the model control inside the input row or the context row; the filled "New chat" button; the collapsible archived section; the rename dialog; the archived caption under the thread and the Archived chip and Restore button in the top bar; translation keys used only by these.
-- Deliberately keeps: the model picker's content and behaviour; the delete confirmation; usage meter, composer notice and long-chat notice; group grants button and Reconnecting chip in the top bar; load older, load more; summary toggle; `renderAnswerExtra`, `renderTurnError`, `renderComposerExtra`, `renderComposerContext`, `sidePanel`; interrupted chip with Retry; error and limit notices; the states without a selected chat, without a model and unavailable.
+- Replaces / removes: the reply caption under answers and the `showReplyCaption` behaviour (the prop is accepted and ignored); the model-change divider; source chips and tool-step chips under answers; the outlined Stop plus Send pair of the standard composer; the model control inside the input row or the context row; the chat permissions button in the top bar (it moves below the input); the filled "New chat" button; the collapsible archived section; the rename dialog; the archived caption under the thread and the Archived chip and Restore button in the top bar; translation keys used only by these.
+- Deliberately keeps: the model picker's content and behaviour; the delete confirmation; usage meter, composer notice and long-chat notice; the chat permissions dialog with its object selection, policy captions, reauthorize hint, states and revision-checked save (UCM-CHAT-28); the Reconnecting chip in the top bar; load older, load more; summary toggle; `renderAnswerExtra`, `renderTurnError`, `renderComposerExtra`, `renderComposerContext`, `sidePanel`; interrupted chip with Retry; error and limit notices; the states without a selected chat, without a model and unavailable.
 - Non-goals: server changes (DCM-CHAT-42); title generation; new picker content; animation; changes in consumer apps. No exported name is removed. No version bump in this WO.
 - Carried: none
 
@@ -34,14 +34,14 @@ Tier 3 · Effort: 7/10 · shared core, visible in every consumer app (cockpit, h
 
 ## Mandatory prototype acceptance criteria
 
-Prototype: `ui-core-micha/work-orders/assets/app-prototype.html@bf119bc`, scene `?scene=chat-surface`, checklist "Acceptance checklist · chat surface".
-Covered screens: chat list (sidebar, drawer, archived view), thread (finished, streaming, interrupted answers, sources panel and sheet), composer (idle, sending, running), empty chat, archived chat, generated title.
-Adopted criteria: UCM-CHAT-ANS-1 to ANS-6, UCM-CHAT-CMP-1, CMP-2, UCM-CHAT-LIST-1 to LIST-5, with the expected results stated there. Copy list: as in the prototype; new keys only for "Sources and tools", the trigger counts, "Today", "Yesterday", "Previous 7 days" and "Older". Token deltas: none, drawn from the theme.
+Prototype: `ui-core-micha/work-orders/assets/app-prototype.html@edbe4e2`, scene `?scene=chat-surface`, checklist "Acceptance checklist · chat surface". Everything inside the two frames is screen text; the "Show app slots" outlines and their labels are a review layer showing where host apps add content, not screen content.
+Covered screens: chat list (sidebar, drawer, archived view), thread (finished, streaming, interrupted answers, sources panel and sheet), composer (idle, sending, running; model control; chat permissions entry and dialog), empty chat, archived chat, generated title.
+Adopted criteria: UCM-CHAT-ANS-1 to ANS-6, UCM-CHAT-CMP-1 to CMP-3, UCM-CHAT-LIST-1 to LIST-5, with the expected results stated there. Copy list: as in the prototype; new keys only for "Sources and tools", the trigger counts, "Today", "Yesterday", "Previous 7 days" and "Older". Token deltas: none, drawn from the theme.
 
 ## Required evidence
 
 - UCM-CHAT-34-T1 (frontend) — thread: no caption or divider whatever `showReplyCaption` says; trigger counts and absence; panel and sheet content, single selection, Close; host side panel covered and restored; running tool status. Update `tests/chatThread.test.jsx`, `tests/chatReplyCost.test.jsx`, `tests/chatReplyCaptionWorkspace.test.jsx`; new `tests/chatSourcesPanel.test.jsx`.
-- UCM-CHAT-34-T2 (frontend) — composer in both layouts: one action button with send, disabled and stop states; Enter and Shift+Enter; model control below the input, host context beside it. Update `tests/chatCompactComposer.test.jsx`, `tests/chatComposerDraft.test.jsx`.
+- UCM-CHAT-34-T2 (frontend) — composer in both layouts: one action button with send, disabled and stop states; Enter and Shift+Enter; model control below the input, host context and chat permissions control beside it; the permissions control is absent where unsupported, opens the dialog and shows the saved count. Update `tests/chatCompactComposer.test.jsx`, `tests/chatComposerDraft.test.jsx`, `tests/chatGroupGrants.test.jsx`.
 - UCM-CHAT-34-T3 (frontend) — list: date groups at day boundaries, inline rename (save, cancel, empty), archive and restore, archived view, delete confirmation, hide and show at 1280, drawer at 375. Update `tests/chatList.test.jsx`, `tests/chatEmptyChats.test.jsx`, `tests/chatActiveChat.test.jsx`.
 - UCM-CHAT-34-T4 (frontend) — generated title: the `chat` frame updates list and top bar, keeps a user title, touches only its chat; new `tests/chatGeneratedTitle.test.jsx`, plus `tests/chatSocket.test.jsx`.
 - UCM-CHAT-34-T5 (frontend) — translations and exports: `tests/chatTranslations.test.js`, `tests/chatExports.test.js`, `tests/packageEntries.test.js`.
@@ -54,6 +54,7 @@ Adopted criteria: UCM-CHAT-ANS-1 to ANS-6, UCM-CHAT-CMP-1, CMP-2, UCM-CHAT-LIST-
 - List: `src/chat/ChatList.jsx:13`.
 - Workspace: `src/chat/ChatWorkspace.jsx:498` (socket frames), `:664` (chat updates), `:765` (list wiring), `:802` (grid, top bar, side panel, drawers).
 - Picker anchor only: `src/chat/ModelPicker.jsx`.
+- Permissions entry point only: `src/chat/ChatGroupGrants.jsx` (trigger and its placement; dialog unchanged).
 - Translations: `src/i18n/chatTranslations.ts`.
 - Harness: `dev/entries.jsx:950` (fixture switch), `dev/mockTransport.jsx`, `dev/fixtures.js`.
 - Evidence: the test files named under Required evidence.
@@ -114,11 +115,12 @@ Use the configured `implementation` entry and the native or CLI adapter in `orch
 
 ## Verification
 
-Run `work-orders/UCM-CHAT-34.acceptance.json` (T rows through `tests.py --repo ui-core-micha --scope frontend --wo UCM-CHAT-34`, V rows in the harness at port 5140) and the rendered two-width side-by-side against `app-prototype.html@bf119bc?scene=chat-surface`. The scene loads only through `?scene=chat-surface`. The V rows are not judge-eligible (static Vite harness, no seeded app scope): import the verdicts manually after the side-by-side, as for UCM-CHAT-28.
+Run `work-orders/UCM-CHAT-34.acceptance.json` (T rows through `tests.py --repo ui-core-micha --scope frontend --wo UCM-CHAT-34`, V rows in the harness at port 5140) and the rendered two-width side-by-side against `app-prototype.html@edbe4e2?scene=chat-surface`. The scene loads only through `?scene=chat-surface`. The V rows are not judge-eligible (static Vite harness, no seeded app scope): import the verdicts manually after the side-by-side, as for UCM-CHAT-28.
 
 ## Gate record
 
 2026-12-14 — Operator request in the BCO Expertenchat: set the chat title automatically after the first turn.
 2026-12-14 — Scope widened by the operator in the BCO Expertenchat ("Gut, machst du mir auch das UCM-WO für den neuen Prototyp und den neuen Titel fertig"): the chat surface redesign of the prototype scene `chat-surface` joins this WO. Earlier operator directions in the same chat: no model or token line under answers, no model-change divider, no model line in an empty chat, a dedicated place for tools and sources, one send/stop button, orientation on the Claude desktop app, a remodelled chat list, an operable prototype ("Ja, viel besser").
+2026-12-14 — Operator decisions in the BCO Expertenchat: sources and tools in a side panel, chosen from three drawn variants ("A · Seitenpanel"); chat permissions integrated into the chat surface ("Und kannst du auch die erlaubten Werkzeuge in den Protoyp integrieren?"), entry point below the input, dialog as shipped.
 
 ## Completion
