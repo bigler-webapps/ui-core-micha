@@ -11,6 +11,7 @@ Repository token: `UCM`. New IDs use `UCM-<STREAM>-<n>`; existing IDs remain unc
 | `NOTIF-*` | Shared notifications platform (dcm register is canonical; this repo's rows are its ucm-side WOs) |
 | `CHART-*` | Shared chart / data-viz kit (`ChartFrame` + MUI X-Charts presets + neutral palette/formatters) |
 | `THEME-*` | Shared MUI theme baseline (`createAppTheme` factory, token surfaces, completeness assertion) |
+| `DES-*` | Design documentation and technical references shared with workspace design guidance |
 | `MSG-*` | Shared messaging platform, Phase B (dcm register is canonical; this repo's rows are its ucm-side WOs) |
 | `RCPT-*` | Shared receipt capture and review components. The django-core-micha register is canonical for the module (`DCM-RCPT-*`) |
 | `CHAT-*` | Shared AI chat surface (chat list, streaming thread, sources, model picker). The django-core-micha register is canonical for the core (`DCM-CHAT-*`); this repo's rows are its ucm-side WOs |

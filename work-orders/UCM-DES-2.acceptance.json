@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "wo": "UCM-DES-2",
+  "criteria": [
+    {
+      "id": "UCM-DES-2-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/designReferences.test.js"
+    }
+  ]
+}
