@@ -1,0 +1,42 @@
+import React, { useEffect, useRef } from 'react';
+import { Box } from '@mui/material';
+import i18next from 'i18next';
+import { I18nextProvider } from 'react-i18next';
+import { createUiCoreTranslations } from '../src/i18n/uiCoreTranslations';
+import ChatWorkspace from '../src/chat/ChatWorkspace';
+
+const translations = createUiCoreTranslations();
+const language = i18next.createInstance();
+language.init({ lng: 'en', resources: { en: { translation: Object.fromEntries(Object.entries(translations).map(([key, value]) => [key, value.en])) } }, interpolation: { escapeValue: false } });
+const daysAgo = (days) => { const date = new Date(); date.setDate(date.getDate() - days); return date.toISOString(); };
+const chats = ['Project overview', 'Research notes', 'Planning questions', 'Earlier discussion'].map((title, index) => ({ id: index + 1, title, updated_at: daysAgo([0, 1, 4, 12][index]), selection: { entry: 'demo', effort: 'medium' } }));
+const turn = { id: 1, seq: 1, user_text: 'What did the research find?', assistant_text: 'The research identified several themes across the documents.', state: 'completed', sources: [{ label: 'Research notes', folder: 'Documents', reference: 'Documents/Research notes' }, { label: 'Project overview', folder: 'Documents', reference: 'Documents/Project overview' }], tool_steps: [{ label: 'Searched the knowledge base' }] };
+const entries = [{ id: 'demo', label: 'Sonnet', model: 'Sonnet', driver: 'api', efforts: ['medium'] }];
+const grants = { supported: true, grant_revision: '1', catalogue_revision: '1', groups: [{ id: 'read', kind: 'read', label: 'Knowledge base', enabled: true, editable: true, members: [] }] };
+
+export default function ChatSurfaceEntry() {
+  const fixture = new URLSearchParams(window.location.search).get('fixture');
+  const root = useRef(null);
+  const api = React.useMemo(() => ({
+    getStatus: async () => ({ status: 'available' }),
+    getCatalogue: async () => ({ entries, default: { entry: 'demo', effort: 'medium' } }),
+    listChats: async ({ archived } = {}) => ({ results: archived ? [{ ...chats[0], id: 5, title: 'Archived notes', archived_at: daysAgo(3) }] : chats, next: null }),
+    listTurns: async () => ({ results: fixture === 'empty' ? [] : [turn], next: null }),
+    getGroupGrants: async () => grants,
+    saveGroupGrants: async () => grants,
+    updateChat: async (id, patch) => ({ ...chats.find((item) => item.id === id), ...patch }),
+  }), [fixture]);
+  useEffect(() => {
+    if (!['sources', 'list'].includes(fixture)) return undefined;
+    const tryOpen = () => {
+      const buttons = [...(root.current?.querySelectorAll('button') || [])];
+      const button = fixture === 'sources' ? buttons.find((item) => item.textContent.includes('2 sources')) : buttons.find((item) => item.getAttribute('aria-label') === 'Chats');
+      if (button && (fixture !== 'list' || window.matchMedia('(max-width:719.95px)').matches)) { button.click(); observer.disconnect(); }
+    };
+    const observer = new MutationObserver(tryOpen);
+    observer.observe(root.current, { childList: true, subtree: true });
+    tryOpen();
+    return () => observer.disconnect();
+  }, [fixture]);
+  return <I18nextProvider i18n={language}><Box ref={root} sx={{ height: '100vh', minWidth: 0 }}><ChatWorkspace api={api} activeChatId={1} composerLayout="compact" /></Box></I18nextProvider>;
+}

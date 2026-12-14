@@ -156,8 +156,8 @@ describe('ChatWorkspace host input controls', () => {
       listChats: vi.fn().mockImplementation(async ({ archived } = {}) => ({ results: archived ? [{ ...chat, archived_at: '2026-01-01' }] : [], next: null })),
     });
     await showChat(archivedApi, { activeChatId: 7, composerPrefill: { id: 2, text: 'Archived request' } });
-    expect(screen.getByRole('textbox', { name: 'Chat.message' }).value).toBe('');
-    expect(screen.getByRole('textbox', { name: 'Chat.message' }).disabled).toBe(true);
+    expect(screen.queryByRole('textbox', { name: 'Chat.message' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Chat.restore' })).toBeTruthy();
   });
 
   it('sends once from the answer slot, exposes running availability and rejects blank text', async () => {

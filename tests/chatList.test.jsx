@@ -21,6 +21,29 @@ function setup(props = {}) {
 const rowMenu = (index) => fireEvent.click(screen.getAllByRole('button', { name: 'Chat.actions' })[index]);
 
 describe('ChatList', () => {
+  it('groups local dates across midnight and the seven-day boundary', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(2026, 2, 31, 0, 1));
+      setup({ chats: [0, 1, 7, 8].map((days) => ({
+        id: days, title: String(days), updated_at: new Date(2026, 2, 31 - days, days ? 23 : 0, days ? 59 : 0).toISOString(),
+      })) });
+      ['today', 'yesterday', 'previous7Days', 'older'].forEach((key, index) => {
+        expect(screen.getByText('Chat.' + key).nextElementSibling.textContent).toBe(String([0, 1, 7, 8][index]));
+      });
+    } finally { vi.useRealTimers(); }
+  });
+
+  it.each([['Escape', 'Changed'], ['Enter', '  ']])('keeps the title on %s with %s', (key, value) => {
+    const { onRename } = setup();
+    rowMenu(0);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Chat.rename' }));
+    const input = screen.getByRole('textbox', { name: 'Chat.renameLabel' });
+    fireEvent.change(input, { target: { value } });
+    fireEvent.keyDown(input, { key });
+    expect(onRename).not.toHaveBeenCalled();
+    expect(screen.getByText('Budget')).toBeTruthy();
+  });
   it('selects and creates chats', () => {
     const { onSelect, onNew } = setup();
     fireEvent.click(screen.getByText('Ideas'));
@@ -29,12 +52,12 @@ describe('ChatList', () => {
     expect(onNew).toHaveBeenCalled();
   });
 
-  it('renames through a dialog', () => {
+  it('renames inline with Enter', () => {
     const { onRename } = setup();
     rowMenu(0);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Chat.rename' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Chat.renameLabel' }), { target: { value: ' Budget 2027 ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Chat.save' }));
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Chat.renameLabel' }), { key: 'Enter' });
     expect(onRename).toHaveBeenCalledWith(chats[0], 'Budget 2027');
   });
 
@@ -70,7 +93,7 @@ describe('ChatList', () => {
     expect(toggle.textContent).toContain('1');
     fireEvent.click(toggle);
     expect(screen.getByText('Old notes')).toBeTruthy();
-    rowMenu(2);
+    rowMenu(0);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Chat.restore' }));
     expect(onRestore).toHaveBeenCalledWith(archivedChats[0]);
   });

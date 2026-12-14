@@ -90,9 +90,10 @@ describe('ChatWorkspace limit and stored tool steps', () => {
   it('renders stored tool-step labels from the loaded turn', async () => {
     const api = makeApi({ listTurns: vi.fn().mockResolvedValue({ results: [{ id: 5, seq: 1, user_text: 'Question', assistant_text: 'Answer', state: 'completed', tool_steps: [{ name: 'search', label: 'Search files' }, { name: 'read', label: 'Read document' }], sources: [] }], next: null }) });
     await openWorkspace(api);
+    fireEvent.click(await screen.findByRole('button', { name: 'Chat.toolCount:2' }));
     expect(await screen.findByText('Search files')).toBeTruthy();
     expect(screen.getByText('Read document')).toBeTruthy();
-    expect(screen.getByRole('list', { name: 'Chat.toolSteps' })).toBeTruthy();
+    expect(screen.getByText('Chat.toolSteps')).toBeTruthy();
   });
 });
 

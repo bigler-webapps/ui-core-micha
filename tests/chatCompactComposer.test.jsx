@@ -13,6 +13,28 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => ({
 vi.mock('@mui/icons-material/MoreVert', () => ({ default: () => null }));
 
 import { ChatComposer } from '../src/chat/ChatComposer';
+
+it.each(['standard', 'compact'])('gates the single %s action and keeps Shift+Enter for line breaks', (layout) => {
+  const onSend = vi.fn();
+  const onStop = vi.fn();
+  const composer = (props) => <ChatComposer layout={layout} value="hello" onSend={onSend} onStop={onStop} {...props} />;
+  const view = render(composer({}));
+  for (const props of [{ value: ' ' }, { archived: true }, { connected: false },
+    { usageLimit: { usedUsdMicros: 1, limitUsdMicros: 1, period: 'month', resetsAt: '2027-01-01' } }]) {
+    view.rerender(composer(props));
+    expect(screen.getByRole('button', { name: 'Senden' }).disabled).toBe(true);
+  }
+  view.rerender(composer({}));
+  const input = screen.getByRole('textbox', { name: 'Nachricht' });
+  fireEvent.keyDown(input, { key: 'Enter', shiftKey: true });
+  expect(onSend).not.toHaveBeenCalled();
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onSend.mock.calls).toEqual([[]]); // In controlled mode the host already owns the text.
+  view.rerender(composer({ running: true }));
+  expect(screen.queryByRole('button', { name: 'Senden' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Antwort stoppen' }));
+  expect(onStop).toHaveBeenCalledOnce();
+});
 import ChatWorkspace from '../src/chat/ChatWorkspace';
 import ModelPicker from '../src/chat/ModelPicker';
 
@@ -61,7 +83,7 @@ describe('compact chat composer', () => {
   it('puts host context and the model in the first row, then a full width input with Send', () => {
     const { container } = render(<ChatComposer layout="compact" value="" onChange={() => {}} onSend={() => {}}
       context={<span>Excerpt A</span>} actions={<ModelPicker entries={entries} selection={selection} shortLabel />} />);
-    const contextRow = container.querySelectorAll('.MuiStack-root')[1];
+    const contextRow = container.querySelectorAll('.MuiStack-root')[2];
     expect(contextRow.textContent).toContain('Excerpt A');
     expect(contextRow.textContent).toContain('Sonnet · Gründlich');
     // One line that clips the host content and keeps the model choice whole; the input row is a separate row.
@@ -108,7 +130,7 @@ describe('compact chat composer', () => {
   it('keeps the standard layout and long-chat Alert when the option is omitted', async () => {
     await openWorkspace(makeApi());
     fireEvent.change(screen.getByRole('textbox', { name: 'Nachricht' }), { target: { value: 'Hallo' } });
-    expect(screen.getByRole('button', { name: 'Senden' }).className).toContain('MuiButton-contained');
+    expect(screen.getByRole('button', { name: 'Senden' }).className).toContain('MuiIconButton-root');
     expect(screen.getByText('Diese Unterhaltung ist lang. Ältere Teile werden zusammengefasst; eine neue Unterhaltung ist günstiger.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Hinweis schliessen' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Antwort stoppen' })).toBeNull();
@@ -116,8 +138,8 @@ describe('compact chat composer', () => {
 
   it('keeps the standard Stop as an outlined text button beside Send', () => {
     render(<ChatComposer value="Hallo" onChange={() => {}} onSend={() => {}} onStop={() => {}} running />);
-    expect(screen.getByRole('button', { name: 'Stoppen' }).className).toContain('MuiButton-outlined');
-    expect(screen.getByRole('button', { name: 'Senden' }).className).toContain('MuiButton-contained');
+    expect(screen.getByRole('button', { name: 'Antwort stoppen' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Senden' })).toBeNull();
   });
 
   it('drops vendor and version from the short model label', () => {
@@ -135,38 +157,29 @@ describe('compact chat composer without context (UCM-CHAT-19)', () => {
     const input = screen.getByRole('textbox', { name: 'Nachricht' });
     const send = screen.getByRole('button', { name: 'Senden' });
     const row = input.closest('.MuiTextField-root').parentElement;
-    expect(row.contains(model)).toBe(true);
+    expect(row.contains(model)).toBe(false);
     expect(row.contains(send)).toBe(true);
-    // order inside the row: input, actions, Send
+    expect(send.disabled).toBe(true);
     expect(input.compareDocumentPosition(model) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(model.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // the composer is only the input row: no row of its own for the picker
-    expect(container.querySelectorAll('.MuiStack-root')).toHaveLength(2); // root + input row
-    const actionsBox = model.closest('.MuiButtonBase-root').parentElement;
-    expect(getComputedStyle(actionsBox).flexShrink).toBe('1'); // it shrinks before the input or Send is pushed out
-    expect(getComputedStyle(actionsBox).maxWidth).toBe('45%');
-    expect(getComputedStyle(actionsBox).overflow).toBe('hidden');
-    expect(getComputedStyle(actionsBox).whiteSpace).toBe('nowrap');
-    expect(getComputedStyle(send).flexShrink).toBe('0');
   });
 
   it('keeps Stop in the row while an answer runs', () => {
     render(<ChatComposer layout="compact" value="" onChange={() => {}} onSend={() => {}} onStop={() => {}} running actions={picker} />);
     const row = screen.getByRole('textbox', { name: 'Nachricht' }).closest('.MuiTextField-root').parentElement;
     expect(row.contains(screen.getByRole('button', { name: 'Antwort stoppen' }))).toBe(true);
-    expect(row.contains(screen.getByRole('button', { name: /Sonnet/ }))).toBe(true);
-    expect(screen.getByRole('button', { name: /Sonnet/ }).compareDocumentPosition(screen.getByRole('button', { name: 'Antwort stoppen' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(row.contains(screen.getByRole('button', { name: /Sonnet/ }))).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Senden' })).toBeNull();
   });
 
   it('treats a rendered 0 as context', () => {
     const { container } = render(<ChatComposer layout="compact" value="" onChange={() => {}} onSend={() => {}} context={0} actions={picker} />);
     expect(container.querySelectorAll('.MuiStack-root')).toHaveLength(3);
-    expect(container.querySelectorAll('.MuiStack-root')[1].textContent).toContain('0');
+    expect(container.querySelectorAll('.MuiStack-root')[2].textContent).toContain('0');
   });
 
   it('keeps the context row with its actions when there is a context, as before', () => {
     const { container } = render(<ChatComposer layout="compact" value="" onChange={() => {}} onSend={() => {}} context={<span>Excerpt A</span>} actions={picker} />);
-    const contextRow = container.querySelectorAll('.MuiStack-root')[1];
+    const contextRow = container.querySelectorAll('.MuiStack-root')[2];
     expect(contextRow.textContent).toContain('Excerpt A');
     expect(contextRow.contains(screen.getByRole('button', { name: /Sonnet/ }))).toBe(true);
     expect(contextRow.contains(screen.getByRole('textbox', { name: 'Nachricht' }))).toBe(false);
@@ -176,6 +189,6 @@ describe('compact chat composer without context (UCM-CHAT-19)', () => {
     const { container } = render(<ChatComposer value="" onChange={() => {}} onSend={() => {}} actions={picker} />);
     expect(container.querySelectorAll('.MuiStack-root').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByRole('button', { name: /Sonnet/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Senden' }).textContent).toBe('Senden');
+    expect(screen.getByRole('button', { name: 'Senden' }).disabled).toBe(true);
   });
 });

@@ -33,7 +33,7 @@ describe('chatTranslations', () => {
   });
 
   it('includes the redesigned picker copy in all locales', () => {
-    for (const key of ['Chat.pickerTitle', 'Chat.subscriptionShort', 'Chat.estimateTokensShort', 'Chat.effortLabel', 'Chat.longChat', 'Chat.summaryUntilHere', 'Chat.replyTokens']) {
+    for (const key of ['Chat.pickerTitle', 'Chat.subscriptionShort', 'Chat.estimateTokensShort', 'Chat.effortLabel', 'Chat.longChat', 'Chat.summaryUntilHere', 'Chat.sourcesAndTools', 'Chat.sourceCountOne', 'Chat.toolCount', 'Chat.previous7Days']) {
       for (const locale of LOCALES) expect(chatTranslations[key][locale].trim(), `${key}.${locale}`).not.toBe('');
     }
   });

@@ -65,25 +65,24 @@ describe('reply cost', () => {
     const usage = { input_tokens: 2 };
     const convert = vi.fn(() => 12345);
     render(<ChatThread turns={[turn({ model: 'Sonnet', effort: 'high', usage })]} usageToTokens={convert} />);
-    expect(convert).toHaveBeenCalledWith(usage);
-    const caption = screen.getByText(/Chat.replyTokens/).textContent;
-    expect(caption).toBe('Sonnet · Chat.replyTokens ' + new Intl.NumberFormat('de').format(12345));
+    expect(convert).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Sonnet|Chat.replyTokens/)).toBeNull();
   });
 
   it('renders a zero token count without a model', () => {
     render(<ChatThread turns={[turn({ effort: 'high', usage: { total: 0 } })]} usageToTokens={(usage) => usage.total} />);
-    expect(screen.getByText('Chat.replyTokens 0')).toBeTruthy();
+    expect(screen.queryByText(/Chat.replyTokens/)).toBeNull();
   });
 
   it('shows the cost even when the turn carries no model or effort', () => {
     render(<ChatThread turns={[turn({ usage: { input_tokens: 2 } })]} usageToTokens={() => 7} />);
-    expect(screen.getByText(/Chat.replyTokens/).textContent).toBe('Chat.replyTokens 7');
+    expect(screen.queryByText(/Chat.replyTokens/)).toBeNull();
   });
 
   it('shows no cost caption without a conversion', () => {
     render(<ChatThread turns={[turn({ model: 'Sonnet', effort: 'high', usage: { input_tokens: 2 } })]} />);
     expect(screen.queryByText(/Chat.replyTokens/)).toBeNull();
-    expect(screen.getByText(/Sonnet/)).toBeTruthy();
+    expect(screen.queryByText(/Sonnet/)).toBeNull();
   });
 });
 

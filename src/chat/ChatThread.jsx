@@ -1,7 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Chip, Stack, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import MarkdownReply from './MarkdownReply';
+import ChatSourcesPanel from './ChatSourcesPanel';
+import { Drawer, useMediaQuery } from '@mui/material';
 
 // overflowAnchor: the thread keeps its own position (bottom, or the reader's place after older turns are prepended); the browser's scroll anchoring
 // would move it a second time whenever an off-screen turn takes its real height.
@@ -11,62 +13,20 @@ export const CHAT_THREAD_TOOL_CHIP_SX = { alignSelf: 'flex-start' };
 export const CHAT_THREAD_NOTICE_SX = { mb: 2 };
 export const CHAT_THREAD_TOOL_STEPS_SX = { alignItems: 'flex-start' };
 
-const managedFamilyLabel = (family) => typeof family === 'string'
-  ? family.split(/[-_]+/).filter(Boolean).map((word) => `${word[0].toUpperCase()}${word.slice(1)}`).join(' ')
-  : '';
-const selectionLine = (turn, t) => [turn.model, turn.effort && t(`Chat.effort.${turn.effort}`)].filter(Boolean).join(' · ');
-const dividerLine = (turn, t) => selectionLine({ ...turn, model: turn.model || managedFamilyLabel(turn.family) }, t);
-const sameSelection = (a, b) => {
-  if (a.effort !== b.effort) return false;
-  if (a.provider || a.family || b.provider || b.family) {
-    if (['provider', 'family'].some((key) => a[key] && b[key] && a[key] !== b[key])) return false;
-    if (a.provider && a.family && b.provider && b.family) return true;
-    if (a.model && b.model) return a.driver === b.driver && a.model === b.model;
-    return true;
-  }
-  return a.driver === b.driver && a.model === b.model;
-};
-
-function SourceChips({ sources }) {
+function Answer({ turn, tool, onRetry, chat, renderAnswerExtra, renderTurnError, onNavigate, onSources }) {
   const { t } = useTranslation();
-  if (!sources?.length) return null;
-  return (
-    <Stack direction="row" flexWrap="wrap" gap={0.75} role="list" aria-label={t('Chat.sources')}>
-      {sources.map((source, index) => (
-        <Tooltip key={`${source.label}-${index}`} title={source.reference || ''} describeChild>
-          <Chip role="listitem" size="small" variant="outlined" label={source.label} />
-        </Tooltip>
-      ))}
-    </Stack>
-  );
-}
-
-function Answer({ turn, tool, onRetry, chat, renderAnswerExtra, renderTurnError, usageToTokens, onNavigate, showReplyCaption }) {
-  const { t, i18n } = useTranslation();
   const generating = turn.state === 'generating';
   const failed = ['failed', 'cancelled'].includes(turn.state) && turn.error_code;
   const turnError = failed && renderTurnError
     ? renderTurnError({ turn, chat, retry: onRetry ? () => onRetry(turn) : undefined })
     : null;
   const hasCustomTurnError = turnError !== null && turnError !== undefined && turnError !== false;
-  const replyCaption = (turn) => {
-    const tokens = turn.usage && usageToTokens?.(turn.usage);
-    if (Number.isInteger(tokens) && tokens >= 0) {
-      const count = new Intl.NumberFormat(typeof i18n?.language === 'string' ? i18n.language.split('_')[0] || undefined : undefined).format(tokens);
-      return [turn.model, t('Chat.replyTokens', { n: count })].filter(Boolean).join(' · ');
-    }
-    return turn.model || '';
-  };
   return (
     <Stack spacing={1} aria-busy={generating}>
       {turn.assistant_text ? <MarkdownReply text={turn.assistant_text} onNavigate={onNavigate} /> : null}
       {generating && !turn.assistant_text && !tool ? <Typography variant="body2" color="text.secondary">{t('Chat.typing')}</Typography> : null}
       {generating && tool ? <Chip size="small" color="primary" variant="outlined" label={tool.label} sx={CHAT_THREAD_TOOL_CHIP_SX} /> : null}
-      {!generating && turn.tool_steps?.length ? <Stack direction="row" flexWrap="wrap" gap={0.75} role="list" aria-label={t('Chat.toolSteps')} sx={CHAT_THREAD_TOOL_STEPS_SX}>
-        {turn.tool_steps.map((step, index) => <Chip key={`${step.name || step.label}-${index}`} role="listitem" size="small" variant="outlined" label={step.label} sx={CHAT_THREAD_TOOL_CHIP_SX} />)}
-      </Stack> : null}
-      <SourceChips sources={turn.sources} />
-      {showReplyCaption && !generating && replyCaption(turn) ? <Typography variant="caption" color="text.secondary">{replyCaption(turn)}</Typography> : null}
+      {!generating && (turn.sources?.length || turn.tool_steps?.length) ? <Button size="small" sx={{ alignSelf: 'flex-start' }} onClick={() => onSources?.(turn)}>{[turn.sources?.length ? t(turn.sources.length === 1 ? 'Chat.sourceCountOne' : 'Chat.sourceCount', { count: turn.sources.length }) : null, turn.tool_steps?.length ? t(turn.tool_steps.length === 1 ? 'Chat.toolCountOne' : 'Chat.toolCount', { count: turn.tool_steps.length }) : null].filter(Boolean).join(' · ')}</Button> : null}
       {renderAnswerExtra ? <React.Fragment key={chat?.id}>{renderAnswerExtra({ turn, chat, appFrames: turn.appFrames ?? [] })}</React.Fragment> : null}
       {turn.state === 'interrupted' ? (
         <Stack direction="row" alignItems="center" gap={1}>
@@ -87,8 +47,13 @@ function Answer({ turn, tool, onRetry, chat, renderAnswerExtra, renderTurnError,
  * The turns of one chat. The streaming answer is simply the last turn in state `generating`; the caller keeps its text
  * up to date. `notice` is a connection or limit message shown under the last turn. `readOnly` (an archived chat) hides Retry.
  */
-export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = false, olderBusy = false, onLoadOlder, onRetry, readOnly = false, sx, chat, renderAnswerExtra, renderTurnError, summary = null, usageToTokens, onNavigate, showReplyCaption = true }) {
+export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = false, olderBusy = false, onLoadOlder, onRetry, readOnly = false, sx, chat, renderAnswerExtra, renderTurnError, summary = null, onNavigate, onSources }) {
   const { t } = useTranslation();
+  const [localTurnId, setLocalTurnId] = useState(null);
+  const narrow = useMediaQuery('(max-width:899px)');
+  const localTurn = turns.find((turn) => turn.id === localTurnId && (turn.sources?.length || turn.tool_steps?.length));
+  useEffect(() => { if (localTurnId !== null && !localTurn) setLocalTurnId(null); }, [localTurnId, localTurn]);
+  useEffect(() => { setLocalTurnId(null); }, [chat?.id]);
   const end = useRef(null);
   const scroller = useRef(null);
   const heightBeforeOlder = useRef(null);
@@ -158,23 +123,15 @@ export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = 
         <Typography variant="h6" color="text.secondary" align="center" sx={{ mt: 6 }}>{t('Chat.emptyTitle')}</Typography>
       ) : null}
       {turns.map((turn, index) => {
-        const previous = turns[index - 1];
         return (
           <Box key={turn.id ?? index} sx={CHAT_THREAD_TURN_SX}>
             {!summaryRendered && summaryVisible && turn.seq > summary.up_to_seq ? (summaryRendered = true, renderSummary()) : null}
-            {previous && !sameSelection(previous, turn) ? (
-              <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 2, color: 'text.secondary' }} role="separator">
-                <Box sx={{ flex: 1, borderTop: 1, borderColor: 'divider' }} />
-                <Typography variant="caption">{t('Chat.modelChanged', { model: dividerLine(turn, t) })}</Typography>
-                <Box sx={{ flex: 1, borderTop: 1, borderColor: 'divider' }} />
-              </Stack>
-            ) : null}
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1.5 }}>
               <Typography sx={{ maxWidth: '85%', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', bgcolor: 'action.hover', borderRadius: 2, px: 1.5, py: 1 }}>
                 {turn.user_text}
               </Typography>
             </Box>
-            <Answer turn={turn} tool={index === turns.length - 1 ? tool : null} onRetry={readOnly ? undefined : onRetry} chat={chat} renderAnswerExtra={renderAnswerExtra} renderTurnError={renderTurnError} usageToTokens={usageToTokens} onNavigate={onNavigate} showReplyCaption={showReplyCaption} />
+            <Answer turn={turn} tool={index === turns.length - 1 ? tool : null} onRetry={readOnly ? undefined : onRetry} chat={chat} renderAnswerExtra={renderAnswerExtra} renderTurnError={renderTurnError} onNavigate={onNavigate} onSources={onSources || ((selected) => setLocalTurnId(selected.id))} />
           </Box>
         );
       })}
@@ -188,6 +145,8 @@ export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = 
           {notice.text}
         </Alert>
       ) : null}
+      {localTurn && !onSources && !narrow ? <ChatSourcesPanel turn={localTurn} onClose={() => setLocalTurnId(null)} /> : null}
+      {!onSources && narrow ? <Drawer anchor="bottom" open={Boolean(localTurn)} onClose={() => setLocalTurnId(null)}>{localTurn ? <ChatSourcesPanel turn={localTurn} onClose={() => setLocalTurnId(null)} /> : null}</Drawer> : null}
       <div ref={end} />
       </div>
     </Box>

@@ -73,3 +73,16 @@ it.each(['grant_revision', 'catalogue_revision'])('marks a preserved draft stale
   await waitFor(() => expect(screen.getByRole('button', { name: 'Chat.save' }).disabled).toBe(false));
   expect(screen.getByRole('switch', { name: 'Deutsch' }).checked).toBe(true);
 });
+
+
+it('updates the enabled group badge after saving', async () => {
+  const api = { getGroupGrants: vi.fn().mockResolvedValue(catalogue('English')), saveGroupGrants: vi.fn().mockResolvedValue(catalogue('English', false)) };
+  render(<ChatGroupGrants chatId={1} api={api} />);
+  const trigger = await screen.findByRole('button', { name: 'Chat.grants' });
+  expect(trigger.textContent).toContain('1');
+  fireEvent.click(trigger);
+  fireEvent.click(await screen.findByRole('switch', { name: 'English' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Chat.save' }));
+  await screen.findByText('Chat.grantsSaved');
+  expect(trigger.textContent).toContain('0');
+});

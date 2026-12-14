@@ -8,16 +8,16 @@ const turn = (usage) => ({ id: 1, seq: 1, user_text: 'Q', assistant_text: 'A', s
 it('shows converted cost for a finished reply and falls back for invalid or absent conversions', () => {
   const convert = vi.fn(() => 6);
   const { rerender } = render(<ChatThread turns={[turn({ input_tokens: 2 })]} usageToTokens={convert} />);
-  expect(screen.getByText('Sonnet · Chat.replyTokens')).toBeTruthy();
+  expect(screen.queryByText(/Sonnet|Chat.replyTokens/)).toBeNull();
   rerender(<ChatThread turns={[turn({ input_tokens: 2 })]} usageToTokens={() => NaN} />);
-  expect(screen.getByText('Sonnet')).toBeTruthy();
+  expect(screen.queryByText(/Sonnet|Chat.replyTokens/)).toBeNull();
   rerender(<ChatThread turns={[turn(null)]} usageToTokens={convert} />);
-  expect(screen.getByText('Sonnet')).toBeTruthy();
+  expect(screen.queryByText(/Sonnet|Chat.replyTokens/)).toBeNull();
 });
 
 it('hides the model line under a reply only when the host switches it off', () => {
   const { rerender } = render(<ChatThread turns={[turn({ input_tokens: 2 })]} usageToTokens={() => 6} />);
-  expect(screen.getByText('Sonnet · Chat.replyTokens')).toBeTruthy();
+  expect(screen.queryByText(/Sonnet|Chat.replyTokens/)).toBeNull();
   rerender(<ChatThread turns={[turn({ input_tokens: 2 })]} usageToTokens={() => 6} showReplyCaption={false} />);
   expect(screen.queryByText(/Sonnet/)).toBeNull();
   expect(screen.getByText('A')).toBeTruthy();
@@ -33,7 +33,7 @@ it('omits captions and spacing for two effort-only managed replies', () => {
 it('shows tokens alone including zero, and omits invalid or missing usage', () => {
   const managed = { ...turn({ total: 0 }), model: undefined };
   const { rerender, container } = render(<ChatThread turns={[managed]} usageToTokens={(usage) => usage.total} />);
-  expect(screen.getByText('Chat.replyTokens')).toBeTruthy();
+  expect(screen.queryByText('Chat.replyTokens')).toBeNull();
   for (const value of [NaN, -1, 1.5, Infinity, undefined]) {
     rerender(<ChatThread turns={[{ ...managed, usage: { total: value } }]} usageToTokens={(usage) => usage.total} />);
     expect(container.querySelector('.MuiTypography-caption')).toBeNull();

@@ -42,15 +42,15 @@ describe('MarkdownReply', () => {
 describe('ChatThread', () => {
   it('shows source chips with the label and the reference on hover', async () => {
     render(<ChatThread turns={[turn({ sources: [{ label: 'KB-12', reference: 'kb://handbook/12#intro' }] })]} />);
-    const chip = screen.getByText('KB-12');
-    expect(screen.queryByText('kb://handbook/12#intro')).toBeNull();
-    fireEvent.mouseOver(chip);
-    expect((await screen.findByRole('tooltip')).textContent).toContain('kb://handbook/12#intro');
+    expect(screen.queryByText('KB-12')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.sourceCountOne' }));
+    expect(screen.getByText('KB-12')).toBeTruthy();
+    expect(screen.getByText('kb://handbook/12#intro')).toBeTruthy();
   });
 
   it('marks where the model changed between two turns', () => {
     render(<ChatThread turns={[turn(), turn({ id: 2, seq: 2, model: 'Opus', effort: 'max' })]} />);
-    expect(screen.getByRole('separator').textContent).toContain('Chat.modelChanged:Opus · Chat.effort.max');
+    expect(screen.queryByRole('separator')).toBeNull();
   });
 
   it('shows no divider when the selection is unchanged', () => {
@@ -62,7 +62,7 @@ describe('ChatThread', () => {
     const first = turn({ model: undefined, provider: 'openai', family: 'sol', effort: 'low' });
     const second = turn({ id: 2, seq: 2, model: undefined, provider: 'openai', family: 'terra-fast_mode', effort: 'low' });
     render(<ChatThread turns={[first, second]} />);
-    expect(screen.getByRole('separator').textContent).toContain('Chat.modelChanged:Terra Fast Mode · Chat.effort.low');
+    expect(screen.queryByRole('separator')).toBeNull();
   });
 
   it('compares managed provider, family and effort instead of display models', () => {
@@ -76,7 +76,7 @@ describe('ChatThread', () => {
     expect(screen.queryByRole('separator')).toBeNull();
     for (const change of [{ family: 'terra' }, { provider: 'other' }, { effort: 'high' }]) {
       rerender(<ChatThread turns={[first, { ...second, ...change }]} />);
-      expect(screen.getByRole('separator')).toBeTruthy();
+      expect(screen.queryByRole('separator')).toBeNull();
     }
     rerender(<ChatThread turns={[first, { ...second, provider: undefined, family: undefined }]} />);
     expect(screen.queryByRole('separator')).toBeNull();
@@ -86,9 +86,9 @@ describe('ChatThread', () => {
     const first = turn({ provider: 'openai', family: 'sol', model: 'Legacy A', effort: 'low' });
     const second = turn({ id: 2, seq: 2, provider: 'openai', family: undefined, model: 'Legacy B', effort: 'low' });
     const { rerender } = render(<ChatThread turns={[first, { ...second, model: 'Legacy A', effort: undefined }]} />);
-    expect(screen.getByRole('separator')).toBeTruthy();
+    expect(screen.queryByRole('separator')).toBeNull();
     rerender(<ChatThread turns={[first, second]} />);
-    expect(screen.getByRole('separator')).toBeTruthy();
+    expect(screen.queryByRole('separator')).toBeNull();
     rerender(<ChatThread turns={[first, { ...second, family: 'sol' }]} />);
     expect(screen.queryByRole('separator')).toBeNull();
   });
@@ -100,7 +100,7 @@ describe('ChatThread', () => {
     expect(container.textContent).not.toContain('Chat.effort.low');
     rerender(<ChatThread turns={[{ ...saved, usage: { total: 3 } }]} usageToTokens={(usage) => usage.total} />);
     expect(container.textContent).not.toContain('Sol');
-    expect(container.textContent).toContain('Chat.replyTokens');
+    expect(container.textContent).not.toContain('Chat.replyTokens');
   });
 
   it('shows a typing indicator, then the tool label, for a generating turn', () => {

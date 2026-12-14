@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChatComposer } from '../src/chat/ChatComposer';
 import { ChatWorkspace } from '../src/chat/ChatWorkspace';
+import ChatSurfaceEntry from './chatSurfaceEntry';
 import { ObjectGrantsEntry, ObjectConsentEntry } from './objectScopeEntries';
 import { ModelPicker } from '../src/chat/ModelPicker';
 import { ReceiptCaptureCard } from '../src/receipts/ReceiptCaptureCard';
@@ -1149,6 +1150,7 @@ export const entries = [
   { id: 'messaging-poll-card', label: 'Messaging / Poll card', Component: PollCardEntry },
   { id: 'messaging-scope-config', label: 'Messaging / Scope config', Component: MessagingScopeConfigEntry },
   { id: 'chat-model-picker', label: 'Chat / Model picker', Component: ChatPickerEntry },
+  { id: 'chat-surface', label: 'Chat / Surface', Component: ChatSurfaceEntry, fullViewport: true },
   { id: 'chat-managed-families', label: 'Chat / Managed families', Component: ManagedFamilyPickerEntry, fullViewport: true },
   { id: 'chat-compact-composer', label: 'Chat / Compact composer', Component: ChatCompactComposerEntry, fullViewport: true },
   { id: 'chat-long-thread', label: 'Chat / Long thread (layout cost)', Component: ChatLongThreadEntry, fullViewport: true },

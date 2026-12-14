@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Collapse, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Stack, Switch, Tooltip, Typography } from '@mui/material';
+import { Alert, Badge, Box, Button, CircularProgress, Collapse, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Stack, Switch, Tooltip, Typography } from '@mui/material';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import CloseIcon from '@mui/icons-material/Close';
@@ -42,7 +42,7 @@ export default function ChatGroupGrants({ chatId, api }) {
       load(true);
     } else {
       api.getGroupGrants(chatId, ...(language ? [{ language }] : [])).then((result) => {
-        if (active) setSupport(result?.supported ? 'supported' : 'unsupported');
+        if (active) { setSupport(result?.supported ? 'supported' : 'unsupported'); if (result?.supported) { setProjection(result); setDraft(result.groups.filter((group) => group.enabled).map((group) => group.id)); setObjects(scopeSelections(result.object_scopes)); } }
       }).catch((error) => {
         if (active) setSupport(error?.response?.status === 404 ? 'unsupported' : 'error');
       });
@@ -100,7 +100,7 @@ export default function ChatGroupGrants({ chatId, api }) {
   };
   if (support === 'loading' || support === 'unsupported') return null;
   return <>
-    <Tooltip title={t('Chat.grants')}><IconButton aria-label={t('Chat.grants')} onClick={() => { setOpen(true); load(); }}><SettingsOutlinedIcon /></IconButton></Tooltip>
+    <Tooltip title={t('Chat.grants')}><IconButton aria-label={t('Chat.grants')} onClick={() => { setOpen(true); load(); }}><Badge badgeContent={projection?.groups?.filter((group) => group.enabled).length ?? 0} showZero><SettingsOutlinedIcon /></Badge></IconButton></Tooltip>
     <Dialog open={open} onClose={close} aria-labelledby="chat-grants-title" fullWidth maxWidth="xs">
       <DialogTitle id="chat-grants-title" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
         {t('Chat.grants')}<IconButton aria-label={t('Chat.close')} onClick={close}><CloseIcon /></IconButton>

@@ -42,7 +42,7 @@
      "route": "/?fixture=list#chat-surface", "widths": [375, 1280],
      "prototype": "app-prototype.html?scene=chat-surface",
      "prototype_setup": [
-       {"do": "click", "role": "button", "name": "Chats", "nth": 2},
+       {"do": "click", "role": "button", "name": "Chats", "nth": 1},
        {"do": "expect", "kind": "visible", "text": "Previous 7 days", "nth": 2}
      ],
      "prototype_target_by_width": {

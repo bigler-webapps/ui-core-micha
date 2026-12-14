@@ -1,11 +1,13 @@
 import ChatGroupGrants from './ChatGroupGrants';
+import MenuIcon from '@mui/icons-material/Menu';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Box, Button, Chip, Drawer, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Alert, Box, Button, Chip, Drawer, IconButton, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { createChatApi } from './api';
 import { useChatSocket } from './useChatSocket';
 import ChatList from './ChatList';
 import ChatThread from './ChatThread';
+import ChatSourcesPanel from './ChatSourcesPanel';
 import ChatComposer from './ChatComposer';
 import ModelPicker, { publicFamilies } from './ModelPicker';
 
@@ -145,6 +147,13 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   const [problem, setProblem] = useState(null);
   const [unavailableReason, setUnavailableReason] = useState(null);
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
+  const [sourcesSelection, setSourcesSelection] = useState(null);
+  const sourcesTurn = sourcesSelection && sourcesSelection.chatId === chat?.id ? turns.find((turn) => turn.id === sourcesSelection.turnId && (turn.sources?.length || turn.tool_steps?.length)) : null;
+  const setSourcesTurn = (turn) => setSourcesSelection(turn ? { chatId: chat?.id, turnId: turn.id } : null);
+  const [listVisible, setListVisible] = useState(true);
+  const renamingIds = useRef(new Set());
+  useEffect(() => { setSourcesSelection(null); }, [chat?.id]);
+  useEffect(() => { if (sourcesSelection && !sourcesTurn) setSourcesSelection(null); }, [sourcesSelection, sourcesTurn]);
   const historyEpoch = useRef(0);
   const socketRevision = useRef(0);
   const socketTurnRevision = useRef(new Map());
@@ -483,6 +492,16 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
 
   const onFrame = useCallback((frame, chatId) => {
     if (chatId !== chat?.id || accessLost.current) return;
+    if (frame.type === 'chat' && frame.chat && sameChatId(frame.chat.id, chatId)) {
+      const applyTitle = (item) => {
+        if (!item || !sameChatId(item.id, frame.chat.id) || item.title_source === 'user' || renamingIds.current.has(String(item.id))) return item;
+        return { ...item, title: frame.chat.title, title_source: frame.chat.title_source };
+      };
+      setChat(applyTitle);
+      setChats((current) => current.map(applyTitle));
+      setArchived((current) => current.map(applyTitle));
+      return;
+    }
     const noteProtectedConflict = (turn) => {
       const rest = restSnapshots.current.get(turn.id);
       if (suppressProtectedSocket.current || !turn.protected_response || !rest?.protected_response
@@ -662,9 +681,21 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     selectChat(created);
   });
   const updateChat = guarded(async (target, patch) => {
-    const updated = await api.updateChat(target.id, patch);
-    if (chat?.id === target.id) setChat(updated);
-    await loadLists();
+    const renaming = Object.prototype.hasOwnProperty.call(patch, 'title');
+    if (renaming) renamingIds.current.add(String(target.id));
+    try {
+      const response = await api.updateChat(target.id, patch);
+      const updated = renaming ? { ...response, title: patch.title, title_source: 'user' } : response;
+      setChat((current) => sameChatId(current?.id, target.id) ? updated : current);
+      await loadLists();
+      if (renaming) {
+        const keepTitle = (item) => sameChatId(item.id, target.id) ? { ...item, title: patch.title, title_source: 'user' } : item;
+        setChats((items) => items.map(keepTitle));
+        setArchived((items) => items.map(keepTitle));
+      }
+    } finally {
+      if (renaming) renamingIds.current.delete(String(target.id));
+    }
   });
   const legacyFallbackApplied = useRef(new Set());
   useEffect(() => {
@@ -800,32 +831,30 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   }
 
   return (
-    <Box ref={rootRef} sx={{ display: 'grid', gridTemplateColumns: narrow ? 'minmax(0, 1fr)' : `minmax(240px, 320px) minmax(0, 1fr)${chat && sidePanel ? ' minmax(240px, 320px)' : ''}`, height: '100%', minHeight: 480, border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden', bgcolor: 'background.paper', ...sx }}>
-      {narrow ? null : <Box sx={{ borderRight: 1, borderColor: 'divider', minHeight: 0 }}>{list}</Box>}
+    <Box ref={rootRef} sx={{ display: 'grid', gridTemplateColumns: narrow ? 'minmax(0, 1fr)' : `${listVisible ? 'minmax(240px, 320px) ' : ''}minmax(0, 1fr)${chat && (sidePanel || sourcesTurn) ? ' minmax(240px, 320px)' : ''}`, height: '100%', minHeight: 480, border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden', bgcolor: 'background.paper', ...sx }}>
+      {!narrow && listVisible ? <Box sx={{ borderRight: 1, borderColor: 'divider', minHeight: 0 }}>{list}</Box> : null}
       <Stack sx={{ minWidth: 0, minHeight: 0 }}>
         <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.5, py: 0.5, borderBottom: 1, borderColor: 'divider', minHeight: narrow ? 44 : 56 }}>
-          {narrow ? <Button color="inherit" onClick={() => setListOpen(true)}>{t('Chat.chats')}</Button> : null}
+          <IconButton aria-label={t('Chat.chats')} onClick={() => narrow ? setListOpen(true) : setListVisible((value) => !value)}><MenuIcon /></IconButton>
+          {!narrow && !listVisible ? <Button color="inherit" onClick={createChat}>{t('Chat.newChat')}</Button> : null}
           <Typography noWrap sx={{ flex: 1, fontWeight: 600 }}>{chat ? (chat.title || t('Chat.untitled')) : ''}</Typography>
           {socket.status === 'connecting' && openedOnce ? <Chip size="small" color="warning" variant="outlined" label={t('Chat.reconnecting')} /> : null}
-          {isArchived ? <Chip size="small" label={t('Chat.archived')} /> : null}
-          {isArchived ? <Button size="small" onClick={() => updateChat(chat, { archived: false })}>{t('Chat.restore')}</Button> : null}
-          {chat && !isArchived && chat.id !== PENDING_ID ? <ChatGroupGrants key={String(chat.id)} chatId={chat.id} api={api} /> : null}
           {chat && sidePanel && narrow ? <Button color="inherit" onClick={() => setSidePanelOpen(true)}>{sidePanelLabel || t('Chat.sidePanel')}</Button> : null}
         </Stack>
         {chat ? (
-          <>
-            <ChatThread turns={turns} chat={chat} renderAnswerExtra={answerExtra} renderTurnError={renderTurnError} tool={tool} notice={noticeFor()} hasOlder={Boolean(olderCursor)} olderBusy={olderBusy} onLoadOlder={loadOlder} onRetry={retry} readOnly={isArchived} summary={summary} usageToTokens={usageToTokens} onNavigate={onNavigate} showReplyCaption={showReplyCaption} />
-            {isArchived ? <Typography variant="caption" color="text.secondary" sx={{ px: 2, pb: 1 }}>{t('Chat.archivedReadOnly')}</Typography> : null}
+          <Stack sx={{ minHeight: 0, minWidth: 0, flex: 1, justifyContent: turns.length === 0 && !isArchived ? 'center' : undefined }}>
+            <ChatThread sx={turns.length === 0 && !isArchived ? { flex: '0 1 auto', contain: 'layout' } : undefined} turns={turns} chat={chat} renderAnswerExtra={answerExtra} renderTurnError={renderTurnError} tool={tool} notice={noticeFor()} hasOlder={Boolean(olderCursor)} olderBusy={olderBusy} onLoadOlder={loadOlder} onRetry={retry} readOnly={isArchived} summary={summary} onNavigate={onNavigate} onSources={setSourcesTurn} />
+            {isArchived ? <Stack direction="row" alignItems="center" gap={1} sx={{ p: 2 }}><Chip size="small" label={t('Chat.archived')} /><Button size="small" onClick={() => updateChat(chat, { archived: false })}>{t('Chat.restore')}</Button></Stack> : null}
             {renderComposerExtra ? <Box key={chat.id}>{renderComposerExtra({ chat })}</Box> : null}
             {composerLayout !== 'compact' && longChat ? <Alert severity="info" action={<Button color="inherit" size="small" onClick={createChat}>{t('Chat.newConversation')}</Button>}>{t('Chat.longChat')}</Alert> : null}
-            <ChatComposer key={`composer-${chat.id}`} layout={composerLayout} onComposeStart={composeStart} context={composerLayout === 'compact' ? renderComposerContext?.({ chat }) : undefined}
+            {!isArchived ? <ChatComposer key={`composer-${chat.id}`} permissions={chat.id !== PENDING_ID ? <ChatGroupGrants key={String(chat.id)} chatId={chat.id} api={api} /> : null} layout={composerLayout} onComposeStart={composeStart} context={composerLayout === 'compact' ? renderComposerContext?.({ chat }) : undefined}
               notice={composerLayout === 'compact' && longChat && !dismissedComposerNotices.has(`${chat.id}:long-chat`) ? {
                 id: 'long-chat', text: t('Chat.longChatShort'), action: t('Chat.newChat'), onAction: createChat,
                 onDismiss: () => setDismissedComposerNotices((current) => new Set(current).add(`${chat.id}:long-chat`)),
               } : null}
               draftRequest={draftRequest?.chatId === chat.id ? draftRequest : null} onDraftRequestApplied={onDraftRequestApplied} onSend={(text) => startTurn(text)} onStop={() => socket.send({ type: 'stop' })} running={running} archived={isArchived} connected={socket.connected} inputRef={composerInputRef} usageLimit={usageLimit}
-              actions={<ModelPicker entries={catalogue.entries} selection={selection} managed={Object.prototype.hasOwnProperty.call(catalogue, 'policy')} disabled={isArchived || running || (catalogueLoading && catalogueChatId !== chat.id)} open={pickerOpen} onOpenChange={setPickerOpen} onChange={(next) => updateChat(chat, { selection: next })} balance={tokenBalance} shortLabel={composerLayout === 'compact'} />} />
-          </>
+              actions={<ModelPicker entries={catalogue.entries} selection={selection} managed={Object.prototype.hasOwnProperty.call(catalogue, 'policy')} disabled={isArchived || running || (catalogueLoading && catalogueChatId !== chat.id)} open={pickerOpen} onOpenChange={setPickerOpen} onChange={(next) => updateChat(chat, { selection: next })} balance={tokenBalance} shortLabel={composerLayout === 'compact'} />} /> : null}
+          </Stack>
         ) : (
           <Stack alignItems="center" justifyContent="center" spacing={2} sx={{ flex: 1, p: 3 }}>
             <Typography color="text.secondary" align="center">{t('Chat.selectChat')}</Typography>
@@ -833,7 +862,8 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
           </Stack>
         )}
       </Stack>
-      {chat && sidePanel && !narrow ? <Box key={chat.id} sx={CHAT_WORKSPACE_SIDE_PANEL_SX}>{sidePanel(chat)}</Box> : null}
+      {chat && !narrow && (sourcesTurn || sidePanel) ? <Box key={chat.id} sx={CHAT_WORKSPACE_SIDE_PANEL_SX}>{sourcesTurn ? <ChatSourcesPanel turn={sourcesTurn} onClose={() => setSourcesTurn(null)} /> : sidePanel(chat)}</Box> : null}
+      {narrow ? <Drawer anchor="bottom" open={Boolean(sourcesTurn)} onClose={() => setSourcesTurn(null)}>{sourcesTurn ? <ChatSourcesPanel turn={sourcesTurn} onClose={() => setSourcesTurn(null)} /> : null}</Drawer> : null}
       {narrow && chat && sidePanel ? <Drawer anchor="right" open={sidePanelOpen} onClose={() => setSidePanelOpen(false)} slotProps={{ paper: { 'aria-label': sidePanelLabel || t('Chat.sidePanel') } }}><Box key={chat.id}>{sidePanel(chat)}</Box></Drawer> : null}
       {narrow ? <Drawer open={listOpen} onClose={() => setListOpen(false)} slotProps={{ paper: { sx: { width: 'min(320px, 86vw)' } } }}>{list}</Drawer> : null}
     </Box>

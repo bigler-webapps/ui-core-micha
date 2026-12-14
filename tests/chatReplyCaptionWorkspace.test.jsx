@@ -31,10 +31,10 @@ const makeApi = () => ({
   }),
 });
 
-it('shows the model line under a reply by default and hides it when the host passes showReplyCaption={false}', async () => {
+it('never shows the model line, regardless of the legacy prop', async () => {
   const { unmount } = render(<ChatWorkspace api={makeApi()} activeChatId={1} />);
   await screen.findByText('The answer');
-  await waitFor(() => expect(screen.getByText(/Sonnet 5\.5/)).toBeTruthy());
+  expect(screen.queryByText(/Sonnet 5\.5/)).toBeNull();
   unmount();
   render(<ChatWorkspace api={makeApi()} activeChatId={1} showReplyCaption={false} />);
   await screen.findByText('The answer');

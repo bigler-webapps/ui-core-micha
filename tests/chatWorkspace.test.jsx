@@ -76,10 +76,10 @@ describe('ChatWorkspace streaming', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Hello' } });
     fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
     expect(socket.sent).toEqual([{ type: 'send', message: 'Hello' }]);
-    expect(screen.getByRole('separator').textContent).toContain('Chat.modelChanged:Terra · Chat.effort.low');
+    expect(screen.queryByRole('separator')).toBeNull();
     act(() => socket.push({ type: 'turn', turn: { id: 2, seq: 2, user_text: 'Hello', assistant_text: 'Done', state: 'completed', sources: [], provider: 'openai', family: 'terra', effort: 'low' } }));
     expect(screen.getByText('Done')).toBeTruthy();
-    expect(screen.getByRole('separator').textContent).toContain('Chat.modelChanged:Terra · Chat.effort.low');
+    expect(screen.queryByRole('separator')).toBeNull();
   });
 
   it.each([
@@ -98,7 +98,7 @@ describe('ChatWorkspace streaming', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Hello' } });
     fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
     expect(screen.getByText('Chat.typing')).toBeTruthy();
-    expect(screen.getByRole('separator').textContent).toContain(`Chat.modelChanged:${dividerLabel} · Chat.effort.low`);
+    expect(screen.queryByRole('separator')).toBeNull();
   });
 
   it('keeps the managed divider stable while sending and shows a completed family change', async () => {
@@ -117,7 +117,7 @@ describe('ChatWorkspace streaming', () => {
     expect(screen.queryByRole('separator')).toBeNull();
     act(() => socket.push({ type: 'turn', turn: { id: 2, seq: 2, user_text: 'Hello', assistant_text: 'Done', state: 'completed', sources: [], provider: 'openai', family: 'terra', effort: 'low' } }));
     expect(screen.getByText('Done')).toBeTruthy();
-    expect(screen.getByRole('separator').textContent).toContain('Chat.modelChanged:Terra · Chat.effort.low');
+    expect(screen.queryByRole('separator')).toBeNull();
   });
 
   it('shows a managed family change during generation from a stored turn', async () => {
@@ -133,7 +133,7 @@ describe('ChatWorkspace streaming', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Hello' } });
     fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
     expect(screen.getByText('Chat.typing')).toBeTruthy();
-    expect(screen.getByRole('separator').textContent).toContain('Chat.modelChanged:Sonnet · Chat.effort.low');
+    expect(screen.queryByRole('separator')).toBeNull();
   });
 
   it('streams deltas into the answer and replaces them with the final turn and its sources', async () => {
@@ -142,8 +142,8 @@ describe('ChatWorkspace streaming', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
     expect(socket.sent).toEqual([{ type: 'send', message: 'Hello' }]);
     expect(screen.getByText('Hello')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Chat.stop' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Chat.send' }).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Chat.stopAnswer' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Chat.send' })).toBeNull();
 
     act(() => socket.push({ type: 'tool', phase: 'start', name: 'kb', label: 'Searching the knowledge base' }));
     expect(screen.getByText('Searching the knowledge base')).toBeTruthy();
@@ -153,6 +153,7 @@ describe('ChatWorkspace streaming', () => {
     act(() => socket.push({ type: 'turn', turn: { id: 40, seq: 1, user_text: 'Hello', assistant_text: 'Final text', state: 'completed', sources: [{ label: 'KB-1', reference: 'kb://1' }], driver: 'claude_cli', model: 'Sonnet', effort: 'high' } }));
     expect(screen.queryByText('Partial')).toBeNull();
     expect(screen.getByText('Final text')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.sourceCountOne' }));
     expect(screen.getByText('KB-1')).toBeTruthy();
     expect(screen.queryByText('Searching the knowledge base')).toBeNull();
     expect(screen.getByRole('button', { name: 'Chat.send' })).toBeTruthy();
@@ -162,7 +163,7 @@ describe('ChatWorkspace streaming', () => {
     const socket = await openChat(makeApi());
     fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Hello' } });
     fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Chat.stop' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.stopAnswer' }));
     expect(socket.sent.at(-1)).toEqual({ type: 'stop' });
   });
 
@@ -230,9 +231,9 @@ describe('ChatWorkspace edge states', () => {
     render(<ChatWorkspace api={api} wsUrl={(id) => `ws://test/${id}`} />);
     fireEvent.click(await screen.findByRole('button', { name: /Chat.archived/ }));
     fireEvent.click(screen.getByText('Budget'));
-    expect(await screen.findByText('Chat.archivedReadOnly')).toBeTruthy();
-    expect(screen.getByRole('textbox', { name: 'Chat.message' }).disabled).toBe(true);
-    expect(screen.getByRole('button', { name: 'Chat.send' }).disabled).toBe(true);
+    expect(await screen.findByRole('button', { name: 'Chat.restore' })).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Chat.message' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Chat.send' })).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: 'Chat.restore' })[0]);
     await waitFor(() => expect(api.updateChat).toHaveBeenCalledWith(7, { archived: false }));
   });
@@ -426,7 +427,7 @@ describe('ChatWorkspace wiring', () => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
     act(() => document.dispatchEvent(new Event('visibilitychange')));
     await waitFor(() => expect(resolveRefresh).toBeTypeOf('function'));
-    expect(screen.getByRole('button', { name: 'Chat.stop' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Chat.stopAnswer' })).toBeTruthy();
     expect(socket.sent).toEqual([{ type: 'send', message: 'keep running' }]);
     resolveRefresh(catalogue);
   });

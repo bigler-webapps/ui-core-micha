@@ -10,3 +10,9 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | Date | Source WO | File | Finding | Severity |
 |---|---|---|---|---|
 | 2026-12-14 | UCM-CHAT-32 | tests/chatReplyCost.test.jsx | The effort-only test checks caption absence but would miss an empty wrapper adding spacing. | nit |
+| 2026-12-14 | UCM-CHAT-34 | src/chat/ChatThread.jsx | Standalone desktop threads without a workspace show the panel below the answers. | defect |
+| 2026-12-14 | UCM-CHAT-34 | src/chat/ChatSourcesPanel.jsx | Full references also remain visible outside the tooltip. | defect |
+| 2026-12-14 | UCM-CHAT-34 | src/chat/ChatList.jsx | Keyboard focus may be lost on menu dismissal or completion of inline rename. | defect |
+| 2026-12-14 | UCM-CHAT-34 | tests/chatGeneratedTitle.test.jsx | The pending rename case starts with a user title and does not isolate the pending guard. | defect |
+| 2026-12-14 | UCM-CHAT-34 | tests/chatEmptyChats.test.jsx | The flex shrink assertion alone cannot prove fit in a short host. | defect |
+| 2026-12-14 | UCM-CHAT-34 | tests/chatSocket.test.jsx | The forwarding check overlaps generic frame coverage. Workspace tests prove title application. | nit |
