@@ -120,4 +120,4 @@ Pending. Record the reviewed snapshot, evidence by ID, independent findings and 
 
 2026-12-14 · Operator, acceptance decision — Provide appropriate test scopes and an acceptance protocol. Independent review remains required. No acceptance exemption.
 
-Gate #1 pending. Planning only.
+Gate #1 approved by the operator 2026-12-14 (workspace chat, “Gate 1 für die drei neuen WOs festhalten und die Übergabetexte ausgeben”). Start after WS-GOV-265 lands and its workspace source and migration history reference are verified. No package release.
