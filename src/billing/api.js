@@ -58,6 +58,10 @@ export function createBillingApi(overrides = {}, { apiBase = '/api/billing/' } =
   };
   personalEndpoints.add(defaults.startCheckout);
   personalEndpoints.add(defaults.openPortal);
+  personalEndpoints.add(defaults.listSeats);
+  personalEndpoints.add(defaults.addSeat);
+  personalEndpoints.add(defaults.removeSeat);
+  personalEndpoints.add(defaults.resolveCheckoutAttempt);
   return { ...defaults, ...overrides };
 }
 

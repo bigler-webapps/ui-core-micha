@@ -13,6 +13,8 @@
       "type": "T",
       "scope": "frontend",
       "select": [
+        "tests/billingTeamContext.test.jsx",
+        "tests/billingTeamCheckout.test.jsx",
         "tests/billingSeats.test.jsx",
         "tests/billingSubscriptionSection.test.jsx",
         "tests/billingApi.test.js",

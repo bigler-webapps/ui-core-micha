@@ -9,6 +9,7 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 
 | Date | Source WO | File | Finding | Severity |
 |---|---|---|---|---|
+| 2026-12-14 | UCM-BILL-13 | src/billing/TeamBillingSection.jsx | Seat controls duplicate legacy SubscriptionSection rendering and candidate filtering. Share the presentation while preserving separate authorization rules. | defect |
 | 2026-12-14 | UCM-CHAT-32 | tests/chatReplyCost.test.jsx | The effort-only test checks caption absence but would miss an empty wrapper adding spacing. | nit |
 | 2026-12-14 | UCM-CHAT-34 | tests/chatSocket.test.jsx | The forwarding check overlaps generic frame coverage. Workspace tests prove title application. | nit |
 | 2026-12-14 | UCM-CHAT-35 | src/chat/ChatList.jsx | Archive and Restore can leave keyboard focus unset after the row disappears. | defect |

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Billing shows the selected team's package, remaining balance and individual allowance separately from personal credit. Team seat controls use the server's authorization and capacity checks.
+- Account billing supports published offers, contextual checkout confirmation, fractional balances and project-specific subscriptions.
+- Chat keeps model selection and retries on the assigned funding route. The workspace also updates chat titles, source interactions, columns and reply captions.
+
 ## 4.49.2 - UCM-RCPT-3
 
 `ReceiptCaptureCard`: the recognition frames lie on the receipt photo (portrait and landscape); the preview wrapper takes the image's own size instead of the card width.

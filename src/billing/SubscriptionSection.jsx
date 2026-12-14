@@ -15,6 +15,7 @@ import { CancellationDialog } from './CancellationDialog';
 import { CheckoutStatus } from './CheckoutStatus';
 import { isPublishedOffer } from './publishedOffers';
 import { AuthContext } from '../auth/AuthContext';
+import { TeamBillingSection } from './TeamBillingSection';
 
 export const SUBSCRIPTION_SECTION_ALERT_SX = { width: '100%' };
 export const SUBSCRIPTION_SECTION_SEAT_SELECT_SX = { flex: '1 1 auto', minWidth: 0 };
@@ -29,17 +30,17 @@ function activeUntil(access, t, language) {
 
 export function SubscriptionSection(props) {
   const userId = useContext(AuthContext)?.user?.id;
-  const scope = useRef({ api: props.api, key: props.scopeKey, userId, generation: 0 });
-  if (scope.current.api !== props.api || scope.current.key !== props.scopeKey || scope.current.userId !== userId) {
-    scope.current = { api: props.api, key: props.scopeKey, userId, generation: scope.current.generation + 1 };
+  const scope = useRef({ api: props.api, key: props.scopeKey, app: props.teamScope?.app, team: props.teamScope?.team_uuid, userId, generation: 0 });
+  if (scope.current.api !== props.api || scope.current.key !== props.scopeKey || scope.current.userId !== userId || scope.current.app !== props.teamScope?.app || scope.current.team !== props.teamScope?.team_uuid) {
+    scope.current = { api: props.api, key: props.scopeKey, app: props.teamScope?.app, team: props.teamScope?.team_uuid, userId, generation: scope.current.generation + 1 };
   }
   return <SubscriptionSectionContent key={scope.current.generation} {...props} />;
 }
 
-function SubscriptionSectionContent({ api = defaultBillingApi, redirect = (url) => window.location.assign(url), allowedHosts = DEFAULT_PAYMENT_HOSTS, onRenew, onChoosePlan, describePlan, withdrawal = true, seatCandidates, scopeKey, checkoutAttempt, checkoutContext, sx }) {
+function SubscriptionSectionContent({ api = defaultBillingApi, redirect = (url) => window.location.assign(url), allowedHosts = DEFAULT_PAYMENT_HOSTS, onRenew, onChoosePlan, describePlan, withdrawal = true, seatCandidates, scopeKey, checkoutAttempt, checkoutContext, teamName, teamSeatCeiling, teamScope, teamPurchase, sx }) {
   // Apps can hand read-only accounts off to their own plan page.
   const { t, i18n } = useTranslation();
-  const { state, me, reload, refresh } = useBilling(api, scopeKey);
+  const { state, me, reload, refresh, refreshError } = useBilling(api, scopeKey, teamScope);
   const [withdrawnPurchases, setWithdrawnPurchases] = useState({});
   const [seats, setSeats] = useState(null);
   const [seatError, setSeatError] = useState(null);
@@ -72,7 +73,7 @@ function SubscriptionSectionContent({ api = defaultBillingApi, redirect = (url) 
   }, [api, state, me]);
 
   useEffect(() => {
-    if (state !== 'ready') return undefined;
+    if (state !== 'ready' || me?.team_billing) return undefined;
     let live = true;
     setContractLoadError(false);
     // `me.contract` names only the current subscription's contract; the owner may hold more, so the list wins when it exists.
@@ -121,6 +122,8 @@ function SubscriptionSectionContent({ api = defaultBillingApi, redirect = (url) 
   };
 
   if (state === 'loading') return <Stack sx={sx} role="status" direction="row" spacing={1} alignItems="center"><CircularProgress size={20} /><Typography>{t('Billing.LOADING')}</Typography></Stack>;
+  if (me?.team_billing && (!teamScope || !me.team_billing.app || (me.team_billing.app === teamScope.app && me.team_billing.team_uuid === teamScope.team_uuid))) return <TeamBillingSection api={api} team={me.team_billing} teamName={teamName} ceiling={teamSeatCeiling} seatCandidates={seatCandidates} refresh={refresh} teamScope={teamScope} teamPurchase={teamPurchase} refreshError={refreshError} redirect={redirect} allowedHosts={allowedHosts} describePlan={describePlan} sx={sx} />;
+  if (teamScope && state !== 'loading') return <TeamBillingSection api={api} team={{}} teamName={teamName} ceiling={teamSeatCeiling} seatCandidates={seatCandidates} refresh={refresh} teamScope={teamScope} teamPurchase={teamPurchase} refreshError={refreshError} redirect={redirect} allowedHosts={allowedHosts} describePlan={describePlan} sx={sx} />;
   if (state === 'error' || !me?.access) return <Stack sx={sx} spacing={1}><Alert severity="error" sx={SUBSCRIPTION_SECTION_ALERT_SX}>{t('Billing.ERROR_LOAD')}</Alert><Button onClick={reload}>{t('Billing.RETRY')}</Button></Stack>;
 
   const { access, tokens } = me;
