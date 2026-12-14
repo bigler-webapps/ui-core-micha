@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 4.50.0 - UCM-BILL-12, UCM-BILL-13, UCM-CHAT-32 through UCM-CHAT-35
 
 - Billing shows the selected team's package, remaining balance and individual allowance separately from personal credit. Team seat controls use the server's authorization and capacity checks.
 - Account billing supports published offers, contextual checkout confirmation, fractional balances and project-specific subscriptions.
 - Chat keeps model selection and retries on the assigned funding route. The workspace also updates chat titles, source interactions, columns and reply captions.
+- The new billing and managed chat features target django-core-micha 3.72.0. Team checkout requires a scoped app API and matching team and attempt metadata. Existing personal clients keep their current API.
 
 ## 4.49.2 - UCM-RCPT-3
 
