@@ -1,6 +1,6 @@
 # UCM-BILL-14 — Team subscription checkout and paid term display
 
-# A. Envelope
+## A. Envelope
 
 ## Goal and expected outcome
 
@@ -20,7 +20,7 @@ Show recurring team choices only for a capable app and a verified team context. 
 - Replaces / removes: none. Deliberately keeps: personal plans, one-time team and token packages, seat controls, portal, cancellation confirmation, withdrawal and purchase history, error states, help, locale handling and host navigation. No redesign of surrounding controls, payment SDK, extra dependencies, new release, consumer pins or activation.
 - Carried: none
 
-## A. Operator decisions (2026-12-15)
+### Operator decisions (2026-12-15)
 
 2026-12-15 operator exception: the current UCM Orchestrator implements the remaining integration, views, synthetic harness and tests directly as author. No additional initial implementer. All review and acceptance gates remain.
 
