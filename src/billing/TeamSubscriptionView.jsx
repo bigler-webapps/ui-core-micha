@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Button, Card, FormControlLabel, Radio, RadioGroup, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { formatDate, formatPrice, formatTokens } from './format';
+import { formatTeamInstant, formatPrice, formatTokens } from './format';
 
 const validOffer = (o) => o && typeof o.id === 'string' && o.id && typeof o.name === 'string' && o.name && ['month', 'year'].includes(o.interval) && Number.isSafeInteger(o.seats) && o.seats > 0 && Number.isSafeInteger(o.monthlyTokens) && o.monthlyTokens > 0 && o.prices && Number.isSafeInteger(o.prices.chf) && o.prices.chf > 0;
 const validPrice = (value) => Number.isSafeInteger(value) && value > 0;
@@ -47,10 +47,10 @@ function TeamOfferSelection({ view, onCheckout }) {
 
 export function TeamContractView({ view, onManage, onCancel }) {
   const { t, i18n } = useTranslation();
-  const date = formatDate(view.endDate, i18n.language);
+  const date = formatTeamInstant(view.endDate, i18n.language);
   const valid = typeof view.teamName === 'string' && !!view.teamName && typeof view.planName === 'string' && !!view.planName && ['month', 'year'].includes(view.interval) && ['chf', 'eur'].includes(view.currency) && validPrice(view.amount) && Number.isSafeInteger(view.seats) && view.seats > 0 && Number.isSafeInteger(view.monthlyTokens) && view.monthlyTokens > 0 && ['active', 'ending'].includes(view.status) && !!date;
   if (!valid) return <Alert severity="error">{t('Billing.TEAM_UNAVAILABLE')}</Alert>;
-  const renewal = formatDate(view.renewalDate, i18n.language);
+  const renewal = formatTeamInstant(view.renewalDate, i18n.language);
   return <Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}>
     <Typography variant="h5">{view.teamName} · {view.planName}</Typography>
     <Typography color="text.secondary">{t(view.status === 'ending' ? 'Billing.TEAM_ENDING' : 'Billing.TEAM_ACTIVE', { date })}</Typography>

@@ -4,11 +4,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key, values) => {
-  const labels = { 'Billing.MONTHLY_CAP': 'Month {{amount}}', 'Billing.REQUEST_CAP': 'Request {{amount}}', 'Billing.ERROR_LOAD': 'Load error', 'Billing.RETRY': 'Retry', 'Billing.LOADING': 'Loading', 'Billing.HEADING': 'Abo', 'Billing.SOURCE_SUBSCRIPTION': 'Personal plan', 'Billing.SOURCE_TEAM': 'Team seat', 'Billing.SOURCE_FREE': 'Free access', 'Billing.ACTIVE_UNTIL': 'Active until {{date}}', 'Billing.MANAGE': 'Manage', 'Billing.MANAGE_DETAILS': 'Cancel, payment method, receipts', 'Billing.ERROR_PORTAL': 'Portal error', 'Billing.BALANCE_LABEL': 'Token balance', 'Billing.BALANCE': 'Balance {{tokens}} tokens', 'Billing.BUY_PACKAGE': 'Buy token package', 'Billing.PACKAGE_BUY': 'Buy package', 'Billing.PACKAGE_TOKENS': '{{tokens}} tokens', 'Billing.SEATS_ADD': 'Add seat', 'Billing.SEAT_USER': 'Email address or user ID', 'Billing.SEAT_REMOVE': 'Remove', 'Billing.ERROR_SEAT_LIMIT': 'Seat limit', 'Billing.ERROR_SEAT_USER': 'Invalid user', 'Billing.TEAM_SEATS': 'Team seats', 'Billing.ERROR_CHECKOUT': 'Checkout error', 'Billing.CONTINUE_TO_PAYMENT': 'Continue', 'Billing.MONTHLY': 'Monthly', 'Billing.YEARLY': 'Yearly', 'Billing.PER_MONTH': '/ month', 'Billing.PER_YEAR': '/ year', 'Billing.TOKENS_INCLUDED': '{{tokens}} tokens included', 'Billing.ENDED_TITLE': 'Ended; read only', 'Billing.ENDED_ON': 'Ended on {{date}}', 'Billing.RENEW': 'Renew' };
+  const labels = {
+    'Billing.TEAM_RENEWAL_DATE': 'Renewal {{date}}',
+    'Billing.TEAM_ACTIVE_UNTIL': 'If cancelled until {{date}}',
+    'Billing.TEAM_END_DATE': 'Access ends {{date}}',
+    'Billing.TEAM_ENDING': 'Cancelled at {{date}}',
+    'Billing.CANCEL_SUCCESS_EFFECTIVE': 'Effective {{date}}',
+    'Billing.MONTHLY_CAP': 'Month {{amount}}', 'Billing.REQUEST_CAP': 'Request {{amount}}', 'Billing.ERROR_LOAD': 'Load error', 'Billing.RETRY': 'Retry', 'Billing.LOADING': 'Loading', 'Billing.HEADING': 'Abo', 'Billing.SOURCE_SUBSCRIPTION': 'Personal plan', 'Billing.SOURCE_TEAM': 'Team seat', 'Billing.SOURCE_FREE': 'Free access', 'Billing.ACTIVE_UNTIL': 'Active until {{date}}', 'Billing.MANAGE': 'Manage', 'Billing.MANAGE_DETAILS': 'Cancel, payment method, receipts', 'Billing.ERROR_PORTAL': 'Portal error', 'Billing.BALANCE_LABEL': 'Token balance', 'Billing.BALANCE': 'Balance {{tokens}} tokens', 'Billing.BUY_PACKAGE': 'Buy token package', 'Billing.PACKAGE_BUY': 'Buy package', 'Billing.PACKAGE_TOKENS': '{{tokens}} tokens', 'Billing.SEATS_ADD': 'Add seat', 'Billing.SEAT_USER': 'Email address or user ID', 'Billing.SEAT_REMOVE': 'Remove', 'Billing.ERROR_SEAT_LIMIT': 'Seat limit', 'Billing.ERROR_SEAT_USER': 'Invalid user', 'Billing.TEAM_SEATS': 'Team seats', 'Billing.ERROR_CHECKOUT': 'Checkout error', 'Billing.CONTINUE_TO_PAYMENT': 'Continue', 'Billing.MONTHLY': 'Monthly', 'Billing.YEARLY': 'Yearly', 'Billing.PER_MONTH': '/ month', 'Billing.PER_YEAR': '/ year', 'Billing.TOKENS_INCLUDED': '{{tokens}} tokens included', 'Billing.ENDED_TITLE': 'Ended; read only', 'Billing.ENDED_ON': 'Ended on {{date}}', 'Billing.RENEW': 'Renew' };
   return Object.entries(values || {}).reduce((text, [name, value]) => text.replaceAll(`{{${name}}}`, String(value)), labels[key] || key);
 }, i18n: { language: 'en' } }) }));
 
 import { SubscriptionSection } from '../src/billing/SubscriptionSection';
+import { CancellationDialog } from '../src/billing/CancellationDialog';
 import { createBillingApi } from '../src/billing/api';
 
 describe('published account controls', () => {
@@ -280,6 +287,51 @@ describe('verified paid team term', () => {
   const show = (api, redirect = vi.fn()) => render(<AuthContext.Provider value={{ user: { id: 1 } }}>
     <SubscriptionSection teamSubscriptions teamName="Team Nord" api={api} recurringTeamScope={scope} redirect={redirect} />
   </AuthContext.Provider>);
+
+  it('displays the returned effective instant in the term-end confirmation', async () => {
+    const zone = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone: 'Europe/Zurich' });
+    try {
+      const api = { cancelContract: async () => ({ declaration: { effective_at: '2026-06-30T22:15:37Z' } }) };
+      render(<CancellationDialog open termEndOnly contract={contract} api={api} />);
+      fireEvent.click(screen.getByText('Billing.CANCEL_SUBMIT'));
+      const status = await screen.findByText(/^Effective /);
+      expect(status.textContent.replace(/\s+/g, ' ')).toMatch(/July 1, 2026.*12:15:37 AM GMT\+02:00/);
+    } finally {
+      zone.mockRestore();
+    }
+  });
+
+  it.each([
+    ['2026-06-30T22:15:37Z', 'July 1, 2026', '12:15:37 AM', 'GMT+02:00'],
+    ['2026-03-29T00:59:59Z', 'March 29, 2026', '01:59:59 AM', 'GMT+01:00'],
+    ['2026-03-29T01:00:00Z', 'March 29, 2026', '03:00:00 AM', 'GMT+02:00'],
+    ['2026-10-25T02:30:00+02:00', 'October 25, 2026', '02:30:00 AM', 'GMT+02:00'],
+    ['2026-10-25T02:30:00+01:00', 'October 25, 2026', '02:30:00 AM', 'GMT+01:00'],
+  ])('uses the exact local instant for renewal, cancellation and access end at %s', async (end, day, time, offset) => {
+    const zone = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone: 'Europe/Zurich' });
+    try {
+      const active = { ...contract, current_period_end: end };
+      const api = { getTeamSubscription: vi.fn().mockResolvedValue(response(active)),
+        cancelContract: vi.fn(async () => {
+          api.getTeamSubscription.mockResolvedValue(response({ ...active, renews: false, can_cancel: false, cancel_at_period_end: true }));
+          return {};
+        }) };
+      show(api);
+      const checkInstant = (node) => {
+        const value = node.textContent.replace(/\s+/g, ' ');
+        for (const part of [day, time, offset]) expect(value).toContain(part);
+      };
+      checkInstant(await screen.findByText(/^Renewal /));
+      checkInstant(screen.getByText(/^If cancelled until /));
+      fireEvent.click(screen.getByText('Billing.TEAM_CANCEL_END'));
+      checkInstant(await screen.findByText(/^If cancelled until /, { selector: '[role="dialog"] p' }));
+      fireEvent.click(screen.getByText('Billing.CANCEL_SUBMIT'));
+      checkInstant(await screen.findByText(/^Access ends /));
+      checkInstant(screen.getByText(/^Cancelled at /));
+    } finally {
+      zone.mockRestore();
+    }
+  });
 
   it('keeps the original account controls beside the paid team term', async () => {
     const api = apiFor(me('active', 'free', { tokens: { balance: 35 } }));

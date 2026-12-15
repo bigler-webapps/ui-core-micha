@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, FormControlLabel, FormLabel, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { formatDate } from './format';
+import { formatDate, formatTeamInstant } from './format';
 
 export function CancellationDialog({ open, contract, api, onClose, onCancelled, termEndOnly = false }) {
   const { t, i18n } = useTranslation();
@@ -37,13 +37,15 @@ export function CancellationDialog({ open, contract, api, onClose, onCancelled, 
     }
   };
   const close = () => { if (state !== 'submitting') onClose?.(); };
-  const effectiveAt = result?.effective_at;
+  const effectiveDate = (termEndOnly ? formatTeamInstant : formatDate)(result?.effective_at, i18n.language);
+  const termEnd = termEndOnly && formatTeamInstant(contract?.current_period_end, i18n.language);
 
   return <Dialog open={open} onClose={close} disableEscapeKeyDown={state === 'submitting'} fullWidth maxWidth="sm" aria-labelledby={titleId}>
     <DialogTitle id={titleId}>{t(state === 'success' ? 'Billing.CANCEL_SUCCESS' : 'Billing.CANCEL_TITLE')}</DialogTitle>
     <DialogContent>
-      {state === 'success' ? <Typography role="status">{formatDate(effectiveAt, i18n.language) ? t('Billing.CANCEL_SUCCESS_EFFECTIVE', { date: formatDate(effectiveAt, i18n.language) }) : t('Billing.CANCEL_PENDING_REVIEW')}</Typography> : <Stack component="form" onSubmit={submit} spacing={1.5} sx={{ pt: 1 }}>
+      {state === 'success' ? <Typography role="status">{effectiveDate ? t('Billing.CANCEL_SUCCESS_EFFECTIVE', { date: effectiveDate }) : t('Billing.CANCEL_PENDING_REVIEW')}</Typography> : <Stack component="form" onSubmit={submit} spacing={1.5} sx={{ pt: 1 }}>
         <Typography>{contract?.plan_name || contract?.plan_key || ''}</Typography>
+        {termEnd && <Typography>{t('Billing.TEAM_ACTIVE_UNTIL', { date: termEnd })}</Typography>}
         <FormControl>
           <FormLabel id={typeLabelId}>{t('Billing.CANCEL_TYPE_LABEL')}</FormLabel>
           <RadioGroup aria-labelledby={typeLabelId} value={type} onChange={(event) => { setType(event.target.value); setError(false); }}>

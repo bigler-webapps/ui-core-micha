@@ -44,6 +44,19 @@ export function formatShortDate(iso, language) {
   return new Intl.DateTimeFormat(intlLocale(language), { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' }).format(date);
 }
 
+// A contract boundary is an instant. Require the server offset and show the viewer's
+// offset at that instant, including during the repeated hour at the end of DST.
+export function formatTeamInstant(iso, language) {
+  if (typeof iso !== 'string' || !/T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(iso)) return '';
+  const instant = new Date(iso);
+  if (!Number.isFinite(instant.getTime())) return '';
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  return new Intl.DateTimeFormat(intlLocale(language), {
+    timeZone, year: 'numeric', month: 'long', day: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'longOffset',
+  }).format(instant);
+}
+
 export function formatDateTime(iso, language) {
   if (typeof iso !== 'string' || !iso) return '';
   const date = new Date(iso);
