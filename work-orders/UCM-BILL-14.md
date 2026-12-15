@@ -2,6 +2,8 @@
 
 ## A. Envelope
 
+2026-12-15 — Operator refinement for TEAM14-V2 and TEAM14-V3. Restore grouped, labeled contract rows for seats, payment, monthly credit and a single renewal or access-end instant. Use subtle dividers, responsive spacing and a clear hierarchy. Preserve cancellation and credit explanations without repeating the instant. In the contract, cancellation dialog and confirmation show a localized short zone such as MEZ or MESZ, otherwise a compact unambiguous offset. Show seconds only when relevant. Use the actual instant and viewer zone. Preserve actions, legacy plans, prices and interfaces. Renew all six views. Visual acceptance remains separate.
+
 2026-12-15 — Point 3 clarifies TEAM14-V2 and TEAM14-V3. Display renewal, access end and the cancellation notice with localized date, precise time and unambiguous time zone using the actual contract instant. Never subtract a day. This supersedes the prototype examples for time display only. Test day boundaries and daylight saving transitions and renew all six captures. No changes to interfaces or prices.
 
 ## Goal and expected outcome
@@ -109,6 +111,8 @@ Use orchestrate-codex for the approved scope, independent review, security and p
 
 ## Gate record
 
+2026-12-15 — Operator approved the grouped contract display and short local zone, direct implementation by the existing Orchestrator as author and a further independent full review including UI and security (BCO coordination 01a27611-4c49-7390-baa4-22ba243ca1c5, call_78918de98aa34d55bf201ffba8b22df9).
+
 2026-12-15 — Operator approved point 3, direct implementation by the existing Orchestrator as author and a new independent review round including UI and security (BCO coordination 01a27611-4c49-7390-baa4-22ba243ca1c5, direct reply accepting the other three recommendations in the numbered overview, points 1, 3 and 4). TEAM14-V2 and TEAM14-V3 use the exact contractual instant. Visual operator acceptance remains separate.
 
 2026-12-15 — WS-GOV-94, BCO coordination 01a27611-4c49-7390-baa4-22ba243ca1c5, Operator reply (call_bb8d2eb3a34c4333af08aaf2a820c8b7) explicitly authorized direct implementation by the existing Orchestrator after the High blockage. Author is Codex/gpt-6.3-astra. Independent UI, general and security review required.
@@ -120,6 +124,12 @@ Gate #1 approved by the operator 2026-12-15 (BCO coordination chat 01a27611-4c49
 2026-12-15 — Operator requested preparation of recurring team subscriptions with monthly credits in the BCO coordination chat 01a27611-4c49-7390-baa4-22ba243ca1c5 (call_63b10c61e760481ea11920f9b68baa5b). The operator selected prototype authoring in this chat (call_de7f8e836a3b43069e657803a76fc86f). Gate #1 pending.
 
 ## Completion
+
+2026-12-15 — Operator-approved grouped UI and short zone amendment. The existing Orchestrator implemented it directly. Review through round 4: codex/gpt-6.1-terra · lenses: requirements, engineering, tests, sec_review, ui_review · 21 raised · 14 accepted · worst accepted: defect · carried: 0 · operator-approved amendments: round 3 precise times, round 4 grouped UI and short zones. Part B: accurate.
+
+Round 4: security clean. Three defects accepted and fixed. Self-check after round 4: limited to reviewed date presentation and row assertions. Fallback uses the same contractual period end if renewalDate is absent. Preserve significant fractional seconds and assert all row values. No changes to actions, authority or pricing. Reran all six views, 105 acceptance tests and 205 affected tests. The claim that the ending view omits continued credits was contradicted by the localized TEAM_NO_RENEWAL copy and both rendered views. The requirements reviewer flagged missing operator judgement. The six renewed pairs exist and the operator explicitly reserved the verdict, so this blocks done only.
+
+Evidence: tests.py affected set 16/16 files, 205 passed (04f6997+fbb00d23). Acceptance T1 passed 105 tests, covering MEZ/MESZ, the repeated hour, fractional offsets and seconds. TEAM14-V1, TEAM14-V2, TEAM14-V3 at 375 and 1280 px: .claude/scratch/acceptance-UCM-BILL-14/comparison.html (04f6997+4ec68415). Inspected all six images. Four separated rows in each contract, one local instant, clear mobile wrapping and all actions visible. Visual verdicts pending.
 
 2026-12-15 — Operator-approved point 3 amendment. The existing Orchestrator implemented the display change directly. Renewal, access end and cancellation use the server instant in the viewer's local time zone, including seconds and the numeric offset at that instant. No changes to prices or API contracts. Part B: accurate.
 
@@ -141,13 +151,13 @@ After corrections: tests.py affected set 16/16 files, 192 passed, no skips (402c
 
 
 <!-- acceptance:begin -->
-Acceptance (local-stack, ; derived cause: none)
+Acceptance (local-stack, http://127.0.0.1:5140; derived cause: none)
 
 | ID | Type | Status | Run time | Evidence | Reason |
 |---|---|---|---|---|---|
-| UCM-BILL-14-T1 | T | pass | 2026-12-15 08:42 | .claude/scratch/acceptance-UCM-BILL-14 @1dff4a0+178b5a5e; scope frontend, 99 tests; wall 5.00s; reported test time 1.46s; files/classes: tests/billingPlanPicker.test.jsx 1.46s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 9.74s; reported test time 0.94s; files/classes: tests/billingPurchases.test.jsx 0.94s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 14.36s; reported test time 1.34s; files/classes: tests/billingSubscriptionSection.test.jsx 1.34s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 14.96s; reported test time 0.02s; files/classes: tests/billingApi.test.js 0.02s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 15.50s; reported test time 0.01s; files/classes: tests/billingCheckoutContext.test.js 0.01s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 34.01s; reported test time 0.75s; files/classes: tests/billingContracts.test.jsx 0.75s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
-| TEAM14-V1 | V | unverified | 2026-12-15 08:40 | .claude/scratch/acceptance-UCM-BILL-14 @1dff4a0+42e680bc; 375px unverified: environment.synthetic_seed.command declaration required, 1280px unverified: environment.synthetic_seed.command declaration required | environment.synthetic_seed.command declaration required |
-| TEAM14-V2 | V | unverified | 2026-12-15 08:40 | .claude/scratch/acceptance-UCM-BILL-14 @1dff4a0+42e680bc; 375px unverified: environment.synthetic_seed.command declaration required, 1280px unverified: environment.synthetic_seed.command declaration required | environment.synthetic_seed.command declaration required |
-| TEAM14-V3 | V | unverified | 2026-12-15 08:40 | .claude/scratch/acceptance-UCM-BILL-14 @1dff4a0+42e680bc; 375px unverified: environment.synthetic_seed.command declaration required, 1280px unverified: environment.synthetic_seed.command declaration required | environment.synthetic_seed.command declaration required |
+| UCM-BILL-14-T1 | T | pass | 2026-12-15 08:54 | .claude/scratch/acceptance-UCM-BILL-14 @04f6997+65234e39; scope frontend, 105 tests; wall 4.85s; reported test time 1.35s; files/classes: tests/billingPlanPicker.test.jsx 1.35s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 8.93s; reported test time 0.99s; files/classes: tests/billingPurchases.test.jsx 0.99s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 14.30s; reported test time 1.46s; files/classes: tests/billingSubscriptionSection.test.jsx 1.46s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 14.96s; reported test time 0.02s; files/classes: tests/billingApi.test.js 0.02s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 15.56s; reported test time 0.01s; files/classes: tests/billingCheckoutContext.test.js 0.01s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 32.16s; reported test time 0.72s; files/classes: tests/billingContracts.test.jsx 0.72s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| TEAM14-V1 | V | unverified | 2026-12-15 08:54 | .claude/scratch/acceptance-UCM-BILL-14 @04f6997+65234e39; 375px unverified: environment.synthetic_seed.command declaration required, 1280px unverified: environment.synthetic_seed.command declaration required | environment.synthetic_seed.command declaration required |
+| TEAM14-V2 | V | unverified | 2026-12-15 08:54 | .claude/scratch/acceptance-UCM-BILL-14 @04f6997+65234e39; 375px unverified: environment.synthetic_seed.command declaration required, 1280px unverified: environment.synthetic_seed.command declaration required | environment.synthetic_seed.command declaration required |
+| TEAM14-V3 | V | unverified | 2026-12-15 08:54 | .claude/scratch/acceptance-UCM-BILL-14 @04f6997+65234e39; 375px unverified: environment.synthetic_seed.command declaration required, 1280px unverified: environment.synthetic_seed.command declaration required | environment.synthetic_seed.command declaration required |
 <!-- acceptance:end -->
 Initial dispatch validation rejected a duplicate preamble before model startup. Both medium runs used Codex/gpt-6.1-terra. The Orchestrator corrected the three harness routes after the display run.

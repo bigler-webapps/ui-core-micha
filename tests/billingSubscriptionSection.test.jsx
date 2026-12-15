@@ -5,10 +5,15 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key, values) => {
   const labels = {
-    'Billing.TEAM_RENEWAL_DATE': 'Renewal {{date}}',
+    'Billing.TEAM_ROW_RENEWAL': 'Next renewal',
+    'Billing.TEAM_ROW_SEATS': 'Seats',
+    'Billing.TEAM_ROW_PAYMENT': 'Payment',
+    'Billing.TEAM_ROW_CREDIT': 'Monthly credit',
+    'Billing.TEAM_PAY_YEAR': '{{amount}} per year',
+    'Billing.TEAM_CREDIT_VALUE': '{{tokens}} tokens',
     'Billing.TEAM_ACTIVE_UNTIL': 'If cancelled until {{date}}',
-    'Billing.TEAM_END_DATE': 'Access ends {{date}}',
-    'Billing.TEAM_ENDING': 'Cancelled at {{date}}',
+    'Billing.TEAM_ROW_END': 'Available until',
+    'Billing.TEAM_ENDING_STATUS': 'Ending',
     'Billing.CANCEL_SUCCESS_EFFECTIVE': 'Effective {{date}}',
     'Billing.MONTHLY_CAP': 'Month {{amount}}', 'Billing.REQUEST_CAP': 'Request {{amount}}', 'Billing.ERROR_LOAD': 'Load error', 'Billing.RETRY': 'Retry', 'Billing.LOADING': 'Loading', 'Billing.HEADING': 'Abo', 'Billing.SOURCE_SUBSCRIPTION': 'Personal plan', 'Billing.SOURCE_TEAM': 'Team seat', 'Billing.SOURCE_FREE': 'Free access', 'Billing.ACTIVE_UNTIL': 'Active until {{date}}', 'Billing.MANAGE': 'Manage', 'Billing.MANAGE_DETAILS': 'Cancel, payment method, receipts', 'Billing.ERROR_PORTAL': 'Portal error', 'Billing.BALANCE_LABEL': 'Token balance', 'Billing.BALANCE': 'Balance {{tokens}} tokens', 'Billing.BUY_PACKAGE': 'Buy token package', 'Billing.PACKAGE_BUY': 'Buy package', 'Billing.PACKAGE_TOKENS': '{{tokens}} tokens', 'Billing.SEATS_ADD': 'Add seat', 'Billing.SEAT_USER': 'Email address or user ID', 'Billing.SEAT_REMOVE': 'Remove', 'Billing.ERROR_SEAT_LIMIT': 'Seat limit', 'Billing.ERROR_SEAT_USER': 'Invalid user', 'Billing.TEAM_SEATS': 'Team seats', 'Billing.ERROR_CHECKOUT': 'Checkout error', 'Billing.CONTINUE_TO_PAYMENT': 'Continue', 'Billing.MONTHLY': 'Monthly', 'Billing.YEARLY': 'Yearly', 'Billing.PER_MONTH': '/ month', 'Billing.PER_YEAR': '/ year', 'Billing.TOKENS_INCLUDED': '{{tokens}} tokens included', 'Billing.ENDED_TITLE': 'Ended; read only', 'Billing.ENDED_ON': 'Ended on {{date}}', 'Billing.RENEW': 'Renew' };
   return Object.entries(values || {}).reduce((text, [name, value]) => text.replaceAll(`{{${name}}}`, String(value)), labels[key] || key);
@@ -16,6 +21,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key, values) => {
 
 import { SubscriptionSection } from '../src/billing/SubscriptionSection';
 import { CancellationDialog } from '../src/billing/CancellationDialog';
+import { formatTeamInstant } from '../src/billing/format';
 import { createBillingApi } from '../src/billing/api';
 
 describe('published account controls', () => {
@@ -288,6 +294,22 @@ describe('verified paid team term', () => {
     <SubscriptionSection teamSubscriptions teamName="Team Nord" api={api} recurringTeamScope={scope} redirect={redirect} />
   </AuthContext.Provider>);
 
+  it.each([
+    ['Europe/Zurich', '2028-01-01T00:00:00Z', '1. Januar 2028, 01:00 Uhr MEZ'],
+    ['Europe/Zurich', '2026-06-30T22:15:00.500Z', '1. Juli 2026, 00:15:00,5 Uhr MESZ'],
+    ['Europe/Zurich', '2026-06-30T22:15:00.000025Z', '1. Juli 2026, 00:15:00,000025 Uhr MESZ'],
+    ['Europe/Zurich', '2026-10-25T00:30:00Z', '25. Oktober 2026, 02:30 Uhr MESZ'],
+    ['Europe/Zurich', '2026-10-25T01:30:00Z', '25. Oktober 2026, 02:30 Uhr MEZ'],
+    ['Asia/Kathmandu', '2026-06-30T22:15:37Z', '1. Juli 2026, 04:00:37 Uhr GMT+5:45'],
+  ])('formats the viewer zone %s at %s', (timeZone, instant, expected) => {
+    const zone = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone });
+    try {
+      expect(formatTeamInstant(instant, 'de_informal')).toBe(expected);
+    } finally {
+      zone.mockRestore();
+    }
+  });
+
   it('displays the returned effective instant in the term-end confirmation', async () => {
     const zone = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone: 'Europe/Zurich' });
     try {
@@ -295,22 +317,22 @@ describe('verified paid team term', () => {
       render(<CancellationDialog open termEndOnly contract={contract} api={api} />);
       fireEvent.click(screen.getByText('Billing.CANCEL_SUBMIT'));
       const status = await screen.findByText(/^Effective /);
-      expect(status.textContent.replace(/\s+/g, ' ')).toMatch(/July 1, 2026.*12:15:37 AM GMT\+02:00/);
+      expect(status.textContent.replace(/\s+/g, ' ')).toMatch(/July 1, 2026.*12:15:37 AM GMT\+2/);
     } finally {
       zone.mockRestore();
     }
   });
 
   it.each([
-    ['2026-06-30T22:15:37Z', 'July 1, 2026', '12:15:37 AM', 'GMT+02:00'],
-    ['2026-03-29T00:59:59Z', 'March 29, 2026', '01:59:59 AM', 'GMT+01:00'],
-    ['2026-03-29T01:00:00Z', 'March 29, 2026', '03:00:00 AM', 'GMT+02:00'],
-    ['2026-10-25T02:30:00+02:00', 'October 25, 2026', '02:30:00 AM', 'GMT+02:00'],
-    ['2026-10-25T02:30:00+01:00', 'October 25, 2026', '02:30:00 AM', 'GMT+01:00'],
+    ['2026-06-30T22:15:37Z', 'July 1, 2026', '12:15:37 AM', 'GMT+2'],
+    ['2026-03-29T00:59:59Z', 'March 29, 2026', '01:59:59 AM', 'GMT+1'],
+    ['2026-03-29T01:00:00Z', 'March 29, 2026', '03:00 AM', 'GMT+2'],
+    ['2026-10-25T02:30:00+02:00', 'October 25, 2026', '02:30 AM', 'GMT+2'],
+    ['2026-10-25T02:30:00+01:00', 'October 25, 2026', '02:30 AM', 'GMT+1'],
   ])('uses the exact local instant for renewal, cancellation and access end at %s', async (end, day, time, offset) => {
     const zone = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone: 'Europe/Zurich' });
     try {
-      const active = { ...contract, current_period_end: end };
+      const active = { ...contract, current_period_end: end, seats: 8, amount_cents: 187500, credit_per_month: 16200 };
       const api = { getTeamSubscription: vi.fn().mockResolvedValue(response(active)),
         cancelContract: vi.fn(async () => {
           api.getTeamSubscription.mockResolvedValue(response({ ...active, renews: false, can_cancel: false, cancel_at_period_end: true }));
@@ -321,13 +343,24 @@ describe('verified paid team term', () => {
         const value = node.textContent.replace(/\s+/g, ' ');
         for (const part of [day, time, offset]) expect(value).toContain(part);
       };
-      checkInstant(await screen.findByText(/^Renewal /));
-      checkInstant(screen.getByText(/^If cancelled until /));
+      const renewal = await screen.findByText('Next renewal');
+      expect(renewal.closest('dl').querySelectorAll('dt')).toHaveLength(4);
+      const checkRows = () => {
+        expect(screen.getByText('Seats').nextElementSibling.textContent).toBe('8');
+        expect(screen.getByText('Payment').nextElementSibling.textContent).toMatch(/CHF\s*1,875\.00 per year/);
+        expect(screen.getByText('Monthly credit').nextElementSibling.textContent).toBe('16,200 tokens');
+      };
+      checkRows();
+      expect(screen.getAllByText(new RegExp(day))).toHaveLength(1);
+      checkInstant(renewal.nextElementSibling);
+      expect(screen.getByText('Billing.TEAM_CONTINUED_CREDIT')).toBeTruthy();
       fireEvent.click(screen.getByText('Billing.TEAM_CANCEL_END'));
       checkInstant(await screen.findByText(/^If cancelled until /, { selector: '[role="dialog"] p' }));
       fireEvent.click(screen.getByText('Billing.CANCEL_SUBMIT'));
-      checkInstant(await screen.findByText(/^Access ends /));
-      checkInstant(screen.getByText(/^Cancelled at /));
+      checkInstant((await screen.findByText('Available until')).nextElementSibling);
+      checkRows();
+      expect(screen.getAllByText(new RegExp(day))).toHaveLength(1);
+      expect(screen.getByText('Ending')).toBeTruthy();
     } finally {
       zone.mockRestore();
     }

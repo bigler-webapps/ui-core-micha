@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Button, Card, FormControlLabel, Radio, RadioGroup, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, FormControlLabel, Radio, RadioGroup, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { formatTeamInstant, formatPrice, formatTokens } from './format';
 
@@ -47,17 +47,38 @@ function TeamOfferSelection({ view, onCheckout }) {
 
 export function TeamContractView({ view, onManage, onCancel }) {
   const { t, i18n } = useTranslation();
-  const date = formatTeamInstant(view.endDate, i18n.language);
+  const ending = view.status === 'ending';
+  const instant = ending ? view.endDate : (view.renewalDate ?? view.endDate);
+  const date = formatTeamInstant(instant, i18n.language);
   const valid = typeof view.teamName === 'string' && !!view.teamName && typeof view.planName === 'string' && !!view.planName && ['month', 'year'].includes(view.interval) && ['chf', 'eur'].includes(view.currency) && validPrice(view.amount) && Number.isSafeInteger(view.seats) && view.seats > 0 && Number.isSafeInteger(view.monthlyTokens) && view.monthlyTokens > 0 && ['active', 'ending'].includes(view.status) && !!date;
   if (!valid) return <Alert severity="error">{t('Billing.TEAM_UNAVAILABLE')}</Alert>;
-  const renewal = formatTeamInstant(view.renewalDate, i18n.language);
-  return <Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}>
-    <Typography variant="h5">{view.teamName} · {view.planName}</Typography>
-    <Typography color="text.secondary">{t(view.status === 'ending' ? 'Billing.TEAM_ENDING' : 'Billing.TEAM_ACTIVE', { date })}</Typography>
-    <Typography>{t('Billing.SEATS', { count: view.seats })}</Typography>
-    <Typography>{formatPrice(view.amount, i18n.language, view.currency)} {t(view.interval === 'year' ? 'Billing.PER_YEAR' : 'Billing.PER_MONTH')}</Typography>
-    <Typography>{t('Billing.TOKENS_MONTHLY', { tokens: formatTokens(view.monthlyTokens, i18n.language) })}</Typography>
-    {view.status === 'ending' ? <><Typography>{t('Billing.TEAM_END_DATE', { date })}</Typography><Typography>{t('Billing.TEAM_NO_RENEWAL')}</Typography></> : <>{renewal && <Typography>{t('Billing.TEAM_RENEWAL_DATE', { date: renewal })}</Typography>}<Typography>{t('Billing.TEAM_ACTIVE_UNTIL', { date })}</Typography></>}
-    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap><Button variant="contained" disabled={view.authorized !== true || view.busy === true || typeof onManage !== 'function'} onClick={onManage}>{t('Billing.MANAGE')}</Button>{view.status === 'active' && <Button disabled={view.authorized !== true || view.busy === true || typeof onCancel !== 'function'} onClick={onCancel}>{t('Billing.TEAM_CANCEL_END')}</Button>}</Stack>
+  const amount = formatPrice(view.amount, i18n.language, view.currency);
+  const rows = [
+    ['Billing.TEAM_ROW_SEATS', view.seats],
+    ['Billing.TEAM_ROW_PAYMENT', t(view.interval === 'year' ? 'Billing.TEAM_PAY_YEAR' : 'Billing.TEAM_PAY_MONTH', { amount })],
+    ['Billing.TEAM_ROW_CREDIT', t('Billing.TEAM_CREDIT_VALUE', { tokens: formatTokens(view.monthlyTokens, i18n.language) })],
+    [ending ? 'Billing.TEAM_ROW_END' : 'Billing.TEAM_ROW_RENEWAL', <time dateTime={instant}>{date}</time>],
+  ];
+  return <Stack spacing={2.5} sx={{ maxWidth: 640, mx: 'auto', width: '100%', overflowWrap: 'anywhere' }}>
+    <Stack spacing={0.5}>
+      <Typography variant="h5" component="h2">{view.teamName} · {view.planName}</Typography>
+      <Typography color="text.secondary">{t(ending ? 'Billing.TEAM_ENDING_STATUS' : 'Billing.TEAM_ACTIVE')}</Typography>
+    </Stack>
+    <Box component="dl" sx={{ m: 0 }}>
+      {rows.map(([key, value]) => <Box key={key} sx={{
+        display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline',
+        columnGap: 2, rowGap: 0.5, py: 1.5, borderBottom: 1, borderColor: 'divider',
+      }}>
+        <Typography component="dt" color="text.secondary">{t(key)}</Typography>
+        <Typography component="dd" sx={{ m: 0, fontWeight: 600 }}>{value}</Typography>
+      </Box>)}
+    </Box>
+    <Typography>{t(ending ? 'Billing.TEAM_NO_RENEWAL' : 'Billing.TEAM_CONTINUED_CREDIT')}</Typography>
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+      <Button variant="contained" disabled={view.authorized !== true || view.busy === true || typeof onManage !== 'function'}
+        onClick={onManage}>{t('Billing.MANAGE')}</Button>
+      {!ending && <Button variant="outlined" disabled={view.authorized !== true || view.busy === true || typeof onCancel !== 'function'}
+        onClick={onCancel}>{t('Billing.TEAM_CANCEL_END')}</Button>}
+    </Stack>
   </Stack>;
 }
