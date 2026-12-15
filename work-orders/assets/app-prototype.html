@@ -402,6 +402,7 @@ if (new URLSearchParams(location.search).get('scene') === 'object-grants') {
 }
 </script>
 <p id="chat-surface-link"><a href="?scene=chat-surface">Chat surface · UCM-CHAT-34</a></p>
+<p><a href="?scene=team-offer">Teamabos · UCM-BILL-14</a></p>
 
 <template id="chat-surface-prototype">
 <style>
@@ -950,6 +951,112 @@ document.querySelector('[data-slots]').addEventListener('change', ev => {
 });
 App(document.getElementById('app-1280'));
 App(document.getElementById('app-375'));
+}
+</script>
+<template id="team-billing-prototype">
+<style>
+body.tb {padding:0;background:var(--page)}
+.tb .spec {padding:16px 24px;max-width:960px}
+.tb .spec p {margin:8px 0}
+.tb nav {display:flex;gap:16px;flex-wrap:wrap}
+.tb a {color:var(--primary);text-underline-offset:3px}
+.tb .frames {display:flex;flex-wrap:wrap;align-items:start;gap:24px;padding-bottom:16px}
+.tb .sample {max-width:100%;overflow:auto}
+.tb .screen {container-type:inline-size;background:var(--paper);min-height:420px}
+.tb .viewport {display:block;padding:8px 16px;color:var(--muted);font-weight:500}
+.tb .content {max-width:880px;margin:auto;padding:32px;display:grid;gap:20px}
+.tb h2,.tb p {margin:0}
+.tb .title {display:grid;gap:4px}
+.tb .muted,.tb dt {color:var(--muted)}
+.tb .switches {display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.tb .switches div {display:flex}
+.tb button {font-weight:500}
+.tb .switches button {border-color:var(--control);color:var(--ink);padding:8px 14px}
+.tb .switches button:first-child {border-radius:var(--radius) 0 0 var(--radius)}
+.tb .switches button+button {border-radius:0 var(--radius) var(--radius) 0;margin-left:-1px}
+.tb .switches button[aria-pressed=true] {background:var(--subtle);font-weight:600}
+.tb .plans {display:grid;gap:16px;grid-template-columns:1fr 1fr}
+.tb .offer {display:flex;gap:12px;align-items:start;padding:16px;cursor:pointer;border:1px solid var(--line);border-radius:var(--card)}
+.tb .offer:has(:checked) {outline:2px solid var(--primary);outline-offset:1px}
+.tb .offer input {margin:3px 0 0;inline-size:18px;block-size:18px;accent-color:var(--primary);flex:none}
+.tb .offer>span {display:grid;gap:6px}
+.tb .price {font-size:20px;font-weight:600;line-height:1.4}
+.tb .terms {display:grid;gap:4px}
+.tb .actions {display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.tb button.pay {background:var(--primary);color:var(--paper);font-weight:600}
+.tb button.pay:hover {text-decoration:underline}
+.tb dl {margin:0}
+.tb .line {display:flex;justify-content:space-between;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tb dd {margin:0;font-weight:600}
+.tb output {display:block;color:var(--muted)}
+@container (max-width:580px) {
+  .tb .content {padding:20px 16px;gap:16px}
+  .tb .plans {grid-template-columns:1fr}
+  .tb .actions button {width:100%}
+  .tb .switches button {padding:8px 10px}
+}
+</style>
+<header class="spec">
+<h1>Teamabos</h1>
+<p>Interaktiver Entwurf mit Beispieldaten. Alle Beträge und Kontingente sind fiktiv. Keine Zahlung oder Vertragsänderung.</p>
+<nav><a href="?scene=team-offer">Abo wählen</a><a href="?scene=team-contract">Aktives Abo</a><a href="?scene=team-ending">Gekündigtes Abo</a></nav>
+</header>
+<div class="frames"></div>
+<section class="spec" lang="en">
+<h2>Acceptance checklist · UCM-BILL-14</h2>
+<p>Coverage includes recurring team offers and the payer's active and cancelled team contract in the existing billing components. The frames depict only this region. Personal subscriptions, one-time packages, seat management, receipts, withdrawal and application navigation retain their existing presentation. No removals. All rows use the synthetic team administrator and payer for Team Nord at 375 and 1280 px.</p>
+<p><b>TEAM14-V1</b> Open Abo wählen in the annual CHF state. Team Nord, both intervals, currency controls, seats, annual price, monthly token amount and payment action are visible.</p>
+<p><b>TEAM14-V2</b> Open Aktives Abo. Check the team, annual charge, monthly grant, next renewal date and term-end cancellation action.</p>
+<p><b>TEAM14-V3</b> Open Gekündigtes Abo. Check the end date, monthly credit during the remaining term and the explicit end of renewal.</p>
+<p><b>UCM-BILL-14-T1</b> Switch interval, currency and offer. Check that the submitted selection uses the current published terms and bound team. An unavailable price or missing authority blocks checkout. A return stays pending until local confirmation. Cancellation and reload read the server state. The prototype simulates the controls locally and opens no provider page.</p>
+</section>
+</template>
+<script>
+{
+ const scene = new URLSearchParams(location.search).get('scene');
+ if (['team-offer','team-contract','team-ending'].includes(scene)) {
+  document.body.className='tb';
+  document.title='Teamabos · UCM-BILL-14';
+  document.body.replaceChildren(document.getElementById('team-billing-prototype').content.cloneNode(true));
+  for (const width of [375,1280]) {
+   const sample=document.createElement('div');
+   sample.className='sample';
+   sample.innerHTML='<span class="viewport">'+width+' px · Team Nord</span><section class="screen" id="team-'+width+'" style="width:'+width+'px"><div class="content"></div></section>';
+   document.querySelector('.frames').append(sample);
+   const view=sample.querySelector('.content');
+   let year=true, eur=false, chosen=0;
+   const plans=[{name:'Team 5',seats:5,tokens:'10’000',chf:[120,1200],eur:[110,1100]},
+                {name:'Team 10',seats:10,tokens:'20’000',chf:[220,2200],eur:[200,2000]}];
+   function offers() {
+    view.innerHTML='<div class="title"><h2>Abo für Team Nord</h2><p class="muted">Gemeinsames Kontingent für das ganze Team</p></div>'+
+     '<div class="switches"><div role="group" aria-label="Zahlungsintervall"><button data-choice="month">Monatlich</button><button data-choice="year">Jährlich</button></div><div role="group" aria-label="Währung"><button data-choice="chf">CHF</button><button data-choice="eur">EUR</button></div></div>'+
+     '<div class="plans" role="radiogroup" aria-label="Teamabo"></div>'+
+     '<div class="terms" aria-live="polite"></div><div class="actions"><button class="pay">Weiter zur Zahlung</button></div><output></output>';
+    function refresh() {
+     const price=p=>(eur?'EUR ':'CHF ')+p[eur?'eur':'chf'][year?1:0].toLocaleString('de-CH');
+     for(const b of view.querySelectorAll('[data-choice]')) b.setAttribute('aria-pressed',String([year?'year':'month',eur?'eur':'chf'].includes(b.dataset.choice)));
+     view.querySelector('.plans').innerHTML=plans.map((p,i)=>'<label class="offer"><input type="radio" name="team'+width+'" value="'+i+'" '+(chosen===i?'checked':'')+'><span><strong>'+p.name+' · '+p.seats+' Plätze</strong><span class="price">'+price(p)+(year?' pro Jahr':' pro Monat')+'</span><span>'+p.tokens+' Tokens pro Monat</span></span></label>').join('');
+     view.querySelector('.terms').innerHTML='<strong>'+price(plans[chosen])+' '+(year?'jährlich':'monatlich')+' fällig</strong><p>Das Abo verlängert sich '+(year?'jährlich':'monatlich')+'. Du kannst es zum Laufzeitende kündigen.</p><p class="muted">Nicht genutzte Monatstokens verfallen am Ende des jeweiligen Monatszeitraums.</p>';
+     view.querySelector('output').textContent='';
+    }
+    refresh();
+    view.onchange=e=>{chosen=Number(e.target.value);refresh();view.querySelector('input:checked').focus()};
+    view.onclick=e=>{
+     const key=e.target.dataset.choice;
+     if (key) {if(key==='year'||key==='month') year=key==='year';else eur=key==='eur';refresh()}
+     if(e.target.classList.contains('pay')) view.querySelector('output').textContent='Vorschau für '+plans[chosen].name+' ohne Zahlungsaufruf.';
+    };
+   }
+   function contract(ending) {
+    view.innerHTML='<div class="title"><h2>Team Nord · Team 5</h2><p class="muted">'+(ending?'Gekündigt zum 31. Dezember 2027':'Aktives Jahresabo')+'</p></div><dl>'+
+    [['Plätze','5'],['Zahlung','CHF 1’200 pro Jahr'],['Teamkontingent','10’000 Tokens pro Monat'],[ending?'Nutzbar bis':'Nächste Verlängerung',ending?'31. Dezember 2027':'1. Januar 2028']].map(([label,value])=>'<div class="line"><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('')+'</dl>'+
+    (ending?'<p>Das Abo endet ohne Verlängerung. Bis dahin erhält das Team seine monatliche Gutschrift.</p>':'<p>Das Abo verlängert sich jährlich. Bei Kündigung bleibt es bis zum 31. Dezember 2027 aktiv.</p>')+
+    '<div class="actions"><button class="pay">Zahlungen verwalten</button>'+(ending?'':'<button data-end>Zum Laufzeitende kündigen</button>')+'</div><output></output>';
+    view.onclick=e=>{if(e.target.hasAttribute('data-end')) contract(true);else if(e.target.classList.contains('pay')) view.querySelector('output').textContent='Vorschau ohne Aufruf des Zahlungsportals.'};
+   }
+   if(scene==='team-offer') offers(); else contract(scene==='team-ending');
+  }
+ }
 }
 </script>
 </html>
