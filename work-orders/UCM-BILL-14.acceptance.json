@@ -35,7 +35,7 @@
         375,
         1280
       ],
-      "prototype": "app-prototype.html?scene=team-offer",
+      "prototype": "app-prototype.html?scene=team-offer#team-billing-prototype",
       "prototype_target_by_width": {
         "375": {
           "text": "375 px · Team Nord",
@@ -58,7 +58,7 @@
         375,
         1280
       ],
-      "prototype": "app-prototype.html?scene=team-contract",
+      "prototype": "app-prototype.html?scene=team-contract#team-billing-prototype",
       "prototype_target_by_width": {
         "375": {
           "text": "375 px · Team Nord",
@@ -81,7 +81,7 @@
         375,
         1280
       ],
-      "prototype": "app-prototype.html?scene=team-ending",
+      "prototype": "app-prototype.html?scene=team-ending#team-billing-prototype",
       "prototype_target_by_width": {
         "375": {
           "text": "375 px · Team Nord",
