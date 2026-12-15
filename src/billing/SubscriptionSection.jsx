@@ -15,6 +15,7 @@ import { CancellationDialog } from './CancellationDialog';
 import { CheckoutStatus } from './CheckoutStatus';
 import { isPublishedOffer } from './publishedOffers';
 import { AuthContext } from '../auth/AuthContext';
+import { TeamSubscription } from './TeamSubscription';
 import { TeamBillingSection } from './TeamBillingSection';
 
 export const SUBSCRIPTION_SECTION_ALERT_SX = { width: '100%' };
@@ -29,6 +30,14 @@ function activeUntil(access, t, language) {
 }
 
 export function SubscriptionSection(props) {
+  if (props.teamSubscriptions === true) return <Stack spacing={2}>
+    <TeamSubscription {...props} />
+    {typeof props.api?.getMe === 'function' && <LegacySubscriptionSection {...props} />}
+  </Stack>;
+  return <LegacySubscriptionSection {...props} />;
+}
+
+function LegacySubscriptionSection(props) {
   const userId = useContext(AuthContext)?.user?.id;
   const scope = useRef({ api: props.api, key: props.scopeKey, app: props.teamScope?.app, team: props.teamScope?.team_uuid, userId, generation: 0 });
   if (scope.current.api !== props.api || scope.current.key !== props.scopeKey || scope.current.userId !== userId || scope.current.app !== props.teamScope?.app || scope.current.team !== props.teamScope?.team_uuid) {

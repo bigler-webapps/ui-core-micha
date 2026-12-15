@@ -211,3 +211,125 @@ describe('published picker safety', () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 });
+
+import { AuthContext } from '../src/auth/AuthContext';
+
+const scope = { app: 'maana', team_uuid: '11111111-1111-4111-8111-111111111111' };
+describe('verified team checkout', () => {
+  const offer = { kind: 'team_subscription', key: 'team_5', name: 'Team 5', seats: 5, credit_per_month: 10000,
+    interval: 'year', offer_revision: 7, prices: { chf: 120000, eur: 110000 } };
+  const state = { team_uuid: scope.team_uuid, can_purchase: true, pending: false, contract: null };
+  const me = { plans: [...plans, offer], subscription: { status: 'active' }, team_subscription: state };
+  const client = () => ({ getTeamSubscription: vi.fn().mockResolvedValue(me),
+    startTeamSubscription: vi.fn().mockResolvedValue({ url: 'https://checkout.stripe.com/test' }) });
+  const picker = (api, id = 1, teamScope = scope, redirect = vi.fn()) =>
+    <AuthContext.Provider value={{ user: { id } }}>
+      <PlanPicker api={api} teamSubscriptions recurringTeamScope={teamScope} teamName="Team Nord" redirect={redirect} />
+    </AuthContext.Provider>;
+  const pay = () => screen.getByRole('button', { name: 'Continue' });
+
+  it('allows keyboard selection and annual EUR alongside a personal subscription', async () => {
+    const api = client();
+    const redirect = vi.fn();
+    render(picker(api, 1, scope, redirect));
+    fireEvent.click(await screen.findByText('EUR'));
+    const radio = screen.getByRole('radio');
+    expect(screen.getByText(/10,000 tokens per month/)).toBeTruthy();
+    expect(screen.getByText(/5 seats/)).toBeTruthy();
+    expect(screen.getByText(/1,100.00.*year/)).toBeTruthy();
+    radio.focus();
+    await userEvent.setup().keyboard(' ');
+    expect(radio.checked).toBe(true);
+    fireEvent.click(pay());
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith('https://checkout.stripe.com/test'));
+    expect(api.startTeamSubscription).toHaveBeenCalledWith({
+      key: 'team_5', interval: 'year', currency: 'eur', offer_revision: 7, team_uuid: scope.team_uuid,
+      idempotencyKey: expect.stringMatching(/^[A-Za-z0-9_-]{16,64}$/), locale: 'en',
+    });
+    expect(screen.getByText('Billing.CHECKOUT_PENDING')).toBeTruthy();
+  });
+
+  it('keeps personal and one-time controls from the existing me catalogue', async () => {
+    render(<AuthContext.Provider value={{ user: { id: 1 } }}>
+      <PlanPicker api={client()} teamSubscriptions recurringTeamScope={scope} teamName="Team Nord" me={me} />
+    </AuthContext.Provider>);
+    await screen.findByRole('radio', { name: /Team 5/ });
+    expect(screen.getByRole('radio', { name: /Monthly plan/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Team.*3 months/ })).toBeTruthy();
+  });
+
+  it('falls back to monthly when an annual option is no longer offered', async () => {
+    const api = client();
+    api.getTeamSubscription.mockResolvedValue({ ...me, plans: [{ ...offer, interval: 'month', prices: { chf: 12000 } }] });
+    render(<AuthContext.Provider value={{ user: { id: 1 } }}>
+      <PlanPicker api={api} teamSubscriptions recurringTeamScope={scope} teamName="Team Nord" initialInterval="year" />
+    </AuthContext.Provider>);
+    expect(await screen.findByText(/120.00.*month/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Yearly' }).disabled).toBe(true);
+  });
+
+  it('retains a valid selection and retries the same immutable request only on click', async () => {
+    const api = client();
+    api.startTeamSubscription.mockRejectedValueOnce(new Error('network'));
+    render(picker(api));
+    fireEvent.click(await screen.findByRole('radio'));
+    fireEvent.click(screen.getByText('EUR'));
+    expect(screen.getByRole('radio').checked).toBe(true);
+    fireEvent.click(pay());
+    await screen.findByText('Checkout error');
+    expect(api.startTeamSubscription).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('radio').checked).toBe(true);
+    fireEvent.click(pay());
+    await screen.findByText('Billing.CHECKOUT_PENDING');
+    expect(api.startTeamSubscription.mock.calls[1]).toEqual(api.startTeamSubscription.mock.calls[0]);
+    await act(async () => { fireEvent.click(screen.getByText('Retry')); });
+    expect(screen.getByText('Billing.CHECKOUT_PENDING')).toBeTruthy();
+    expect(screen.queryByText('Continue')).toBeNull();
+  });
+
+  it('resets selection across accounts and rejects a mismatched team', async () => {
+    const api = client();
+    const { rerender } = render(picker(api));
+    fireEvent.click(await screen.findByRole('radio'));
+    expect(pay().disabled).toBe(false);
+    rerender(picker(api, 2));
+    await screen.findByRole('radio');
+    expect(pay().disabled).toBe(true);
+    rerender(picker(api, 2, { ...scope, team_uuid: scope.team_uuid.replace('1', '2') }));
+    expect(await screen.findByText('Billing.TEAM_UNAVAILABLE')).toBeTruthy();
+    expect(api.startTeamSubscription).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { ...me, plans: [{ ...offer, offer_revision: 8 }] },
+    { ...me, plans: [offer, offer] },
+    { ...me, team_subscription: { ...state, can_purchase: false } },
+    { ...me, team_subscription: { ...state, pending: true } },
+    { ...me, team_subscription: { ...state, contract: {} } },
+  ])('blocks stale or conflicting preflight responses', async (fresh) => {
+    const api = client();
+    api.getTeamSubscription.mockResolvedValueOnce(me).mockResolvedValue(fresh);
+    render(picker(api));
+    fireEvent.click(await screen.findByRole('radio'));
+    await act(async () => { fireEvent.click(pay()); });
+    expect(api.getTeamSubscription).toHaveBeenCalledTimes(2);
+    expect(api.startTeamSubscription).not.toHaveBeenCalled();
+  });
+
+  it('rejects unavailable EUR and a preflight completed after account switch', async () => {
+    const api = client();
+    const chf = { ...me, plans: [{ ...offer, prices: { chf: 120000 } }] };
+    let finish;
+    api.getTeamSubscription.mockResolvedValueOnce(chf)
+      .mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const { rerender } = render(picker(api));
+    fireEvent.click(await screen.findByText('EUR'));
+    expect(screen.getByRole('radio').disabled).toBe(true);
+    fireEvent.click(screen.getByText('CHF'));
+    fireEvent.click(screen.getByRole('radio'));
+    fireEvent.click(pay());
+    rerender(picker(api, 2));
+    await act(async () => finish(chf));
+    expect(api.startTeamSubscription).not.toHaveBeenCalled();
+  });
+});

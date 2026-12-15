@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { formatPrice, formatTokens } from './format';
 import { createCheckoutIdempotencyKey, defaultBillingApi, hasProjectEndpoint } from './api';
 import { DEFAULT_PAYMENT_HOSTS, isTrustedPaymentUrl } from './safeUrl';
+import { TeamSubscription } from './TeamSubscription';
 import { AuthContext } from '../auth/AuthContext';
 import { checkoutCurrency, isPublishedOffer, isStalePublishedCatalogue, publishedIdentity, publishedPrice, publishedTerm, validatePublishedSelection } from './publishedOffers';
 
@@ -16,6 +17,14 @@ const families = ['offers', 'packages'];
 const emptyPlans = [];
 
 export function PlanPicker(props) {
+  if (props.teamSubscriptions === true) return <Stack spacing={2}>
+    <TeamSubscription {...props} />
+    {(props.me?.plans ?? props.plans)?.some((plan) => plan?.kind !== 'team_subscription') && <LegacyPlanPicker {...props} />}
+  </Stack>;
+  return <LegacyPlanPicker {...props} />;
+}
+
+function LegacyPlanPicker(props) {
   const userId = useContext(AuthContext)?.user?.id;
   const scope = useRef({});
   const { api, scopeKey } = props;
@@ -79,7 +88,7 @@ function ScopedPicker({ plans = emptyPlans, kinds = ['subscription', 'team_packa
   const rows = catalogue;
   const subscriptions = rows.filter((row) => kinds.includes(row?.kind) && ['subscription', 'object_subscription'].includes(row.kind));
   const intervals = [...new Set(subscriptions.map((row) => row.interval).filter((value) => value === 'month' || value === 'year'))];
-  const filtered = rows.filter((row) => kinds.includes(row?.kind) && (!['subscription', 'object_subscription'].includes(row.kind) || intervals.length < 2 || row.interval === interval));
+  const filtered = rows.filter((row) => row?.kind !== 'team_subscription' && kinds.includes(row?.kind) && (!['subscription', 'object_subscription'].includes(row.kind) || intervals.length < 2 || row.interval === interval));
   const chosen = filtered.find((row) => identity(row) === selected) || null;
   const published = chosen && isPublishedOffer(chosen);
   const rights = (data) => ({

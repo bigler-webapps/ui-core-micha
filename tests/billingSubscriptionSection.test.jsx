@@ -265,3 +265,84 @@ describe('SubscriptionSection state rendering', () => {
   });
 
 });
+
+import { AuthContext } from '../src/auth/AuthContext';
+
+const scope = { app: 'maana', team_uuid: '11111111-1111-4111-8111-111111111111' };
+describe('verified paid team term', () => {
+  const contract = { reference: 'demo_team_5', plan_key: 'team_5', interval: 'year', currency: 'chf',
+    amount_cents: 120000, seats: 5, credit_per_month: 10000,
+    current_period_start: '2026-01-31T00:00:00Z', current_period_end: '2027-01-31T00:00:00Z',
+    renews: true, cancel_at_period_end: false, can_cancel: true, can_portal: true };
+  const response = (current) => ({ team_subscription: {
+    team_uuid: scope.team_uuid, can_purchase: false, pending: !current, contract: current,
+  } });
+  const show = (api, redirect = vi.fn()) => render(<AuthContext.Provider value={{ user: { id: 1 } }}>
+    <SubscriptionSection teamSubscriptions teamName="Team Nord" api={api} recurringTeamScope={scope} redirect={redirect} />
+  </AuthContext.Provider>);
+
+  it('keeps the original account controls beside the paid team term', async () => {
+    const api = apiFor(me('active', 'free', { tokens: { balance: 35 } }));
+    api.getTeamSubscription = vi.fn().mockResolvedValue(response(contract));
+    show(api);
+    await screen.findByText('Billing.TEAM_ACTIVE');
+    expect(await screen.findByText('Free access')).toBeTruthy();
+    expect(screen.getAllByText('Balance 35 tokens')).toHaveLength(2);
+  });
+
+  it('confirms ordinary cancellation and fetches the paid ending term', async () => {
+    const api = { getTeamSubscription: vi.fn().mockResolvedValue(response(contract)),
+      cancelContract: vi.fn(async () => {
+        api.getTeamSubscription.mockResolvedValue(response({ ...contract, renews: false, can_cancel: false, cancel_at_period_end: true }));
+        return {};
+      }) };
+    show(api);
+    fireEvent.click(await screen.findByText('Billing.TEAM_CANCEL_END'));
+    expect(api.cancelContract).not.toHaveBeenCalled();
+    expect(screen.queryByText('Billing.CANCEL_EXTRAORDINARY')).toBeNull();
+    fireEvent.click(await screen.findByText('Billing.CANCEL_SUBMIT'));
+    expect(await screen.findByText('Billing.TEAM_NO_RENEWAL')).toBeTruthy();
+    expect(api.cancelContract).toHaveBeenCalledWith(contract.reference, { cancellation_type: 'ordinary' });
+    expect(api.getTeamSubscription).toHaveBeenCalledTimes(3);
+    expect(screen.queryByText('Continue')).toBeNull();
+    expect(screen.queryByText('Billing.TEAM_CANCEL_END')).toBeNull();
+  });
+
+  it('preserves the active term after a failed cancellation', async () => {
+    const api = { getTeamSubscription: vi.fn().mockResolvedValue(response(contract)),
+      cancelContract: vi.fn().mockRejectedValue(new Error('failed')) };
+    show(api);
+    fireEvent.click(await screen.findByText('Billing.TEAM_CANCEL_END'));
+    fireEvent.click(await screen.findByText('Billing.CANCEL_SUBMIT'));
+    await screen.findByText('Billing.CANCEL_ERROR');
+    expect(screen.getByText('Billing.TEAM_ACTIVE')).toBeTruthy();
+    expect(screen.queryByText('Billing.TEAM_NO_RENEWAL')).toBeNull();
+  });
+
+  it('rejects a different contract at the portal preflight', async () => {
+    const api = { getTeamSubscription: vi.fn().mockResolvedValueOnce(response(contract))
+      .mockResolvedValue(response({ ...contract, reference: 'new_contract', can_portal: false })),
+      openPortal: vi.fn() };
+    show(api);
+    fireEvent.click(await screen.findByText('Manage'));
+    await waitFor(() => expect(screen.getByText('Manage').closest('button').disabled).toBe(true));
+    expect(api.openPortal).not.toHaveBeenCalled();
+  });
+
+  it('reloads pending data after errors and never follows an untrusted portal redirect', async () => {
+    const redirect = vi.fn();
+    const api = { getTeamSubscription: vi.fn().mockRejectedValueOnce(new Error())
+      .mockResolvedValueOnce(response(null)).mockResolvedValue(response(contract)),
+      openPortal: vi.fn().mockResolvedValue({ url: 'https://untrusted.invalid' }) };
+    show(api, redirect);
+    await screen.findByText('Load error');
+    fireEvent.click(screen.getByText('Retry'));
+    await screen.findByText('Billing.CHECKOUT_PENDING');
+    expect(screen.queryByText('Continue')).toBeNull();
+    fireEvent.click(screen.getByText('Retry'));
+    fireEvent.click(await screen.findByText('Manage'));
+    await screen.findByText('Portal error');
+    expect(api.openPortal).toHaveBeenCalledWith(contract.reference);
+    expect(redirect).not.toHaveBeenCalled();
+  });
+});

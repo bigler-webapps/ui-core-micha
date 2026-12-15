@@ -3,7 +3,7 @@ import { Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, 
 import { useTranslation } from 'react-i18next';
 import { formatDate } from './format';
 
-export function CancellationDialog({ open, contract, api, onClose, onCancelled }) {
+export function CancellationDialog({ open, contract, api, onClose, onCancelled, termEndOnly = false }) {
   const { t, i18n } = useTranslation();
   const [type, setType] = useState('ordinary');
   const [requestedEndDate, setRequestedEndDate] = useState('');
@@ -48,10 +48,10 @@ export function CancellationDialog({ open, contract, api, onClose, onCancelled }
           <FormLabel id={typeLabelId}>{t('Billing.CANCEL_TYPE_LABEL')}</FormLabel>
           <RadioGroup aria-labelledby={typeLabelId} value={type} onChange={(event) => { setType(event.target.value); setError(false); }}>
             <FormControlLabel value="ordinary" control={<Radio />} label={t('Billing.CANCEL_ORDINARY')} />
-            <FormControlLabel value="extraordinary" control={<Radio />} label={t('Billing.CANCEL_EXTRAORDINARY')} />
+            {!termEndOnly && <FormControlLabel value="extraordinary" control={<Radio />} label={t('Billing.CANCEL_EXTRAORDINARY')} />}
           </RadioGroup>
         </FormControl>
-        <TextField type="date" label={t('Billing.CANCEL_REQUESTED_END_DATE')} value={requestedEndDate} onChange={(event) => setRequestedEndDate(event.target.value)} InputLabelProps={{ shrink: true }} />
+        {!termEndOnly && <TextField type="date" label={t('Billing.CANCEL_REQUESTED_END_DATE')} value={requestedEndDate} onChange={(event) => setRequestedEndDate(event.target.value)} InputLabelProps={{ shrink: true }} />}
         {type === 'extraordinary' && <TextField label={t('Billing.CANCEL_REASON')} value={reason} onChange={(event) => { setReason(event.target.value); if (event.target.value.trim()) setError(false); }} required error={error === 'reason'} helperText={error === 'reason' ? t('Billing.CANCEL_REASON_REQUIRED') : undefined} inputProps={{ maxLength: 2000 }} multiline minRows={3} />}
         {error === 'request' && <Alert severity="error">{t('Billing.CANCEL_ERROR')}</Alert>}
         {state === 'submitting' && <Typography role="status"><CircularProgress size={16} /> {t('Billing.LOADING')}</Typography>}

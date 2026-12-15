@@ -12,6 +12,21 @@ beforeEach(() => {
   for (const method of ['get', 'post', 'delete']) apiClient[method].mockReset().mockResolvedValue({ data: { method } });
 });
 
+it('scopes recurring checkout and excludes browser amounts and roles', async () => {
+  const api = createBillingApi({}, { apiBase: '/api/maana/billing/' });
+  await api.getTeamSubscription();
+  expect(apiClient.get).toHaveBeenCalledWith('/api/maana/billing/me/', { params: { team_subscriptions: 1 } });
+  const request = { key: 'team_5', interval: 'year', currency: 'chf', locale: 'de', offer_revision: 7,
+    team_uuid: '11111111-1111-4111-8111-111111111111', idempotencyKey: '0123456789abcdef', amount: 42, role: 'admin' };
+  await api.startTeamSubscription(request);
+  expect(apiClient.post).toHaveBeenCalledWith('/api/maana/billing/checkout/', {
+    plan_key: 'team_5', term: 'year', currency: 'chf', locale: 'de', offer_revision: 7,
+    team_uuid: request.team_uuid, idempotency_key: request.idempotencyKey,
+  });
+  await expect(api.startTeamSubscription({ ...request, team_uuid: undefined })).rejects.toThrow();
+  expect(apiClient.post).toHaveBeenCalledTimes(1);
+});
+
 describe('published offer helpers', () => {
   const row = { key: 'annual', kind: 'subscription', interval: 'year', prices: { chf: 1000, eur: 900 }, offer_revision: 3, token_allowance: 20, credit_per_month: 20 };
   const me = { plans: [row], effective: { group: 'user', purchase_allowed: true } };

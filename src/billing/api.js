@@ -1,6 +1,9 @@
 import apiClient from '../auth/apiClient';
 import { billingApiUrls } from './wire';
 
+export const isTeamUuid = (value) => typeof value === 'string'
+  && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
+
 // Object-bound consumers supply their own project endpoints. A newly constructed
 // personal client has different function identities from defaultBillingApi.
 const personalEndpoints = new WeakSet();
@@ -16,6 +19,17 @@ export function createBillingApi(overrides = {}, { apiBase = '/api/billing/' } =
   const data = (request) => request.then((response) => response.data);
   const validToken = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(value);
   const defaults = {
+    getTeamSubscription: () => data(apiClient.get(urls.me, { params: { team_subscriptions: 1 } })),
+    startTeamSubscription: ({ key, interval, currency, offer_revision, team_uuid, idempotencyKey, locale }) => {
+      if (!validToken(idempotencyKey) || !isTeamUuid(team_uuid) || !['month', 'year'].includes(interval)
+        || !Number.isSafeInteger(offer_revision) || offer_revision <= 0 || !['chf', 'eur'].includes(currency)
+        || !['de', 'en', 'fr'].includes(locale) || typeof key !== 'string' || !key.trim()) {
+        return Promise.reject(new TypeError('Invalid team subscription selection'));
+      }
+      return data(apiClient.post(urls.checkout, {
+        plan_key: key, term: interval, currency, offer_revision, team_uuid, idempotency_key: idempotencyKey, locale,
+      }));
+    },
     getMe: () => data(apiClient.get(urls.me)),
     startCheckout: (planKey, options) => {
       const published = ['offerRevision', 'term', 'currency', 'locale'].some((key) => Object.prototype.hasOwnProperty.call(options || {}, key));

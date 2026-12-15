@@ -10,6 +10,7 @@ import { BillingAccessCell } from '../src/billing/BillingAccessCell';
 import { useBillingUsersColumn } from '../src/billing/useBillingUsersColumn';
 import { UserListComponent } from '../src/components/UserListComponent';
 import { SubscriptionSection } from '../src/billing/SubscriptionSection';
+import { PlanPicker } from '../src/billing/PlanPicker';
 import i18next from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { createUiCoreTranslations } from '../src/i18n/uiCoreTranslations';
@@ -1123,7 +1124,49 @@ function BillingOriginsEntry() {
   </Stack>;
 }
 
+function TeamSubscriptionEntry({ scene }) {
+  const offers = ['month', 'year'].flatMap((interval) => [
+    { id: `team5-${interval}`, name: 'Team 5', interval, seats: 5, monthlyTokens: 10000, prices: { chf: interval === 'year' ? 120000 : 12000, eur: interval === 'year' ? 110000 : 11000 } },
+    { id: `team10-${interval}`, name: 'Team 10', interval, seats: 10, monthlyTokens: 20000, prices: { chf: interval === 'year' ? 220000 : 22000, eur: interval === 'year' ? 200000 : 20000 } },
+  ]);
+  const teamScope = { app: 'maana', team_uuid: '11111111-1111-4111-8111-111111111111' };
+  const api = useMemo(() => {
+    const plans = offers.map(({ name, seats, interval, prices, monthlyTokens }) => ({
+      key: 'team_' + seats, kind: 'team_subscription', name, seats, interval, prices,
+      credit_per_month: monthlyTokens, offer_revision: 7,
+    }));
+    const ending = scene === 'team-ending';
+    const contract = scene === 'team-offer' ? null : {
+      reference: 'demo_team_5', plan_key: 'team_5', interval: 'year', currency: 'chf',
+      amount_cents: 120000, seats: 5, credit_per_month: 10000,
+      current_period_start: '2027-01-01T00:00:00Z', current_period_end: '2028-01-01T00:00:00Z',
+      renews: !ending, cancel_at_period_end: ending, can_cancel: !ending, can_portal: true,
+    };
+    return {
+      getTeamSubscription: async () => ({ plans, team_subscription: {
+        team_uuid: teamScope.team_uuid, can_purchase: !contract, pending: false, contract: contract && { ...contract },
+      } }),
+      startTeamSubscription: async () => ({ url: 'https://checkout.stripe.com/demo' }),
+      openPortal: async () => ({ url: 'https://billing.stripe.com/demo' }),
+      cancelContract: async () => {
+        Object.assign(contract, { renews: false, cancel_at_period_end: true, can_cancel: false });
+        return {};
+      },
+    };
+  }, [scene]);
+  const Component = scene === 'team-offer' ? PlanPicker : SubscriptionSection;
+  return <I18nextProvider i18n={setupI18n}><AuthContext.Provider value={{ user: { id: 14 } }}>
+    <Stack sx={{ maxWidth: 820, mx: 'auto', p: 2 }}>
+      <Component teamSubscriptions recurringTeamScope={teamScope} teamName="Team Nord" api={api}
+        initialInterval="year" initialTeamOffer="team_5" redirect={() => {}} />
+    </Stack>
+  </AuthContext.Provider></I18nextProvider>;
+}
+
 export const entries = [
+  ...['team-offer', 'team-contract', 'team-ending'].map((id) => ({
+    id, label: `Billing / ${id}`, Component: () => <TeamSubscriptionEntry scene={id} />, fullViewport: true,
+  })),
   { id: 'chat-object-grants', label: 'Chat / Object scope grants (?fixture=picker opens the picker)', Component: ObjectGrantsEntry, fullViewport: true },
   { id: 'external-ai-consent-objects', label: 'External AI / Consent with object scope', Component: ObjectConsentEntry, fullViewport: true },
   { id: 'theme-baseline', label: 'Theme / Shared baseline', Component: ThemeBaselineEntry },
