@@ -20,6 +20,12 @@ Show recurring team choices only for a capable app and a verified team context. 
 - Replaces / removes: none. Deliberately keeps: personal plans, one-time team and token packages, seat controls, portal, cancellation confirmation, withdrawal and purchase history, error states, help, locale handling and host navigation. No redesign of surrounding controls, payment SDK, extra dependencies, new release, consumer pins or activation.
 - Carried: none
 
+## A. Operator decisions (2026-12-15)
+
+2026-12-15 operator exception: the current UCM Orchestrator implements the remaining integration, views, synthetic harness and tests directly as author. No additional initial implementer. All review and acceptance gates remain.
+
+2026-12-15 operator decision (WS-GOV-94): retain the display draft and authorize one High implementation dispatch for API integration against DCM-BILL-22's Recurring team API. No implementation retry on BLOCKED. Show the selected annual offer with renewal and token expiry, and make term-end cancellation explicit.
+
 ## Tier and prerequisites
 
 Tier 3 · Effort: 6/10 · shared core and payments. Gate #1 required. The DCM-BILL-22 contract and synthetic examples support independent development. A release and app adoption each require separate approval.
@@ -101,10 +107,37 @@ Use orchestrate-codex for the approved scope, independent review, security and p
 
 ## Gate record
 
+2026-12-15 — WS-GOV-94, BCO coordination 01a27611-4c49-7390-baa4-22ba243ca1c5, Operator reply (call_bb8d2eb3a34c4333af08aaf2a820c8b7) explicitly authorized direct implementation by the existing Orchestrator after the High blockage. Author is Codex/gpt-6.3-astra. Independent UI, general and security review required.
+
+2026-12-15 — BCO coordination 01a27611-4c49-7390-baa4-22ba243ca1c5, Operator reply (call_0db8f83aae1a46e5bfd11af10df9aaa7) approved retaining the display and one High API implementation dispatch. The first medium worker returned BLOCKED without edits because API fields were unspecified. The Orchestrator prematurely started a separate medium display worker before receiving this exception. It returned DONE. The subsequent operator decision retains its work. No further implementation retry if blocked.
+
 Gate #1 approved by the operator 2026-12-15 (BCO coordination chat 01a27611-4c49-7390-baa4-22ba243ca1c5, reply to call_8d30b7d0d0b849048aa07900d677d740). Implement DCM-BILL-22 at 293e1ce, UCM-BILL-14 at 84e3331 with prototype 441ab49, and the BCO-AI-6 amendment at 965190d in parallel using the same synthetic contract. Only the previously approved single High retry applies to BCO-AI-6 part 1c. No release, app pin, live payment, activation or promotion.
 
 2026-12-15 — Operator requested preparation of recurring team subscriptions with monthly credits in the BCO coordination chat 01a27611-4c49-7390-baa4-22ba243ca1c5 (call_63b10c61e760481ea11920f9b68baa5b). The operator selected prototype authoring in this chat (call_de7f8e836a3b43069e657803a76fc86f). Gate #1 pending.
 
 ## Completion
 
-No implementation or acceptance evidence yet.
+Final review: codex/gpt-6.1-terra · lenses: requirements, engineering, tests, sec_review, ui_review · 14 raised · 10 accepted · worst accepted: defect · carried: 0.
+
+Round 2: requirements catalogue finding and associated test gap accepted, engineering and UI duplicates. WS-GOV-194 self-check: The reviewed picker guard now uses the legacy catalogue precedence me.plans then plans. One guard and its regression test only. No changes to authorization, payment or redirects. Inspected both inputs. Final tests.py 193 passed in 16 files, acceptance T1 93 passed. Synthetic scenes use neither input and are unaffected. The previous PlanPicker only initiates catalogue refresh for supplied published plans, so no new implicit fetch was introduced. The reload concern assumes an eligible response during a pending payment. DCM-BILL-22 published_checkout reserves the team claim before checkout, team_state reports pending and the UI requests it again on mount and preflight. A browser flag cannot override that authority. Both security reviews were clean. No open carried defects. Operator judgement of all three V rows is still required before done.
+
+2026-12-15 — Direct implementation resumed under call_bb8d2eb3a34c4333af08aaf2a820c8b7. The prior blockage below is historical. The Orchestrator also implemented the review corrections under the same exception. Opt in with teamSubscriptions, an explicit app-scoped api, recurringTeamScope (app and team_uuid), teamName and the signed-in AuthContext. Existing teamScope still selects one-time team billing. No consumer change or activation. The three harness routes use synthetic API responses with the actual components. The synthetic server period end is 1 January 2028 UTC for both renewal and effective cancellation, displayed directly per DCM rather than inferring a previous date.
+
+Round 1: Codex/gpt-6.1-terra, requirements, engineering, tests, sec_review, ui_review. Eight defects addressed: preserve legacy controls, stable checkout retry identity, pending latch, retry selection, available interval fallback, cancellation error evidence, changed contract evidence and valid currency selection. The ninth finding concerns missing operator judgement. The WO explicitly leaves that decision open when no verified synthetic seed is available. It blocks done, with no exception claimed. Security reported no findings.
+
+After corrections: tests.py affected set 16/16 files, 192 passed, no skips (402caf7+591b4e4d). Acceptance T1 passed 92 tests. TEAM14-V1, TEAM14-V2 and TEAM14-V3 each captured at 375 and 1280 px, including prototype pairs. Operator comparison: .claude/scratch/acceptance-UCM-BILL-14/comparison.html (402caf7+e809509b). No synthetic seed authorization, all three visual verdicts pending. Part B: accurate.
+
+2026-12-15 — BLOCKED. The single authorized Codex/gpt-6.1-terra High dispatch read the integration brief and returned BLOCKED without edits or tests. No retry. The display-only teamView callbacks lack verified server, team and account binding. The dev harness still uses display props. V1 lacks the selected offer, renewal and monthly token expiry terms. V2 cancellation needs explicit term-end wording. The worker reported anchor_not_found in generated design context, although the pinned HTML is unchanged and the runner captured every pair. Evidence below covers the draft only. Integration, independent reviews, final scoped tests, all six updated captures and operator judgement remain open. No landing.
+
+
+<!-- acceptance:begin -->
+Acceptance (local-stack, ; derived cause: none)
+
+| ID | Type | Status | Run time | Evidence | Reason |
+|---|---|---|---|---|---|
+| UCM-BILL-14-T1 | T | pass | 2026-12-15 01:41 | .claude/scratch/acceptance-UCM-BILL-14 @402caf7+90a0a8ad; scope frontend, 93 tests; wall 5.61s; reported test time 1.78s; files/classes: tests/billingPlanPicker.test.jsx 1.78s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 12.15s; reported test time 0.90s; files/classes: tests/billingPurchases.test.jsx 0.90s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 18.65s; reported test time 1.17s; files/classes: tests/billingSubscriptionSection.test.jsx 1.17s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 19.19s; reported test time 0.02s; files/classes: tests/billingApi.test.js 0.02s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 19.79s; reported test time 0.01s; files/classes: tests/billingCheckoutContext.test.js 0.01s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 37.57s; reported test time 0.85s; files/classes: tests/billingContracts.test.jsx 0.85s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| TEAM14-V1 | V | unverified | 2026-12-15 01:39 | .claude/scratch/acceptance-UCM-BILL-14 @402caf7+f0d32133; 375px unverified: environment.synthetic_seed.command declaration required, 1280px unverified: environment.synthetic_seed.command declaration required | environment.synthetic_seed.command declaration required |
+| TEAM14-V2 | V | unverified | 2026-12-15 01:39 | .claude/scratch/acceptance-UCM-BILL-14 @402caf7+f0d32133; 375px unverified: environment.synthetic_seed.command declaration required, 1280px unverified: environment.synthetic_seed.command declaration required | environment.synthetic_seed.command declaration required |
+| TEAM14-V3 | V | unverified | 2026-12-15 01:39 | .claude/scratch/acceptance-UCM-BILL-14 @402caf7+f0d32133; 375px unverified: environment.synthetic_seed.command declaration required, 1280px unverified: environment.synthetic_seed.command declaration required | environment.synthetic_seed.command declaration required |
+<!-- acceptance:end -->
+Initial dispatch validation rejected a duplicate preamble before model startup. Both medium runs used Codex/gpt-6.1-terra. The Orchestrator corrected the three harness routes after the display run.
