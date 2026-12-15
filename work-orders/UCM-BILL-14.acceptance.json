@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "wo": "UCM-BILL-14",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "scope": "frontend",
+    "prototype_dir": "work-orders/assets"
+  },
+  "actors": {
+    "payer": {}
+  },
+  "criteria": [
+    {
+      "id": "UCM-BILL-14-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingPlanPicker.test.jsx",
+        "tests/billingPurchases.test.jsx",
+        "tests/billingSubscriptionSection.test.jsx",
+        "tests/billingApi.test.js",
+        "tests/billingCheckoutContext.test.js",
+        "tests/billingContracts.test.jsx"
+      ]
+    },
+    {
+      "id": "TEAM14-V1",
+      "type": "V",
+      "actor": "payer",
+      "state": "Annual CHF offer for Team Nord",
+      "criterion": "The team name and interval selector are visible. The CHF and EUR options appear. Each offer shows its seats and annual price. Tokens are labelled per month. A payment button is visible.",
+      "route": "/#team-offer",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "app-prototype.html?scene=team-offer",
+      "prototype_target_by_width": {
+        "375": {
+          "text": "375 px · Team Nord",
+          "capture": "#team-375"
+        },
+        "1280": {
+          "text": "1280 px · Team Nord",
+          "capture": "#team-1280"
+        }
+      }
+    },
+    {
+      "id": "TEAM14-V2",
+      "type": "V",
+      "actor": "payer",
+      "state": "Active annual contract for Team Nord",
+      "criterion": "The team name, annual amount and monthly token credit are visible. The next renewal date and term-end cancellation action are visible.",
+      "route": "/#team-contract",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "app-prototype.html?scene=team-contract",
+      "prototype_target_by_width": {
+        "375": {
+          "text": "375 px · Team Nord",
+          "capture": "#team-375"
+        },
+        "1280": {
+          "text": "1280 px · Team Nord",
+          "capture": "#team-1280"
+        }
+      }
+    },
+    {
+      "id": "TEAM14-V3",
+      "type": "V",
+      "actor": "payer",
+      "state": "Cancelled annual contract for Team Nord",
+      "criterion": "The contract displays its end date, monthly team credit and a statement that renewal has ended. The payment management action is visible.",
+      "route": "/#team-ending",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "app-prototype.html?scene=team-ending",
+      "prototype_target_by_width": {
+        "375": {
+          "text": "375 px · Team Nord",
+          "capture": "#team-375"
+        },
+        "1280": {
+          "text": "1280 px · Team Nord",
+          "capture": "#team-1280"
+        }
+      }
+    }
+  ]
+}
