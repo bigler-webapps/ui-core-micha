@@ -3,6 +3,10 @@ import { Alert, Box, Button, Card, FormControlLabel, Radio, RadioGroup, Stack, T
 import { useTranslation } from 'react-i18next';
 import { formatTeamInstant, formatPrice, formatTokens } from './format';
 
+export const TEAM_OFFER_CARD_SX = { borderColor: 'divider', width: { xs: '100%', sm: 'calc(50% - 8px)' } };
+export const TEAM_OFFER_SELECTED_CARD_SX = { borderColor: 'primary.main', width: { xs: '100%', sm: 'calc(50% - 8px)' } };
+export const TEAM_OFFER_LABEL_SX = { m: 0, p: 2, width: '100%', alignItems: 'flex-start' };
+
 const validOffer = (o) => o && typeof o.id === 'string' && o.id && typeof o.name === 'string' && o.name && ['month', 'year'].includes(o.interval) && Number.isSafeInteger(o.seats) && o.seats > 0 && Number.isSafeInteger(o.monthlyTokens) && o.monthlyTokens > 0 && o.prices && Number.isSafeInteger(o.prices.chf) && o.prices.chf > 0;
 const validPrice = (value) => Number.isSafeInteger(value) && value > 0;
 
@@ -33,7 +37,7 @@ function TeamOfferSelection({ view, onCheckout }) {
       <ToggleButtonGroup disabled={view.busy} exclusive value={currency} aria-label={t('Billing.CURRENCY')} onChange={(_, v) => { if (v) { setCurrency(v); if (!validPrice(chosen?.prices[v])) setSelected(null); } }}><ToggleButton value="chf">CHF</ToggleButton><ToggleButton value="eur">EUR</ToggleButton></ToggleButtonGroup>
     </Stack>
     <RadioGroup row aria-label={t('Billing.PLANS')} value={chosen ? JSON.stringify(chosen) : ''} onChange={(e) => setSelected(e.target.value)} sx={{ gap: 2 }}>
-      {rows.map((o, index) => <Card variant="outlined" key={`${o.id}-${index}`} sx={{ borderColor: chosen === o ? 'primary.main' : 'divider', width: { xs: '100%', sm: 'calc(50% - 8px)' } }}><FormControlLabel value={JSON.stringify(o)} disabled={!validPrice(o.prices[currency]) || rows.filter((candidate) => candidate.id === o.id).length !== 1 || view.busy === true} control={<Radio />} sx={{ m: 0, p: 2, width: '100%', alignItems: 'flex-start' }} disableTypography label={<Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}><Typography variant="h6">{o.name} · {t('Billing.SEATS', { count: o.seats })}</Typography><Typography>{validPrice(o.prices[currency]) ? `${formatPrice(o.prices[currency], i18n.language, currency)} ${t(suffix)}` : t('Billing.CURRENCY_UNAVAILABLE')}</Typography><Typography>{t('Billing.TOKENS_MONTHLY', { tokens: formatTokens(o.monthlyTokens, i18n.language) })}</Typography></Stack>} /></Card>)}
+      {rows.map((o, index) => <Card variant="outlined" key={`${o.id}-${index}`} sx={chosen === o ? TEAM_OFFER_SELECTED_CARD_SX : TEAM_OFFER_CARD_SX}><FormControlLabel value={JSON.stringify(o)} disabled={!validPrice(o.prices[currency]) || rows.filter((candidate) => candidate.id === o.id).length !== 1 || view.busy === true} control={<Radio />} sx={TEAM_OFFER_LABEL_SX} disableTypography label={<Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}><Typography variant="h6">{o.name} · {t('Billing.SEATS', { count: o.seats })}</Typography><Typography>{validPrice(o.prices[currency]) ? `${formatPrice(o.prices[currency], i18n.language, currency)} ${t(suffix)}` : t('Billing.CURRENCY_UNAVAILABLE')}</Typography><Typography>{t('Billing.TOKENS_MONTHLY', { tokens: formatTokens(o.monthlyTokens, i18n.language) })}</Typography></Stack>} /></Card>)}
     </RadioGroup>
     {rows.length === 0 && <Alert severity="info">{t('Billing.TEAM_OFFERS_EMPTY')}</Alert>}
     {chosen && validPrice(chosen.prices[currency]) && <Stack spacing={1}>

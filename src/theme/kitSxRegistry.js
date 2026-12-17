@@ -115,6 +115,7 @@ import { TOKEN_BALANCE_BADGE_SX } from '../billing/TokenBalanceBadge';
 import { PLAN_PICKER_ALERT_SX, PLAN_PICKER_CARD_SX, PLAN_PICKER_LABEL_SX, PLAN_PICKER_SELECTED_CARD_SX } from '../billing/PlanPicker';
 import { SUBSCRIPTION_SECTION_ALERT_SX, SUBSCRIPTION_SECTION_SEAT_ADD_SX, SUBSCRIPTION_SECTION_SEAT_SELECT_SX } from '../billing/SubscriptionSection';
 import { TEAM_BILLING_SEAT_SELECT_SX } from '../billing/TeamBillingSection';
+import { TEAM_OFFER_LABEL_SX } from '../billing/TeamSubscriptionView';
 import { WITHDRAWAL_DIALOG_ALERT_SX } from '../billing/WithdrawalDialog';
 import { WITHDRAWAL_SECTION_ALERT_SX } from '../billing/WithdrawalSection';
 import { FREE_ACCESS_SWITCH_ALERT_SX } from '../billing/FreeAccessSwitch';
@@ -219,6 +220,7 @@ const SX_EXPORTS = {
   SUBSCRIPTION_SECTION_SEAT_SELECT_SX,
   SUBSCRIPTION_SECTION_SEAT_ADD_SX,
   TEAM_BILLING_SEAT_SELECT_SX,
+  TEAM_OFFER_LABEL_SX,
   CONTRACT_SUMMARY_CANCEL_BUTTON_SX,
   WITHDRAWAL_DIALOG_ALERT_SX,
   WITHDRAWAL_SECTION_ALERT_SX,
@@ -359,6 +361,7 @@ export const KIT_COMPONENT_SX_REGISTRY = [
   entry('PlanPicker.selectedCard', 'MuiCard', PLAN_PICKER_SELECTED_CARD_SX),
   entry('PlanPicker.label', 'MuiFormControlLabel', PLAN_PICKER_LABEL_SX),
   entry('PlanPicker.alert', 'MuiAlert', PLAN_PICKER_ALERT_SX),
+  entry('TeamSubscriptionView.offerLabel', 'MuiFormControlLabel', TEAM_OFFER_LABEL_SX),
   entry('SubscriptionSection.alert', 'MuiAlert', SUBSCRIPTION_SECTION_ALERT_SX),
   entry('SubscriptionSection.seatSelect', 'MuiTextField', SUBSCRIPTION_SECTION_SEAT_SELECT_SX),
   entry('SubscriptionSection.seatAdd', 'MuiButton', SUBSCRIPTION_SECTION_SEAT_ADD_SX),
