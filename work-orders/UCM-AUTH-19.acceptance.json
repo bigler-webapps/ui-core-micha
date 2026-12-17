@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "wo": "UCM-AUTH-19",
+  "criteria": [
+    {
+      "id": "UCM-AUTH-19-T1",
+      "type": "T",
+      "scope": "frontend"
+    }
+  ]
+}
