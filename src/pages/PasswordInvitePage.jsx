@@ -8,6 +8,20 @@ import { PasswordSetForm } from '../components/PasswordSetForm';
 import { verifyResetToken, setNewPassword } from '../auth/authApi';
 import { resolveErrorText } from '../utils/resolveErrorText';
 
+// Django's uid is base64url and the token is `<base36 ts>-<hash>`: letters,
+// digits, `-` and `_` only. Anything else in the link (`/`, `.`, `?`, `%`)
+// could steer the API path, so such a link is treated as invalid.
+const LINK_SEGMENT_PATTERN = /^[A-Za-z0-9_-]+$/;
+
+function hasValidLinkShape(uid, token) {
+  return (
+    typeof uid === 'string' &&
+    typeof token === 'string' &&
+    LINK_SEGMENT_PATTERN.test(uid) &&
+    LINK_SEGMENT_PATTERN.test(token)
+  );
+}
+
 export function PasswordInvitePage() {
   const { uid, token } = useParams();
   const location = useLocation();
@@ -36,7 +50,7 @@ export function PasswordInvitePage() {
     : 'Auth.PAGE_RESET_PASSWORD_SUBTITLE';
 
   useEffect(() => {
-    if (!uid || !token) {
+    if (!uid || !token || !hasValidLinkShape(uid, token)) {
       setErrorKey(t('Auth.RESET_LINK_INVALID'));
       setChecked(true);
       return;
@@ -56,7 +70,7 @@ export function PasswordInvitePage() {
   }, [uid, token]);
 
   const handleSubmit = async (newPassword) => {
-    if (!uid || !token) {
+    if (!uid || !token || !hasValidLinkShape(uid, token)) {
       return;
     }
 

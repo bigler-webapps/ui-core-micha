@@ -121,6 +121,34 @@ describe('PasswordInvitePage auth flow', () => {
     expect(screen.queryByLabelText('Confirm password')).toBeNull();
   });
 
+  it('verifies a well-formed link with the unchanged arguments', async () => {
+    renderPage('/reset/MQ_a-b/c1x2-0123abcdef');
+
+    await waitFor(() => expect(screen.getByLabelText('New password')).toBeTruthy());
+    expect(authApi.verifyResetToken).toHaveBeenCalledWith('MQ_a-b', 'c1x2-0123abcdef');
+  });
+
+  it('verifies a well-formed invite link with the unchanged arguments', async () => {
+    renderPage('/invite/MQ_a-b/c1x2-0123abcdef');
+
+    await waitFor(() => expect(screen.getByLabelText('New password')).toBeTruthy());
+    expect(authApi.verifyResetToken).toHaveBeenCalledWith('MQ_a-b', 'c1x2-0123abcdef');
+  });
+
+  it.each([
+    ['a uid with a path traversal', '/reset/..%2Fadmin/token'],
+    ['a uid with an encoded slash', '/reset/a%2Fb/token'],
+    ['a token with a query character', '/reset/uid/tok%3Fx%3D1'],
+    ['a token with a dot', '/invite/uid/tok.en'],
+  ])('sends no request and shows the invalid-link state for %s', async (_label, route) => {
+    renderPage(route);
+
+    await waitFor(() => expect(screen.getByText('The link is invalid or expired.')).toBeTruthy());
+    expect(screen.queryByLabelText('New password')).toBeNull();
+    expect(authApi.verifyResetToken).not.toHaveBeenCalled();
+    expect(authApi.setNewPassword).not.toHaveBeenCalled();
+  });
+
   it('shows confirmation and waits for an explicit login action after success', async () => {
     authApi.setNewPassword.mockResolvedValue({});
 

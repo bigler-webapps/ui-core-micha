@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.50.1 - UCM-AUTH-19
+
+Security (S279): `verifyResetToken` and `setNewPassword` encode `uid` and `token` with `encodeURIComponent` when they build the API path and refuse an empty, `.` or `..` segment without sending a request. `PasswordInvitePage` checks that both contain only letters, digits, `-` and `_` before any request; a reset or invite link that fails the check shows the existing invalid-link state. Valid links behave as before. Apps adopt the fix with their next pin bump.
+
 ## 4.50.0 - UCM-BILL-12, UCM-BILL-13, UCM-CHAT-32 through UCM-CHAT-35
 
 - Billing shows the selected team's package, remaining balance and individual allowance separately from personal credit. Team seat controls use the server's authorization and capacity checks.

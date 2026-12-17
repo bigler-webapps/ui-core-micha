@@ -176,9 +176,24 @@ export async function changePassword(currentPassword, newPassword) {
 }
 
 // Custom UID/Token Reset Flow
+// uid and token come from a link the user clicked, so they are untrusted path
+// segments: encode them, and refuse the ones encoding cannot make safe
+// (`encodeURIComponent` leaves `.` and `..` alone, and URL parsers resolve
+// those dot segments out of the reset path).
+function resetLinkPath(uid, token) {
+  if (typeof uid !== 'string' || typeof token !== 'string') {
+    throw new Error('Invalid reset link segment');
+  }
+  const segments = [uid, token].map((segment) => encodeURIComponent(segment));
+  if (segments.some((segment) => segment === '' || segment === '.' || segment === '..')) {
+    throw new Error('Invalid reset link segment');
+  }
+  return `${USERS_BASE}/password-reset/${segments[0]}/${segments[1]}/`;
+}
+
 export async function verifyResetToken(uid, token) {
   try {
-    const res = await apiClient.get(`${USERS_BASE}/password-reset/${uid}/${token}/`);
+    const res = await apiClient.get(resetLinkPath(uid, token));
     return res.data;
   } catch (error) {
     throw normaliseApiError(error, 'Auth.RESET_LINK_INVALID');
@@ -187,7 +202,7 @@ export async function verifyResetToken(uid, token) {
 
 export async function setNewPassword(uid, token, newPassword) {
   try {
-    const res = await apiClient.post(`${USERS_BASE}/password-reset/${uid}/${token}/`, { new_password: newPassword });
+    const res = await apiClient.post(resetLinkPath(uid, token), { new_password: newPassword });
     return res.data;
   } catch (error) {
     throw normaliseApiError(error, 'Auth.RESET_PASSWORD_FAILED');
