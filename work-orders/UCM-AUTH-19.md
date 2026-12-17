@@ -2,7 +2,7 @@
 
 WO-Format: 2
 
-# A. Envelope — authored by the Expertenchat
+## A. Envelope — authored by the Expertenchat
 
 ## Goal & expected outcome
 - Goal: a prepared reset or invite link can no longer make the page send a same-origin POST, carrying the CSRF header, to an endpoint the attacker chooses.
@@ -33,7 +33,7 @@ WO-Format: 2
 - Tier 3: authentication flow in a shared core, a patch release; consumers adopt it by pin bump.
 - Effort: 2/10.
 - No precondition.
-- Gate #1 pending (Gate record).
+- Gate #1 approved by the operator 2026-12-17 (see Gate record).
 
 ## Risks
 - **Real tokens contain a character outside the allowed set:** check Django's token generator format (`<ts>-<hash>`) and allauth's uid encoding before fixing the pattern.
@@ -80,6 +80,6 @@ Register through `wo.py` only. Commit on `main`. After the release, the Security
 
 - Operator decision 2026-12-17 in the Security chat: creating the WOs, "Ja, anlegen".
 - Rules set by the Security chat without a further operator decision, named for Gate #1: allow-list shape check plus encoding.
-- Gate #1 pending.
+- Gate #1 approved by the operator 2026-12-17 (Security chat: "Du kannst dann aber gerne auch Welle 2 starten", the operator's own handover request; covers the scope and the rules named above).
 
 ## Completion
