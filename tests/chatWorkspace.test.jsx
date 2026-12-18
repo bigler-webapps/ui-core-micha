@@ -83,7 +83,8 @@ describe('managed chat route binding', () => {
     let context = { mode: 'context', field_rules: [], detector_exclusions: ['synthetic'] };
     const api = routeApi();
     render(<ChatWorkspace api={api} activeChatId={7} getSendContext={() => context} />);
-    await screen.findByRole('button', { name: /Claude-Abo/ });
+    // First render of the file pays the cold MUI start; the default 1 s wait is too tight under load.
+    await screen.findByRole('button', { name: /Claude-Abo/ }, { timeout: 10000 });
     const socket = FakeSocket.instances.at(-1);
     act(() => socket.open());
     compose();

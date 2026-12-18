@@ -5,6 +5,17 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// ChatList and ConversationList import the @mui/icons-material barrel (~10k modules, over a
+// minute on a cold Windows checkout). The barrel is not under test here, so stub it the way
+// the chat and i18n suites do.
+const iconsBarrelStub = () => ({
+  Archive: () => null,
+  Campaign: () => null,
+  Groups: () => null,
+  MoreVert: () => null,
+  NotificationsOff: () => null,
+  Person: () => null,
+});
 const resolveSource = (base) => {
   for (const candidate of [base, `${base}.js`, `${base}.jsx`, `${base}.ts`, `${base}.tsx`, `${base}.mjs`, `${base}.cjs`, path.join(base, 'index.js'), path.join(base, 'index.jsx')]) {
     if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
@@ -88,6 +99,9 @@ describe('package sub-path entries', () => {
     vi.doMock('@mui/x-charts/ScatterChart', unavailable);
     vi.doMock('react-markdown', unavailable);
     vi.doMock('remark-gfm', unavailable);
+    // The icons barrel is not under test; stubbing it keeps the import of the
+    // whole main graph fast (the real barrel loads ~10k modules).
+    vi.doMock('@mui/icons-material', iconsBarrelStub);
 
     try {
       await expect(import('../src/index')).resolves.toBeDefined();
@@ -97,6 +111,7 @@ describe('package sub-path entries', () => {
       vi.doUnmock('@mui/x-charts/ScatterChart');
       vi.doUnmock('react-markdown');
       vi.doUnmock('remark-gfm');
+      vi.doUnmock('@mui/icons-material');
       vi.resetModules();
     }
   }, 60000);
@@ -108,10 +123,16 @@ describe('package sub-path entries', () => {
       ['../src/entries/markdown', ['MarkdownReply']],
     ];
 
-    for (const [modulePath, expectedNames] of entries) {
-      const namespace = await import(modulePath);
-      expect(Object.keys(namespace).sort()).toEqual([...expectedNames].sort());
-      for (const name of expectedNames) expect(namespace[name]).toBeDefined();
+    vi.doMock('@mui/icons-material', iconsBarrelStub);
+    try {
+      for (const [modulePath, expectedNames] of entries) {
+        const namespace = await import(modulePath);
+        expect(Object.keys(namespace).sort()).toEqual([...expectedNames].sort());
+        for (const name of expectedNames) expect(namespace[name]).toBeDefined();
+      }
+    } finally {
+      vi.doUnmock('@mui/icons-material');
+      vi.resetModules();
     }
   }, 30000);
   it('maps every sub-path in package.json to an emitted entry and declares the peers accordingly', () => {
