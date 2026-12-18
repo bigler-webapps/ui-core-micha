@@ -83,6 +83,7 @@ Register through `wo.py` only. Commit on `main`. After the release, the Security
 - Gate #1 approved by the operator 2026-12-17 (Security chat: "Du kannst dann aber gerne auch Welle 2 starten", the operator's own handover request; covers the scope and the rules named above).
 - Operator decision 2026-12-17 in the Orchestrator session ("Ja, selbst fixen", answering whether the Orchestrator writes the dot-segment fix itself while no writer route was available; WS-GOV-94 task-specific approval). Condition set by the Security chat the same day: an independent delta `sec_review` on exactly the fix diff before landing.
 - Operator decision 2026-12-18 (relayed by the Security chat): UCM-AUTH-19-T1 is not excepted; the stray `.tmp_cmp/` and `.tmp_codex_logs/` folders were moved out of the repo ("Ordner weg + neu") and `acceptance.py` is rerun only on the Security chat's go (host load). The row stays `fail` and the WO `in-review` until then.
+- Operator decision 2026-12-18 (source: operator in the Security chat, quoted "Timeouts anheben + 1 Lauf"; also given in this session as "Ja, Timeouts erhöhen"): after three consecutive environmental T1 failures, raise the test timeouts repo-wide as a red-test repair (vitest `testTimeout` 15 s, Testing Library `asyncUtilTimeout` 5 s; landed `ae0884d`, test configuration only) and run UCM-AUTH-19-T1 exactly once more on the Security chat's slot. If that run is red again, no further repair: the operator decides whether to except T1.
 
 ## Completion
 
