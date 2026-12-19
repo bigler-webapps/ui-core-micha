@@ -23,6 +23,7 @@ Repository token: `UCM`. New IDs use `UCM-<STREAM>-<n>`; existing IDs remain unc
 | `SHELL-*` | Shared app chrome and navigation shells (`UserMenu`, mobile bottom nav, secondary-navigation shell) — used since `SHELL-1`, documented here 2026-08-11 |
 | `TEST-*` | Consumer integration checks the kit ships for apps to run in their own suites |
 | `CI-*` | This repository's own CI workflows (dispatch-only verification runs; `publish.yml` stays the publish path) |
+| `DEPS-*` | Weekly dependency updates from `/weekly-dependencies` (WS-GOV-262, since WM-RT-88): one WO per ISO week on `main`, each ending with a version raise that publishes. Distinct from `DEP-*`. |
 
 Introduce a new prefix when none fits and add it here. New WOs always get a
 prefixed ID; never reuse a bare flat number across workstreams.
