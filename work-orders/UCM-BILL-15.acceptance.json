@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "wo": "UCM-BILL-15",
+  "criteria": [
+    {
+      "id": "SUB-T1",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "SUB-T2",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "SUB-T3",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "SUB-T4",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "SUB-T5",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "SUB-T6",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "SUB-T7",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "TEAM-T1",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "TEAM-T2",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "TEAM-T3",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "TEAM-T4",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "INV-T1",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "USR-T1",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "USR-T2",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "UCM-BILL-15-T1",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "UCM-BILL-15-T2",
+      "type": "T",
+      "scope": "frontend"
+    }
+  ]
+}
