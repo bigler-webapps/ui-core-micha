@@ -26,7 +26,7 @@ WO-Format: 2
 - Existing capabilities: `src/billing/` (api client, `useBilling`, `CheckoutStatus`, the token badge and cost preview), `UserListComponent` (`extraColumns`), `AccountPage` tabs, the dev harness `dev/entries.jsx`, `billingTranslations`.
 
 ## Scope + non-goals
-- In scope: everything under Expected outcome, the major version bump, `CHANGELOG.md` with the removed exports and the new contract.
+- In scope: everything under Expected outcome, the major version bump, `CHANGELOG.md` with the removed exports and the new contract. The changelog of this major also lists the breaking changes UCM-CHAT-36 landed without a bump (84a22a5): `ObjectScopePicker` and its sx entry removed, `ConsentSections` renamed `GrantsBody`, the `Chat.objects*` and `Chat.grants*` keys removed, and the chat dialog now rendering `ExternalAi.*` strings, so a host loads `uiCoreTranslations`.
 - Decided (operator decisions 2026-12-21): products are only monthly personal and team subscriptions and token packages; the trial is free, without card, once per account; withdrawal and refunds go through Stripe/Link; cancellation is in the app; prices per currency CHF, USD, EUR; member removal and invitation withdrawal need no confirmation; a member can leave; the Gruppe column replaces the access column; the expiry of single grants is no longer shown, only the expiring total with its date; group names User, Privilegiert, Operator.
 - Explicit non-goals / do-not-touch: any backend; any consuming app (each app's adoption WO); an app's project pages beyond the exported source badge and Abrechnung section; the chat components (UCM-CHAT-36); theme tokens.
 - Carried: none
