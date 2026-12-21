@@ -33,6 +33,26 @@
       "scope": "frontend"
     },
     {
+      "id": "SUB-T9",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "SUB-T10",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "SUB-T11",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "SUB-T8",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
       "id": "SUB-T7",
       "type": "T",
       "scope": "frontend"
@@ -54,6 +74,21 @@
     },
     {
       "id": "TEAM-T4",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "INV-T2",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "INV-T3",
+      "type": "T",
+      "scope": "frontend"
+    },
+    {
+      "id": "TEAM-T5",
       "type": "T",
       "scope": "frontend"
     },
