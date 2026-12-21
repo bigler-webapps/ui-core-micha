@@ -38,7 +38,7 @@ it('submits the approval and object selections in the native form', async () => 
   form.addEventListener('submit', (event) => { event.preventDefault(); sent.push(Object.fromEntries(new FormData(form, event.submitter))); });
   fireEvent.click(approve);
   expect(sent).toHaveLength(1);
-  expect(sent[0]).toMatchObject({ approved: 'true', group_ids: 'r', project_id: '1', csrfmiddlewaretoken: 'token', state: 'xyz' });
+  expect(sent[0]).toMatchObject({ approved: 'true', group_ids: 'r', effects: 'read', project_id: '1', csrfmiddlewaretoken: 'token', state: 'xyz' });
   expect(JSON.parse(sent[0].object_selection)).toEqual({ s: ['a'] });
 });
 it('offers retry after a failed project load', async () => {

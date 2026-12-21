@@ -10,7 +10,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key, i18n
 vi.mock('../src/auth/apiClient', () => ({ default: { get: vi.fn(), put: vi.fn() } }));
 import client from '../src/auth/apiClient';
 
-const catalogue = (label, enabled = true) => ({ supported: true, grant_revision: 'g', catalogue_revision: 'c', groups: [{ id: 'one', label, kind: 'read', enabled, editable: true, members: [] }] });
+const catalogue = (label, enabled = true) => ({ supported: true, grant_revision: 'g', catalogue_revision: 'c', groups: [{ id: 'one', label, enabled, editable: true, members: [] }] });
 const deferred = () => { let resolve; const promise = new Promise((r) => { resolve = r; }); return { promise, resolve }; };
 afterEach(() => { cleanup(); language = 'en'; vi.clearAllMocks(); });
 
@@ -32,14 +32,14 @@ it('refreshes translated labels, preserves a draft, and ignores an older languag
   fireEvent.click(await screen.findByRole('button', { name: 'Chat.grants' }));
   language = 'de';
   view.rerender(<ChatGroupGrants chatId={1} api={api} />);
-  expect(await screen.findByRole('switch', { name: 'Deutsch' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Deutsch' })).toBeTruthy();
   await act(async () => old.resolve(catalogue('English')));
-  expect(screen.queryByRole('switch', { name: 'English' })).toBeNull();
-  fireEvent.click(screen.getByRole('switch', { name: 'Deutsch' }));
+  expect(screen.queryByRole('button', { name: 'English' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Deutsch' }));
   api.getGroupGrants.mockResolvedValueOnce(catalogue('Français'));
   language = 'fr';
   view.rerender(<ChatGroupGrants chatId={1} api={api} />);
-  expect((await screen.findByRole('switch', { name: 'Français' })).checked).toBe(false);
+  expect((await screen.findByRole('button', { name: 'Français' })).getAttribute('aria-pressed')).toBe('false');
   expect(api.getGroupGrants).toHaveBeenLastCalledWith(1, { language: 'fr' });
 });
 
@@ -53,7 +53,7 @@ it('waits for an in-flight save before fetching the new language', async () => {
   view.rerender(<ChatGroupGrants chatId={1} api={api} />);
   expect(api.getGroupGrants).toHaveBeenCalledTimes(2);
   await act(async () => pending.resolve(catalogue('English', false)));
-  await waitFor(() => expect(screen.getByRole('switch', { name: 'Deutsch' }).checked).toBe(false));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Deutsch' }).getAttribute('aria-pressed')).toBe('false'));
 });
 
 it.each(['grant_revision', 'catalogue_revision'])('marks a preserved draft stale when %s changes during locale refresh', async (revision) => {
@@ -62,27 +62,41 @@ it.each(['grant_revision', 'catalogue_revision'])('marks a preserved draft stale
   const api = { getGroupGrants: vi.fn().mockResolvedValueOnce(initial).mockResolvedValueOnce(initial).mockResolvedValue(updated), saveGroupGrants: vi.fn() };
   const view = render(<ChatGroupGrants chatId={1} api={api} />);
   fireEvent.click(await screen.findByRole('button', { name: 'Chat.grants' }));
-  fireEvent.click(await screen.findByRole('switch', { name: 'English' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'English' }));
   language = 'de';
   view.rerender(<ChatGroupGrants chatId={1} api={api} />);
-  expect((await screen.findByRole('switch', { name: 'Deutsch' })).checked).toBe(false);
+  expect((await screen.findByRole('button', { name: 'Deutsch' })).getAttribute('aria-pressed')).toBe('false');
   expect(await screen.findByText('Chat.grantsStale')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Chat.save' }).disabled).toBe(true);
   expect(api.saveGroupGrants).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Chat.grantsReload' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Chat.save' }).disabled).toBe(false));
-  expect(screen.getByRole('switch', { name: 'Deutsch' }).checked).toBe(true);
+  expect(screen.getByRole('button', { name: 'Deutsch' }).getAttribute('aria-pressed')).toBe('true');
 });
 
+it('keeps an unsaved Vorschlagen toggle across a language refresh', async () => {
+  const offered = (label) => ({ ...catalogue(label), effects: ['read'], offers_proposals: true });
+  const api = { getGroupGrants: vi.fn().mockResolvedValueOnce(offered('English')).mockResolvedValueOnce(offered('English')).mockResolvedValue(offered('Deutsch')), saveGroupGrants: vi.fn() };
+  const view = render(<ChatGroupGrants chatId={1} api={api} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Chat.grants' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'ExternalAi.accessPropose' }));
+  expect(screen.getByRole('button', { name: 'ExternalAi.accessPropose' }).getAttribute('aria-pressed')).toBe('true');
+  language = 'de';
+  view.rerender(<ChatGroupGrants chatId={1} api={api} />);
+  expect(await screen.findByRole('button', { name: 'Deutsch' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'ExternalAi.accessPropose' }).getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByRole('button', { name: 'ExternalAi.accessRead' }).getAttribute('aria-pressed')).toBe('true');
+});
 
 it('updates the enabled group badge after saving', async () => {
-  const api = { getGroupGrants: vi.fn().mockResolvedValue(catalogue('English')), saveGroupGrants: vi.fn().mockResolvedValue(catalogue('English', false)) };
+  const withSecond = (first) => { const value = catalogue('English', first); value.groups.push({ id: 'two', label: 'Second', enabled: true, editable: true, members: [] }); return value; };
+  const api = { getGroupGrants: vi.fn().mockResolvedValue(withSecond(true)), saveGroupGrants: vi.fn().mockResolvedValue(withSecond(false)) };
   render(<ChatGroupGrants chatId={1} api={api} />);
   const trigger = await screen.findByRole('button', { name: 'Chat.grants' });
-  expect(trigger.textContent).toContain('1');
+  expect(trigger.textContent).toContain('2');
   fireEvent.click(trigger);
-  fireEvent.click(await screen.findByRole('switch', { name: 'English' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'English' }));
   fireEvent.click(screen.getByRole('button', { name: 'Chat.save' }));
   await screen.findByText('Chat.grantsSaved');
-  expect(trigger.textContent).toContain('0');
+  expect(trigger.textContent).toContain('1');
 });

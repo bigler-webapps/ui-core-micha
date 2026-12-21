@@ -82,7 +82,7 @@ it('uses server catalogues, resets selection on project change and submits a nat
   const form = container.querySelector('form');
   expect(form.method).toBe('post'); expect(form.getAttribute('action')).toBe('/api/mcp/authorize/');
   const fields = new FormData(form);
-  expect(fields.getAll('group_ids')).toEqual(['Budget']); expect(fields.get('project_id')).toBe('2');
+  expect(fields.getAll('group_ids')).toEqual(['Budget']); expect(fields.getAll('effects')).toEqual(['read']); expect(fields.get('project_id')).toBe('2');
   expect(fields.get('csrfmiddlewaretoken')).toBe('token'); expect(fields.get('state')).toBe('s');
   expect(screen.getByRole('button', { name: 'ExternalAi.deny' }).value).toBe('false');
   expect(screen.getByRole('button', { name: 'ExternalAi.approve' }).value).toBe('true');

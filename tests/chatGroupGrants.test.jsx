@@ -3,119 +3,87 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { chatTranslations } from '../src/i18n/chatTranslations';
+import { externalAiTranslations } from '../src/i18n/externalAiTranslations';
 import ChatGroupGrants from '../src/chat/ChatGroupGrants';
 import ChatWorkspace from '../src/chat/ChatWorkspace';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key, values = {}) => {
-  let text = chatTranslations[key]?.de || key;
+  let text = chatTranslations[key]?.de || externalAiTranslations[key]?.de || key;
   Object.entries(values).forEach(([name, value]) => { text = text.replace(`{{${name}}}`, String(value)); });
   return text;
 } }) }));
 
 const member = (id, label, extra = {}) => ({ id, label, available: true, effective: true, ...extra });
-const group = (id, label, kind, members, extra = {}) => ({ id, label, kind, members, enabled: false, editable: true, ...extra });
+const group = (id, label, members, extra = {}) => ({ id, label, members, enabled: false, editable: true, ...extra });
 const planning = {
-  supported: true, grant_revision: 'g1', catalogue_revision: 'c1', groups: [
-    group('plans', 'Planungsgrundlagen', 'read', [member('a', 'Pläne lesen'), member('b', 'Prüfung lesen', { available: false, effective: false })], { enabled: true }),
-    group('rounds', 'Runden', 'read', [member('c', 'Runden lesen', { available: false, effective: false })], { editable: false }),
+  supported: true, grant_revision: 'g1', catalogue_revision: 'c1', effects: ['read'], offers_proposals: false, groups: [
+    group('plans', 'Planungsgrundlagen', [member('a', 'Pläne lesen'), member('b', 'Prüfung lesen', { available: false, effective: false, unavailable_reason: 'App-Recht fehlt' })], { enabled: true }),
+    group('rounds', 'Runden', [member('c', 'Runden lesen', { available: false, effective: false })], { editable: false }),
   ],
 };
 const library = {
-  supported: true, grant_revision: 'g2', catalogue_revision: 'c2', groups: [
-    group('books', 'Bibliothek', 'read', [member('book', 'Bücher lesen')]),
-    group('direct', 'Notizen', 'write', [member('note', 'Notiz erstellen', { confirmation: 'direct' })]),
-    group('confirm', 'Ausleihe', 'write', [member('loan', 'Buch ausleihen', { confirmation: 'confirmation_required' })]),
-    group('mixed', 'Sammlung', 'write', [member('add', 'Hinzufügen', { confirmation: 'direct' }), member('remove', 'Entfernen', { confirmation: 'confirmation_required' })]),
+  supported: true, grant_revision: 'g2', catalogue_revision: 'c2', effects: ['read'], offers_proposals: false, groups: [
+    group('books', 'Bibliothek', [member('book', 'Bücher lesen')]),
+    group('notes', 'Notizen', [member('note', 'Notiz lesen')], { enabled: true }),
   ],
 };
 const deferred = () => { let resolve; const promise = new Promise((r) => { resolve = r; }); return { promise, resolve }; };
 const apiFor = (value) => ({ getGroupGrants: vi.fn().mockResolvedValue(value), saveGroupGrants: vi.fn().mockResolvedValue(value) });
 async function open() { const trigger = await screen.findByRole('button', { name: 'Chat-Freigaben' }); trigger.focus(); fireEvent.click(trigger); return screen.findByRole('dialog', { name: 'Chat-Freigaben' }); }
+const chip = (dialog, name) => within(dialog).getByRole('button', { name });
 afterEach(cleanup);
 
 describe('catalogue driven chat grants', () => {
-  it('marks an available but ineffective member as not granted in an enabled group', async () => {
-    const catalogue = { ...planning, groups: [group('plans', 'Planungsgrundlagen', 'read', [member('a', 'Pläne lesen', { effective: false })], { enabled: true })] };
-    render(<ChatGroupGrants chatId={1} api={apiFor(catalogue)} />);
-    const dialog = await open();
-    expect(within(dialog).getByRole('switch', { name: 'Planungsgrundlagen' }).checked).toBe(true);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Planungsgrundlagen' }));
-    const memberRow = within(dialog).getByText('Pläne lesen').parentElement;
-    expect(within(memberRow).getByText('Nicht freigegeben')).toBeTruthy();
-    expect(within(memberRow).queryByText('App-Recht fehlt')).toBeNull();
-  });
-
-  it('renders one translated switch per read group, collapsed details and unavailable members', async () => {
+  it('renders functional rights as chips with members and unavailable reasons in the tooltip, without the removed controls', async () => {
     render(<ChatGroupGrants chatId={1} api={apiFor(planning)} />);
     const dialog = await open();
-    expect(within(dialog).getAllByRole('switch')).toHaveLength(2);
-    expect(within(dialog).getByRole('switch', { name: 'Planungsgrundlagen' }).checked).toBe(true);
-    expect(within(dialog).getByRole('switch', { name: 'Runden' }).disabled).toBe(true);
-    expect(within(dialog).getByText('Keine Schreibaktionen im Chat')).toBeTruthy();
-    expect(within(dialog).getByText('1 von 2 verfügbar')).toBeTruthy();
-    expect(within(dialog).getByRole('button', { name: 'Planungsgrundlagen' }).getAttribute('aria-expanded')).toBe('false');
-    expect(within(dialog).queryByText('Pläne lesen', { selector: ':not([aria-hidden])' })?.closest('.MuiCollapse-hidden')).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Planungsgrundlagen' }));
-    expect(within(dialog).getByText('Pläne lesen')).toBeTruthy();
-    expect(within(within(dialog).getByText('Prüfung lesen').parentElement).getByText('App-Recht fehlt')).toBeTruthy();
-    expect(within(dialog).getAllByRole('switch')).toHaveLength(2);
+    expect(within(dialog).queryAllByRole('switch')).toHaveLength(0);
+    expect(chip(dialog, 'Planungsgrundlagen').getAttribute('aria-pressed')).toBe('true');
+    expect(chip(dialog, 'Planungsgrundlagen').getAttribute('aria-description')).toContain('Prüfung lesen (App-Recht fehlt)');
+    expect(chip(dialog, 'Runden').disabled).toBe(true);
+    expect(chip(dialog, 'Runden').getAttribute('aria-pressed')).toBe('false');
+    expect(within(dialog).queryByText('Schreiben')).toBeNull();
+    expect(within(dialog).queryByText(/verfügbar/)).toBeNull();
+    expect(within(dialog).queryByText(/Keine (Lese|Schreib)aktionen/)).toBeNull();
+    expect(within(dialog).getByText('Gilt für diesen Chat')).toBeTruthy();
   });
 
-  it('renders an unrelated catalogue and direct, confirmed and mixed write policies', async () => {
+  it('shows the count of enabled functional rights on the settings button', async () => {
     render(<ChatGroupGrants chatId={2} api={apiFor(library)} />);
-    const dialog = await open();
-    expect(within(dialog).getAllByRole('switch')).toHaveLength(4);
-    expect(within(dialog).getByText('1 von 1 verfügbar · Direkt bei ausdrücklichem Auftrag')).toBeTruthy();
-    expect(within(dialog).getByText('1 von 1 verfügbar · Mit Bestätigung')).toBeTruthy();
-    expect(within(dialog).getByText('2 von 2 verfügbar · Bestätigung je nach Aktion')).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Sammlung' }));
-    expect(within(dialog).getByText('Hinzufügen')).toBeTruthy();
-    expect(within(dialog).getByText('Entfernen')).toBeTruthy();
-    expect(within(dialog).getAllByText('Direkt bei ausdrücklichem Auftrag')).toHaveLength(2);
-    expect(within(dialog).getAllByText('Mit Bestätigung')).toHaveLength(2);
-    expect(within(dialog).getAllByRole('switch')).toHaveLength(4);
+    expect((await screen.findByRole('button', { name: 'Chat-Freigaben' })).textContent).toContain('1');
   });
 
   it('discards cancelled and escaped drafts and returns focus to the gear', async () => {
-    const api = apiFor(planning);
-    render(<ChatGroupGrants chatId={1} api={api} />);
+    const api = apiFor(library);
+    render(<ChatGroupGrants chatId={2} api={api} />);
     let dialog = await open();
-    fireEvent.click(within(dialog).getByRole('switch', { name: 'Planungsgrundlagen' }));
+    fireEvent.click(chip(dialog, 'Bibliothek'));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat-Freigaben' })));
     dialog = await open();
-    expect(within(dialog).getByRole('switch', { name: 'Planungsgrundlagen' }).checked).toBe(true);
-    fireEvent.click(within(dialog).getByRole('switch', { name: 'Planungsgrundlagen' }));
+    expect(chip(dialog, 'Bibliothek').getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(chip(dialog, 'Bibliothek'));
     fireEvent.keyDown(dialog, { key: 'Escape', code: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat-Freigaben' }));
     expect(api.saveGroupGrants).not.toHaveBeenCalled();
   });
 
-  it('retains a failed draft for retry and saves only group IDs and revisions', async () => {
-    const api = apiFor(planning);
-    api.saveGroupGrants.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ ...planning, groups: planning.groups.map((g) => ({ ...g, enabled: false })) });
-    render(<ChatGroupGrants chatId={1} api={api} />);
-    const dialog = await open();
-    fireEvent.click(within(dialog).getByRole('switch', { name: 'Planungsgrundlagen' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
-    expect(await within(dialog).findByText('Chat-Freigaben konnten nicht gespeichert werden.')).toBeTruthy();
-    expect(within(dialog).getByRole('switch', { name: 'Planungsgrundlagen' }).checked).toBe(false);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
-    expect(await within(dialog).findByText('Chat-Freigaben gespeichert.')).toBeTruthy();
-    expect(api.saveGroupGrants).toHaveBeenLastCalledWith(1, { group_ids: [], grant_revision: 'g1', catalogue_revision: 'c1' });
-  });
-
-  it('submits the ID of an enabled group', async () => {
+  it('retains a failed draft for retry and saves group IDs, effects and revisions only', async () => {
     const api = apiFor(library);
+    api.saveGroupGrants.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ ...library, groups: library.groups.map((g) => ({ ...g, enabled: g.id === 'books' })) });
     render(<ChatGroupGrants chatId={2} api={api} />);
     const dialog = await open();
-    fireEvent.click(within(dialog).getByRole('switch', { name: 'Bibliothek' }));
+    fireEvent.click(chip(dialog, 'Bibliothek'));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
-    await waitFor(() => expect(api.saveGroupGrants).toHaveBeenCalledWith(2, { group_ids: ['books'], grant_revision: 'g2', catalogue_revision: 'c2' }));
+    expect(await within(dialog).findByText('Chat-Freigaben konnten nicht gespeichert werden.')).toBeTruthy();
+    expect(chip(dialog, 'Bibliothek').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
+    expect(await within(dialog).findByText('Chat-Freigaben gespeichert.')).toBeTruthy();
+    expect(api.saveGroupGrants).toHaveBeenLastCalledWith(2, { group_ids: ['notes', 'books'], grant_revision: 'g2', catalogue_revision: 'c2', effects: ['read'] });
   });
 
-  it('offers reload after a stale save', async () => {
+  it('offers reload after a stale save and keeps saving disabled until reloaded', async () => {
     const api = apiFor(planning);
     const refreshed = { ...planning, grant_revision: 'g3', catalogue_revision: 'c3', groups: planning.groups.map((g) => ({ ...g, enabled: false })) };
     api.getGroupGrants.mockResolvedValueOnce(planning).mockResolvedValueOnce(planning).mockResolvedValueOnce(refreshed);
@@ -126,11 +94,50 @@ describe('catalogue driven chat grants', () => {
     expect(await within(dialog).findByText('Die Freigaben wurden geändert. Neu laden.')).toBeTruthy();
     expect(within(dialog).getByRole('button', { name: 'Speichern' }).disabled).toBe(true);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Neu laden' }));
-    await waitFor(() => expect(within(dialog).getByRole('switch', { name: 'Planungsgrundlagen' }).checked).toBe(false));
-    expect(within(dialog).getByRole('button', { name: 'Speichern' }).disabled).toBe(false);
-    fireEvent.click(within(dialog).getByRole('switch', { name: 'Planungsgrundlagen' }));
+    await waitFor(() => expect(chip(dialog, 'Planungsgrundlagen').getAttribute('aria-pressed')).toBe('false'));
+    expect(within(dialog).getByRole('button', { name: 'Speichern' }).disabled).toBe(true);
+    fireEvent.click(chip(dialog, 'Planungsgrundlagen'));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
-    await waitFor(() => expect(api.saveGroupGrants).toHaveBeenLastCalledWith(1, { group_ids: ['plans'], grant_revision: 'g3', catalogue_revision: 'c3' }));
+    await waitFor(() => expect(api.saveGroupGrants).toHaveBeenLastCalledWith(1, { group_ids: ['plans'], grant_revision: 'g3', catalogue_revision: 'c3', effects: ['read'] }));
+  });
+
+  it('disables the effects chips and the scope toggle while the grants are stale', async () => {
+    const scoped = { ...library, offers_proposals: true, object_scopes: [{ id: 's', label: 'Interviews', objects: [{ id: 'a', label: 'Alpha' }], selection: 'all' }], groups: library.groups.map((g) => ({ ...g, object_scope: 's' })) };
+    const api = apiFor(scoped);
+    api.saveGroupGrants.mockRejectedValueOnce({ response: { data: { code: 'stale_grants' } } });
+    render(<ChatGroupGrants chatId={2} api={api} />);
+    const dialog = await open();
+    expect(chip(dialog, 'Vorschlagen').disabled).toBe(false);
+    within(within(dialog).getByRole('group', { name: 'Interviews' })).getAllByRole('button').forEach((toggle) => expect(toggle.disabled).toBe(false));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
+    expect(await within(dialog).findByText('Die Freigaben wurden geändert. Neu laden.')).toBeTruthy();
+    expect(chip(dialog, 'Lesen').disabled).toBe(true);
+    expect(chip(dialog, 'Vorschlagen').disabled).toBe(true);
+    const toggles = within(within(dialog).getByRole('group', { name: 'Interviews' })).getAllByRole('button');
+    expect(toggles.length).toBeGreaterThan(0);
+    toggles.forEach((toggle) => expect(toggle.disabled).toBe(true));
+  });
+
+  it.each([[['propose']], [['read']]])('sends the stored effects %j unchanged when proposals are not offered', async (stored) => {
+    const value = { ...library, effects: stored, offers_proposals: false };
+    const api = apiFor(value);
+    render(<ChatGroupGrants chatId={2} api={api} />);
+    const dialog = await open();
+    expect(within(dialog).queryByRole('button', { name: 'Vorschlagen' })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(api.saveGroupGrants.mock.calls[0][1].effects).toEqual(stored));
+  });
+
+  it('shows no unavailable text for a locked group with available members and no repeated reason for a member list', async () => {
+    const value = { ...library, groups: [
+      group('locked', 'Gesperrt', [member('l', 'Sperre lesen')], { editable: false }),
+      group('multi', 'Mehrere', [member('x', 'Eins', { available: false, unavailable_reason: 'Grund A' }), member('y', 'Zwei', { available: false, unavailable_reason: 'Grund B' })]),
+    ] };
+    render(<ChatGroupGrants chatId={2} api={apiFor(value)} />);
+    const dialog = await open();
+    expect(chip(dialog, 'Gesperrt').disabled).toBe(true);
+    expect(chip(dialog, 'Gesperrt').getAttribute('aria-description')).toBeNull();
+    expect(chip(dialog, 'Mehrere').getAttribute('aria-description')).toBe('Eins (Grund A), Zwei (Grund B)');
   });
 
   it.each(['read', 'save'])('ignores a late %s response after switching chats', async (operation) => {
@@ -143,10 +150,10 @@ describe('catalogue driven chat grants', () => {
     if (operation === 'save') fireEvent.click(await screen.findByRole('button', { name: 'Speichern' }));
     view.rerender(<ChatGroupGrants key="2" chatId={2} api={api} />);
     const dialog = await open();
-    expect(await within(dialog).findByRole('switch', { name: 'Bibliothek' })).toBeTruthy();
+    expect(await within(dialog).findByRole('button', { name: 'Bibliothek' })).toBeTruthy();
     await act(async () => pending.resolve(planning));
-    expect(within(dialog).getByRole('switch', { name: 'Bibliothek' })).toBeTruthy();
-    expect(within(dialog).queryByRole('switch', { name: 'Planungsgrundlagen' })).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Bibliothek' })).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: 'Planungsgrundlagen' })).toBeNull();
   });
 
   it('keeps the shared workspace usable when the app has no catalogue support', async () => {
@@ -165,6 +172,6 @@ describe('catalogue driven chat grants', () => {
     expect(await screen.findByRole('button', { name: 'Chat-Freigaben' })).toBeTruthy();
     expect(api.getGroupGrants).toHaveBeenCalledWith(1);
     fireEvent.click(screen.getByRole('button', { name: 'Chat-Freigaben' }));
-    expect(await screen.findByRole('switch', { name: 'Planungsgrundlagen' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Planungsgrundlagen' })).toBeTruthy();
   });
 });

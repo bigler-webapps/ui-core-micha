@@ -55,7 +55,7 @@ it('opts the account page into external AI connections only when requested', asy
 });
 
 const catalogue = { supported: true, grant_revision: 'g1', catalogue_revision: 'c1', groups: [
-  { id: 'plans', label: 'Plans', kind: 'read', enabled: false, editable: true,
+  { id: 'plans', label: 'Plans', enabled: false, editable: true,
     members: [{ id: 'a', label: 'Read plans', available: true, effective: true }] },
 ] };
 
@@ -75,10 +75,10 @@ it.each([false, true])('keeps chat grants independent of external connections (m
   }
   fireEvent.click(await screen.findByRole('button', { name: 'Chat-Freigaben' }));
   const dialog = await screen.findByRole('dialog', { name: 'Chat-Freigaben' });
-  fireEvent.click(within(dialog).getByRole('switch', { name: 'Plans' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Plans' }));
   fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
   await waitFor(() => expect(grants.saveGroupGrants).toHaveBeenCalledWith(1, {
-    group_ids: ['plans'], grant_revision: 'g1', catalogue_revision: 'c1',
+    group_ids: ['plans'], grant_revision: 'g1', catalogue_revision: 'c1', effects: ['read'],
   }, { language: 'en' }));
 });
 

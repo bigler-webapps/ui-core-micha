@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChatComposer } from '../src/chat/ChatComposer';
 import { ChatWorkspace } from '../src/chat/ChatWorkspace';
 import ChatSurfaceEntry from './chatSurfaceEntry';
-import { ObjectGrantsEntry, ObjectConsentEntry } from './objectScopeEntries';
+import { ChatGrantsEntry, ConsentProposeEntry, ConsentReadEntry } from './grantsEntries';
 import { ModelPicker } from '../src/chat/ModelPicker';
 import { ReceiptCaptureCard } from '../src/receipts/ReceiptCaptureCard';
 import { OperatorOverview } from '../src/billing/OperatorOverview';
@@ -1167,8 +1167,9 @@ export const entries = [
   ...['team-offer', 'team-contract', 'team-ending'].map((id) => ({
     id, label: `Billing / ${id}`, Component: () => <TeamSubscriptionEntry scene={id} />, fullViewport: true,
   })),
-  { id: 'chat-object-grants', label: 'Chat / Object scope grants (?fixture=picker opens the picker)', Component: ObjectGrantsEntry, fullViewport: true },
-  { id: 'external-ai-consent-objects', label: 'External AI / Consent with object scope', Component: ObjectConsentEntry, fullViewport: true },
+  { id: 'chat-grants-propose', label: 'Chat / Chat-Freigaben with access chips (PROP-V4)', Component: ChatGrantsEntry, fullViewport: true },
+  { id: 'external-ai-consent-propose', label: 'External AI / Consent with proposals (PROP-V1, PROP-V2; ?fixture=picker opens the object list)', Component: ConsentProposeEntry, fullViewport: true },
+  { id: 'external-ai-consent-read', label: 'External AI / Consent without proposals (PROP-V3)', Component: ConsentReadEntry, fullViewport: true },
   { id: 'theme-baseline', label: 'Theme / Shared baseline', Component: ThemeBaselineEntry },
   { id: 'mobile-bottom-nav', label: 'Navigation / Mobile bottom nav', Component: MobileBottomNavEntry },
   { id: 'section-nav', label: 'Navigation / Section nav', Component: SectionNavEntry },

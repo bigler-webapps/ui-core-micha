@@ -28,9 +28,7 @@
      }},
     {"id": "PROP-V2", "type": "V", "actor": "user", "state": "Zugriff freigeben, Vorschlagen also selected",
      "criterion": "Both chips Lesen and Vorschlagen are selected with check marks. No explanatory line appears. The functional rights are unchanged.",
-     "route": "/#external-ai-consent-propose", "widths": [375, 1280],
-     "setup": [{"do": "click", "role": "button", "name": "Vorschlagen"},
-               {"do": "expect", "kind": "visible", "role": "button", "name": "Vorschlagen"}],
+     "route": "/?fixture=both#external-ai-consent-propose", "widths": [375, 1280],
      "prototype": "app-prototype.html?scene=consent-propose",
      "prototype_setup": [
        {"do": "click", "role": "button", "name": "Vorschlagen", "nth": 1},
