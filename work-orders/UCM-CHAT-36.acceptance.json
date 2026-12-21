@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "wo": "UCM-CHAT-36",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": { "user": {} },
+  "criteria": [
+    {"id": "PROP-T1", "type": "T", "scope": "frontend", "select": "tests/grantsAccess.test.jsx"},
+    {"id": "PROP-T4", "type": "T", "scope": "frontend", "select": "tests/grantsAccess.test.jsx"},
+    {"id": "PROP-T5", "type": "T", "scope": "frontend", "select": "tests/grantsAccess.test.jsx"},
+    {"id": "PROP-T6", "type": "T", "scope": "frontend", "select": "tests/grantsAccess.test.jsx"},
+    {"id": "UCM-CHAT-36-T1", "type": "T", "scope": "frontend", "select": [
+      "tests/chatGroupGrants.test.jsx", "tests/chatObjectScope.test.jsx", "tests/chatGrantLocaleRefresh.test.jsx",
+      "tests/externalAiConsentObjects.test.jsx", "tests/externalAiConsentLayout.test.jsx", "tests/externalAiAdoption.test.jsx",
+      "tests/externalAiConnections.test.jsx", "tests/chatExports.test.js", "tests/packageEntries.test.js", "tests/i18nAggregate.test.js"
+    ]},
+    {"id": "PROP-V1", "type": "V", "actor": "user", "state": "Zugriff freigeben, proposals offered, initial state",
+     "criterion": "Below Projekt the row Zugriff shows the chip Lesen selected with a check mark and Vorschlagen unselected; below it the interview scope and the functional rights Aus den Interviews and Projektweit. The header shows the client name and Namen maskiert, no Nur lesen chip.",
+     "route": "/#external-ai-consent-propose", "widths": [375, 1280],
+     "prototype": "app-prototype.html?scene=consent-propose",
+     "prototype_target_by_width": {
+       "375": {"text": "Scene consent-propose · PROP-V1, PROP-V2", "capture": "section[aria-labelledby=\"cp-s1\"] .cp-frames > div:nth-child(1) .cp-frame"},
+       "1280": {"text": "Scene consent-propose · PROP-V1, PROP-V2", "capture": "section[aria-labelledby=\"cp-s1\"] .cp-frames > div:nth-child(2) .cp-frame"}
+     }},
+    {"id": "PROP-V2", "type": "V", "actor": "user", "state": "Zugriff freigeben, Vorschlagen also selected",
+     "criterion": "Both chips Lesen and Vorschlagen are selected with check marks. No explanatory line appears. The functional rights are unchanged.",
+     "route": "/#external-ai-consent-propose", "widths": [375, 1280],
+     "setup": [{"do": "click", "role": "button", "name": "Vorschlagen"},
+               {"do": "expect", "kind": "visible", "role": "button", "name": "Vorschlagen"}],
+     "prototype": "app-prototype.html?scene=consent-propose",
+     "prototype_setup": [
+       {"do": "click", "role": "button", "name": "Vorschlagen", "nth": 1},
+       {"do": "click", "role": "button", "name": "Vorschlagen", "nth": 2}
+     ],
+     "prototype_target_by_width": {
+       "375": {"text": "Scene consent-propose · PROP-V1, PROP-V2", "capture": "section[aria-labelledby=\"cp-s1\"] .cp-frames > div:nth-child(1) .cp-frame"},
+       "1280": {"text": "Scene consent-propose · PROP-V1, PROP-V2", "capture": "section[aria-labelledby=\"cp-s1\"] .cp-frames > div:nth-child(2) .cp-frame"}
+     }},
+    {"id": "PROP-V3", "type": "V", "actor": "user", "state": "Zugriff freigeben, app without proposals",
+     "criterion": "No Zugriff row; the header shows Nur lesen and Namen maskiert; functional rights and footer as in PROP-V1.",
+     "route": "/#external-ai-consent-read", "widths": [375, 1280],
+     "prototype": "app-prototype.html?scene=consent-propose",
+     "prototype_target_by_width": {
+       "375": {"text": "Scene consent-read · PROP-V3", "capture": "section[aria-labelledby=\"cp-s2\"] .cp-frames > div:nth-child(1) .cp-frame"},
+       "1280": {"text": "Scene consent-read · PROP-V3", "capture": "section[aria-labelledby=\"cp-s2\"] .cp-frames > div:nth-child(2) .cp-frame"}
+     }},
+    {"id": "PROP-V4", "type": "V", "actor": "user", "state": "Chat-Freigaben, proposals offered, access stored as Lesen",
+     "criterion": "The dialog Chat-Freigaben shows Gilt für diesen Chat, the Zugriff chips (Lesen selected, Vorschlagen not), the Interviews toggle Alle / Auswahl and the functional rights as chips in Aus den Interviews and Projektweit, all selected except Links zu Interviews. No switches, no section Schreiben. Abbrechen and Speichern are visible.",
+     "route": "/#chat-grants-propose", "widths": [375, 1280],
+     "prototype": "app-prototype.html?scene=consent-propose",
+     "prototype_target_by_width": {
+       "375": {"text": "Scene chat-grants-propose · PROP-V4", "capture": "section[aria-labelledby=\"cp-s3\"] .cp-frames > div:nth-child(1) .ga-frame"},
+       "1280": {"text": "Scene chat-grants-propose · PROP-V4", "capture": "section[aria-labelledby=\"cp-s3\"] .cp-frames > div:nth-child(2) .ga-frame"}
+     }}
+  ]
+}
