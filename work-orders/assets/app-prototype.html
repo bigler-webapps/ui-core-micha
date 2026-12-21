@@ -1059,4 +1059,173 @@ body.tb {padding:0;background:var(--page)}
  }
 }
 </script>
+<p id="consent-propose-link"><a href="?scene=consent-propose">Zugriff freigeben mit Vorschlägen · DCM-CHAT-46</a></p>
+
+<template id="consent-propose-prototype">
+  <style>
+.cp-root{--accent:#3D5A99;--accent-soft:rgba(61,90,153,.12);--ink:#212529;--ink2:#5B6670;--muted:#6A7178;--page:#FAFAFA;--paper:#fff;--subtle:#F4F5F6;--line:rgba(33,37,41,.10);--ctl:rgba(33,37,41,.50);--chip:rgba(33,37,41,.08);background:#E9EBEE;color:var(--ink);font:14px/1.55 'DM Sans',sans-serif;font-variant-numeric:tabular-nums;padding:32px 24px 48px}
+body:has(> .cp-root){padding:0}
+.cp-root button{font:inherit;min-height:0;border:0;background:none;color:inherit;padding:0;border-radius:0}
+.cp-root button:hover{background:none}
+.cp-root p{margin:0}
+.cp-intro h1{font-size:24px;font-weight:600;margin:0 0 8px}
+.cp-intro p{font-size:13px;color:var(--ink2);max-width:860px;margin:0 0 8px}
+.cp-scene{margin-top:32px}
+.cp-scene>h2{font-size:20px;font-weight:600;margin:0 0 4px}
+.cp-scene>.cp-scene-id{font-size:12px;color:var(--ink2);margin:0 0 16px}
+.cp-frames{display:flex;gap:24px;align-items:flex-start;overflow-x:auto;padding:2px 2px 12px}
+.cp-frame-label{font-size:12px;color:var(--ink2);margin:0 0 6px}
+.cp-frame{background:var(--page);border:1px solid var(--line);border-radius:8px;overflow:hidden;container-type:inline-size;flex:none}
+.cp-w375{width:375px}.cp-w1280{width:1280px}
+.cp-bar{height:48px;display:flex;align-items:center;padding:0 16px;background:var(--paper);border-bottom:1px solid var(--line);font-weight:600}
+.cp-page{max-width:688px;margin:0 auto;padding:40px 24px}
+.cp-card{background:var(--paper);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cp-head{padding:28px 32px 20px}
+.cp-head h3{font-size:24px;line-height:1.334;font-weight:600;margin:0 0 8px}
+.cp-client{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.cp-avatar{width:32px;height:32px;border-radius:50%;background:#6E84B5;color:#fff;display:grid;place-items:center;font-size:15px}
+.cp-name{font-weight:600}
+.cp-chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:16px;background:var(--chip);font-size:13px}
+.cp-body{border-top:1px solid var(--line);padding:24px 32px 8px}
+.cp-select{position:relative;border:1px solid var(--ctl);border-radius:3px;height:56px;padding:0 40px 0 14px;display:flex;align-items:center;margin-bottom:16px;font-size:16px}
+.cp-select span{position:absolute;top:-9px;left:10px;background:var(--paper);padding:0 4px;font-size:12px;color:var(--ink2)}
+.cp-select::after{content:"";position:absolute;right:16px;top:25px;border:5px solid transparent;border-top-color:var(--ink2)}
+.cp-sec{margin-bottom:24px}
+.cp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.cp-row h4{font-size:16px;font-weight:500;margin:0}
+.cp-root .cp-text{color:var(--accent);font-weight:500;font-size:13px;letter-spacing:.02em;padding:4px 5px;border-radius:3px;text-transform:uppercase}
+.cp-seg{display:inline-flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.cp-root .cp-seg button{padding:4px 10px;font-size:13px;border-radius:0}
+.cp-root .cp-seg button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
+.cp-root .cp-seg button+button{border-left:1px solid var(--line)}
+.cp-chips{display:flex;flex-wrap:wrap;gap:8px}
+.cp-root .cp-g{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--ctl);font-size:13px}
+.cp-root .cp-g[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;padding-left:8px}
+.cp-root .cp-g:disabled{opacity:.38;cursor:default}
+.cp-g svg{width:18px;height:18px}
+.cp-note{font-size:14px;color:var(--ink2);margin:0 0 12px !important}
+.cp-foot{display:flex;justify-content:flex-end;gap:8px;padding:24px;background:var(--subtle)}
+.cp-root .cp-btn{border-radius:3px;padding:6px 16px;font-size:14px;font-weight:500;letter-spacing:.02em;color:var(--accent);text-transform:uppercase}
+.cp-root .cp-btn.cp-primary{background:var(--accent);color:#fff}
+.cp-root .cp-btn.cp-primary:disabled{background:rgba(33,37,41,.12);color:rgba(33,37,41,.38);cursor:default}
+.cp-root button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@container (max-width:599px){.cp-page{padding:16px 12px}.cp-head{padding:20px 16px}.cp-body{padding:24px 16px 8px}.cp-row.cp-scope{flex-direction:column;align-items:flex-start}.cp-foot{flex-direction:column-reverse;padding:16px}.cp-root .cp-btn{width:100%;padding:8px 16px}}
+.ga-frame{position:relative;background:var(--page);border:1px solid var(--line);border-radius:8px;overflow:hidden;container-type:inline-size;flex:none;min-height:800px}
+.ga-shell{position:absolute;inset:0}
+.ga-chathead{display:flex;align-items:center;justify-content:space-between;padding:4px 8px 4px 16px;border-bottom:1px solid var(--line);background:var(--paper);font-weight:500}
+.ga-gear{position:relative;width:40px;height:40px;display:grid;place-items:center}
+.ga-gear svg{width:24px;height:24px;fill:var(--ink2)}
+.ga-badge{position:absolute;top:2px;right:0;min-width:20px;height:20px;border-radius:10px;background:var(--accent);color:#fff;font-size:12px;display:grid;place-items:center;padding:0 6px}
+.ga-ghost{height:10px;border-radius:5px;background:rgba(33,37,41,.08);margin:14px 16px}
+.ga-scrim{position:absolute;inset:0;background:rgba(33,37,41,.32)}
+.ga-dialog{position:relative;width:calc(100% - 64px);max-width:444px;margin:64px auto 32px;background:var(--paper);border-radius:8px;box-shadow:0 8px 24px rgba(20,26,31,.16),0 2px 8px rgba(20,26,31,.08)}
+.ga-title{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 12px 24px;font-size:20px;font-weight:600}
+.ga-title button{width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
+.ga-title svg{width:24px;height:24px;fill:var(--ink2)}
+.ga-content{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 24px}
+.ga-applies{font-size:14px;color:var(--ink2);margin:0 0 16px !important}
+.ga-actions{display:flex;justify-content:flex-end;gap:8px;padding:8px 12px}
+.cp-coverage{margin-top:48px;max-width:1280px}
+.cp-coverage h2{font-size:20px;font-weight:600;margin:0 0 8px}
+.cp-coverage p{font-size:13px;color:var(--ink2);margin:0 0 8px;max-width:960px}
+.cp-coverage table{border-collapse:collapse;width:100%;background:var(--paper);font-size:13px;margin-bottom:24px}
+.cp-coverage th,.cp-coverage td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.cp-coverage th{background:var(--subtle);font-weight:600}
+  </style>
+  <main class="cp-root">
+    <section class="cp-intro">
+      <h1>Zugriff freigeben mit Vorschlägen · DCM-CHAT-46</h1>
+      <p><a href="app-prototype.html">Weitere Prototypen</a></p>
+    </section>
+    <section class="cp-scene" aria-labelledby="cp-s1">
+      <h2 id="cp-s1">Vorschläge angeboten</h2>
+      <p class="cp-scene-id">Scene consent-propose · PROP-V1, PROP-V2</p>
+      <div class="cp-frames" data-cp-scene="propose"></div>
+    </section>
+    <section class="cp-scene" aria-labelledby="cp-s2">
+      <h2 id="cp-s2">App ohne Vorschläge</h2>
+      <p class="cp-scene-id">Scene consent-read · PROP-V3</p>
+      <div class="cp-frames" data-cp-scene="read"></div>
+    </section>
+    <section class="cp-scene" aria-labelledby="cp-s3">
+      <h2 id="cp-s3">Chat-Freigaben im Chat</h2>
+      <p class="cp-scene-id">Scene chat-grants-propose · PROP-V4</p>
+      <div class="cp-frames" data-ga-scene="grants"></div>
+    </section>
+    <section class="cp-coverage" aria-labelledby="cp-coverage">
+      <h2 id="cp-coverage">Coverage</h2>
+      <p>Covers the external AI consent page (ExternalAiConsent, ConsentSections) in maana: the new «Zugriff» row with two independent toggle chips «Lesen» and «Vorschlagen» above the functional rights. «Lesen» grants the read tools and «Vorschlagen» the proposal tools of exactly the granted areas; there is no separate proposal group and no explanatory line. Drawn as unchanged context: project select, interview scope toggle, the two sections of functional rights, footer. Removed where proposals are offered: the header chip «Nur lesen» (the «Zugriff» row replaces it); kept unchanged for apps without proposals. Not covered and unchanged: the object picker list, loading and error states, the KI-Verbindungen list. Write groups (kind write) are no longer shown. Supersedes OBJ-V3 for the group controls: the shipped page uses chips, not checkboxes.</p>
+      <p>Also covers the in-app chat permissions dialog (ChatGroupGrants) in maana, which uses the same body as the consent page: «Zugriff» row, interview scope «Alle» / «Auswahl», functional rights as chips in «Aus den Interviews» and «Projektweit» with «Alle» / «Keine», member list and unavailable reason in the chip tooltip. Kept: title «Chat-Freigaben» with close button, «Gilt für diesen Chat», «Abbrechen» and «Speichern», the settings button with its count. Replaced or removed: the «Lesen» and «Schreiben» sections, group rows with expand button, member list and switch, the captions «x von y verfügbar», per-group scope chips, the scope row with «Auswählen» and its in-place picker (replaced by the consent scope toggle and list), the empty texts «Keine Leseaktionen im Chat» and «Keine Schreibaktionen im Chat», the confirmation captions («Direkt bei ausdrücklichem Auftrag», «Mit Bestätigung», «Bestätigung je nach Aktion») and the hint «Zum erneuten Freigeben die Gruppe aus- und wieder einschalten und speichern.» (saving grants the current members of the selected areas). Without proposal tools the «Zugriff» row is not shown. Not covered and unchanged: loading, error, stale and saved states.</p>
+      <p>Token deltas: none, drawn from the maana theme (primary #3D5A99, DM Sans) and the ucm baseline palette.</p>
+      <h2 id="cp-acceptance">Acceptance checklist</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Screen and state</th><th>Actor, fixture</th><th>Widths</th><th>Steps</th><th>Expected result</th></tr></thead>
+        <tbody>
+          <tr><td>PROP-V1</td><td>Consent, initial state, proposals offered</td><td>Signed-in member; synthetic project whose groups include proposal tools</td><td>375 / 1280</td><td>Open the consent page</td><td>Below «Projekt» the row «Zugriff» shows the chip «Lesen» selected with a check mark and the chip «Vorschlagen» unselected; below it the interview scope and the functional rights «Aus den Interviews» and «Projektweit». The header shows the client name and «Namen maskiert», no «Nur lesen» chip.</td></tr>
+          <tr><td>PROP-V2</td><td>Consent, «Vorschlagen» also selected</td><td>As PROP-V1</td><td>375 / 1280</td><td>Select «Vorschlagen»</td><td>Both chips «Lesen» and «Vorschlagen» are selected with check marks. No explanatory line appears. The functional rights are unchanged.</td></tr>
+          <tr><td>PROP-V3</td><td>Consent, app without proposals</td><td>Signed-in member; synthetic project with read tools only</td><td>375 / 1280</td><td>Open the consent page</td><td>No «Zugriff» row; the header shows «Nur lesen» and «Namen maskiert»; functional rights and footer as in PROP-V1.</td></tr>
+          <tr><td>PROP-T1</td><td>Consent submit</td><td>Scoped test</td><td>-</td><td>Approve unchanged; then with «Vorschlagen» added; then with only «Vorschlagen»; then with neither</td><td>The page loads with «Lesen» only; the submitted access matches the selected chips (read, read and propose, propose only). «Zugriff freigeben» is disabled while no functional right or no access chip is selected.</td></tr>
+          <tr><td>PROP-V4</td><td>Chat-Freigaben with proposals offered</td><td>Owner of a private maana chat; functional rights enabled except «Links zu Interviews», access stored as «Lesen»</td><td>375 / 1280</td><td>Open the chat, open «Chat-Freigaben»</td><td>The dialog «Chat-Freigaben» shows «Gilt für diesen Chat», the «Zugriff» chips («Lesen» selected, «Vorschlagen» not), the «Interviews» toggle «Alle» / «Auswahl» and the functional rights as chips in «Aus den Interviews» and «Projektweit», all selected except «Links zu Interviews». No switches, no section «Schreiben». «Abbrechen» and «Speichern» are visible.</td></tr>
+          <tr><td>PROP-T4</td><td>Chat-Freigaben without proposal tools</td><td>Scoped test</td><td>-</td><td>Render the dialog for a chat whose groups have read tools only</td><td>No «Zugriff» row; no confirmation caption appears anywhere in the dialog.</td></tr>
+          <tr><td>PROP-T5</td><td>Chat-Freigaben, select «Vorschlagen» and save</td><td>Scoped test</td><td>-</td><td>Load a chat without stored proposal access, select «Vorschlagen», save, reload; then deselect both chips</td><td>Before saving only «Lesen» is selected; after saving and reloading both are; the switches and the settings count are unchanged by the chips. With neither chip selected «Speichern» is disabled.</td></tr>
+          <tr><td>PROP-T6</td><td>Chat-Freigaben and consent share one body</td><td>Scoped test</td><td>-</td><td>Render both with the same catalogue; in the chat, add a member to an enabled area, then save</td><td>Both render the same ucm component for access, scope and functional rights. Saving grants the current members of the selected areas, so the added member becomes effective without switching the area off and on.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</template>
+<script>
+if (new URLSearchParams(location.search).get('scene') === 'consent-propose') {
+  document.title = 'Zugriff freigeben mit Vorschlägen';
+  document.body.replaceChildren(document.getElementById('consent-propose-prototype').content.cloneNode(true));
+  const read = [
+    {id:'questions',label:'Fragen',scoped:true},{id:'answers',label:'Antworten',scoped:true},
+    {id:'codings',label:'Codierungen',scoped:true},{id:'passages',label:'Interessante Stellen',scoped:true},
+    {id:'codebook',label:'Ganzes Codebuch'},{id:'statistics',label:'Statistik'},{id:'cases',label:'Alle Cases'},
+    {id:'attributes',label:'Alle Attribute'},{id:'links',label:'Links zu Interviews'}];
+  const check = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
+  const chip = (g, sel) => { const on = sel.has(g.id); return `<button type="button" class="cp-g" data-g="${g.id}" aria-pressed="${on}"${g.detail ? ` title="${g.detail}"` : ''}>${on ? check : ''}${g.label}</button>`; };
+  const section = (title, groups, sel) => { const all = groups.every((g) => sel.has(g.id));
+    return `<div class="cp-sec"><div class="cp-row"><h4>${title}</h4><button type="button" class="cp-text" data-all="${groups.map((g) => g.id).join(',')}" aria-label="${all ? 'Keine' : 'Alle'}: ${title}">${all ? 'Keine' : 'Alle'}</button></div><div class="cp-chips">${groups.map((g) => chip(g, sel)).join('')}</div></div>`; };
+  const EFFECTS = [{id:'read',label:'Lesen'},{id:'propose',label:'Vorschlagen'}];
+  const modeControl = (st, cls) => `<div class="cp-sec ${cls || ''}"><div class="cp-row"><h4>Zugriff</h4></div><div class="cp-chips" role="group" aria-label="Zugriff">${EFFECTS.map((e) => { const on = st.effects.has(e.id); return `<button type="button" class="cp-g" data-effect="${e.id}" aria-pressed="${on}">${on ? check : ''}${e.label}</button>`; }).join('')}</div></div>`;
+  const body = (st) => (st.offer ? modeControl(st) : '') +
+      `<div class="cp-sec"><div class="cp-row cp-scope"><h4>Interviews</h4><div class="cp-seg" role="group" aria-label="Interviews"><button type="button" data-obj="all" aria-pressed="${st.obj === 'all'}">Alle</button><button type="button" data-obj="sel" aria-pressed="${st.obj !== 'all'}">Auswahl</button></div></div></div>` +
+      section('Aus den Interviews', read.filter((g) => g.scoped), st.sel) + section('Projektweit', read.filter((g) => !g.scoped), st.sel);
+  const ready = (st) => st.sel.size && (!st.offer || st.effects.size);
+  function card(st) {
+    return `<div class="cp-bar">Maana</div><div class="cp-page"><div class="cp-card"><div class="cp-head"><h3>Zugriff freigeben</h3><div class="cp-client"><span class="cp-avatar">C</span><span class="cp-name">Claude</span>${st.offer ? '' : '<span class="cp-chip">Nur lesen</span>'}<span class="cp-chip">Namen maskiert</span></div></div>` +
+      `<div class="cp-body"><div class="cp-select"><span>Projekt</span>Pflege im Alltag</div>` + body(st) +
+      `</div><div class="cp-foot"><button type="button" class="cp-btn">Ablehnen</button><button type="button" class="cp-btn cp-primary"${ready(st) ? '' : ' disabled'}>Zugriff freigeben</button></div></div></div>`;
+  }
+  const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const iClose = icon('M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z');
+  const iGear = icon('M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.3 7.3 0 0 0-1.69-.98l-.38-2.65A.49.49 0 0 0 14 2h-4a.49.49 0 0 0-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1a.5.5 0 0 0-.61.22l-2 3.46a.49.49 0 0 0 .12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65a.5.5 0 0 0-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46a.5.5 0 0 0-.12-.64zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z');
+  function grants(st) {
+    return `<div class="ga-shell"><div class="cp-bar">Maana</div><div class="ga-chathead"><span>Chat</span><span class="ga-gear">${iGear}<span class="ga-badge">${st.saved}</span></span></div><div class="ga-ghost" style="width:70%"></div><div class="ga-ghost" style="width:55%"></div><div class="ga-ghost" style="width:62%"></div></div><div class="ga-scrim"></div>` +
+      `<div class="ga-dialog" role="dialog" aria-labelledby="ga-t"><div class="ga-title"><span id="ga-t">Chat-Freigaben</span><button type="button" aria-label="Schliessen">${iClose}</button></div><div class="ga-content"><p class="ga-applies">Gilt für diesen Chat</p>` + body(st) +
+      `</div><div class="ga-actions"><button type="button" class="cp-btn">Abbrechen</button><button type="button" class="cp-btn cp-primary"${ready(st) ? '' : ' disabled'}>Speichern</button></div></div>`;
+  }
+  const mount = (selector, frameClass, render, init) => document.querySelectorAll(selector).forEach((host) => {
+    for (const width of [375, 1280]) {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = `<p class="cp-frame-label">${width} px</p><div class="${frameClass} cp-w${width}"></div>`;
+      host.append(wrap);
+      const frame = wrap.querySelector(`.${frameClass}`);
+      const st = init(host);
+      const draw = (focus) => { frame.innerHTML = render(st); if (focus) frame.querySelector(focus)?.focus(); };
+      frame.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.effect) { st.effects.has(b.dataset.effect) ? st.effects.delete(b.dataset.effect) : st.effects.add(b.dataset.effect); draw(`[data-effect="${b.dataset.effect}"]`); }
+        else if (b.dataset.g) { st.sel.has(b.dataset.g) ? st.sel.delete(b.dataset.g) : st.sel.add(b.dataset.g); draw(`[data-g="${b.dataset.g}"]`); }
+        else if (b.dataset.all) { const ids = b.dataset.all.split(','); const all = ids.every((i) => st.sel.has(i)); ids.forEach((i) => all ? st.sel.delete(i) : st.sel.add(i)); draw(`[data-all="${b.dataset.all}"]`); }
+        else if (b.dataset.obj) { st.obj = b.dataset.obj; draw(`[data-obj="${b.dataset.obj}"]`); }
+      });
+      draw();
+    }
+  });
+  mount('[data-cp-scene]', 'cp-frame', card, (host) => ({sel: new Set(), obj: 'all', effects: new Set(['read']), offer: host.dataset.cpScene === 'propose'}));
+  mount('[data-ga-scene]', 'ga-frame', grants, () => { const sel = new Set(read.filter((g) => g.id !== 'links').map((g) => g.id)); return {sel, saved: sel.size, obj: 'all', effects: new Set(['read']), offer: true}; });
+}
+</script>
 </html>
