@@ -11,22 +11,24 @@ WO-Format: 2
   - **Sign in:** address, password with «Passwort vergessen?» and a way to show it, «Anmelden», and directly under it Google, Microsoft and Passkey as far as the app offers them, with the names «Mit Google anmelden» and so on for screen readers. Without a second heading. Under the card what people without an account can do, according to the registration rules of the app.
   - **Second step, help by the support, forgotten password, new password, expired link, invitation, registration, confirmation** as in the prototype. An expired link offers a new one on the same page. After setting a password the person is on the sign-in page with a message that it is saved, and the address filled in where it is known.
   - **Opening with Google** where registration is open: a button on the registration page, and a page that names the address and asks before anything is created. After it the person goes on as after any first sign-in of the app.
+  - **A first password** in «Mein Konto» for an account opened with Google: the row says that there is none and lets the person set one.
   - **Reasons:** the four codes of DCM-AUTH-18 have a text of their own; every other failure keeps the general one.
   - **Form of address:** the German texts say du and the French ones tu, everywhere in the sign-in and account texts of the package, also in the old account page.
-- Existing capabilities: the login controller with password, passkey, second factor and recovery; the registration by mode; Turnstile; `DESIGN.md` tokens and `createAppTheme`; the codes and the confirmation of DCM-AUTH-18.
+- Existing capabilities: the login controller with password, passkey, second factor and recovery; the registration by mode; Turnstile; `DESIGN.md` tokens and `createAppTheme`; the codes, the confirmation and the flag about the password of DCM-AUTH-18; the page «Mein Konto» of UCM-AUTH-21.
 
 ## Scope + non-goals
 - In scope: the shared pages and embeddable parts listed above, the providers' buttons, the texts, a place for the logo, entries in the preview page of the package, tests, `CHANGELOG.md`, version bump.
 - Decided by the operator: the calm card (variant A); no heading «Oder anmelden mit»; du in all apps; opening with Google.
 - Replaces / removes: the present layout of these pages with subtitle, divider and provider heading; «Sie» and «vous» in the sign-in and account texts.
 - Deliberately keeps (not drawn): signing in through a link of the support, the notices for a missing second factor and a sign-in with a recovery code, Turnstile, the steps after a registration, the return to the page somebody came from, loading and error states, texts for browsers without passkeys.
-- Explicit non-goals / do-not-touch: the account page and what belongs to it (UCM-AUTH-21 to 23); header, footer and language picker of the apps; Google or Microsoft with an access code, QR code or registration link; opening an account with Microsoft; texts outside sign-in and account.
+- Explicit non-goals / do-not-touch: the account page and what belongs to it (UCM-AUTH-21 to 23) beyond the first password; header, footer and language picker of the apps; Google or Microsoft with an access code, QR code or registration link; opening an account with Microsoft; texts outside sign-in and account.
 - Carried: none
 
 ## Tier · precondition / gate
 - Tier: 2 (new logic and a redesign behind a minor release; who gets in is decided by the server in DCM-AUTH-18).
 - Effort: 7/10.
-- Precondition: DCM-AUTH-18 published. With an older server the pages work, without opening an account with Google.
+- Set aside by the operator on 2026-12-22; it starts only on the operator's word.
+- Precondition: DCM-AUTH-18 published, UCM-AUTH-21 landed. With an older server the pages work, without opening an account with Google.
 
 ## Risks
 - **Twelve apps get new pages by moving a pin.** Routes, exports, inputs and callbacks stay. An app that shows its own login page around the shared one (Maana, survey apps, the JG) must not end up with two cards or two titles.
@@ -37,8 +39,8 @@ WO-Format: 2
 
 ## Mandatory prototype acceptance criteria
 Prototype: `work-orders/assets/account-prototype.html@45c9fc0`, section `#account-checklist`. Scenes open by address, `?capture#auth/<scene>/<app>`.
-Covered screens: all scenes of the area `auth`.
-Adopted criteria: ACC-S01 to ACC-S09. The shell of the apps in the prototype is context. Visual and UX parity only: it changes no permission and no data contract.
+Covered screens: all scenes of the area `auth`, and `konto/ohnepw`.
+Adopted criteria: ACC-S01 to ACC-S09 and ACC-K08. The shell of the apps in the prototype is context. Visual and UX parity only: it changes no permission and no data contract.
 Token deltas: none; colours come from the theme of the app.
 
 ## Required evidence
@@ -47,7 +49,8 @@ Token deltas: none; colours come from the theme of the app.
 - T3 `tests/authPagesPassword.test.jsx`: request, neutral answer, expired link with a new one on the same page, conditions of the password, message on the sign-in page.
 - T4 `tests/authFormOfAddress.test.js`: no «Sie», «Ihr», «vous», «votre» as form of address in the sign-in, account and user-menu texts; every new key in de, en and fr.
 - T5 existing tests of the login, registration, invitation and confirmation stay green; only expectations about look and wording may change.
-- V rows ACC-S01 to ACC-S09 at 375 and 1280 px in the preview page of the package.
+- T6 `tests/myAccountFirstPassword.test.jsx`: the row for an account without a password, setting one, a refusal by the server; no such row for an account that has one.
+- V rows ACC-S01 to ACC-S09 and ACC-K08 at 375 and 1280 px in the preview page of the package.
 
 ---
 
@@ -90,5 +93,7 @@ Affected set; acceptance protocol `work-orders/UCM-AUTH-20.acceptance.json`. The
 Row UCM-AUTH-20. The push to `main` publishes the next minor version (normal flow). Confirm the release on npm.
 
 ## Gate record
+
+Set aside by the operator 2026-12-22 (message in the Expertenchat: "Wir lassen für den Moment AUTH-20 weg"). Not approved.
 
 ## Completion

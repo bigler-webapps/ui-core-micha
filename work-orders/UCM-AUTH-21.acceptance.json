@@ -139,19 +139,6 @@
         1280
       ],
       "prototype": "account-prototype.html?capture#konto/datenschutz/jg"
-    },
-    {
-      "id": "ACC-K08",
-      "type": "V",
-      "actor": "user",
-      "state": "account without a password",
-      "criterion": "The password row shows the state Keines. Opened, it explains the sign-in with Google and holds one field for a new password with its conditions and the filled button Speichern.",
-      "route": "/?fixture=ohnepw#account-self",
-      "widths": [
-        375,
-        1280
-      ],
-      "prototype": "account-prototype.html?capture#konto/ohnepw/jg"
     }
   ]
 }
