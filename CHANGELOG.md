@@ -1,5 +1,23 @@
 # Changelog
 
+## 5.6.0 (2026-12-22) - UCM-AUTH-22
+
+Correction of "Verwaltung" after acceptance. New inputs are optional.
+
+- The list and the person show the name of a role in the language of the page instead of its code (new texts `PeopleAdmin.ROLE_*`); a code nobody named is shown as it is. Sorting by role follows the shown name. The server still gets the code.
+- At desktop width each row begins with the initials of the person.
+- Columns of an app (`extraColumns`) can be sorted by their heading, as in the old list (by `getSortValue` or `sortValue` when the column has one; `sortable: false` switches it off).
+- In a narrow container on a wide screen the list takes its narrow form. Screen readers hear the column of each value in a wide row.
+- An app action in the person panel that reads the list again leaves the panel open, and `await reloadUsers()` resolves with the new list.
+- No frame around the recovery codes block in "Mein Konto".
+- A CSV file whose first line is an address containing "email" no longer loses that address (also in the old bulk tab).
+
+### Moving an app over
+
+- `roleLabels={{ coach: t('...') }}` on `PeoplePage`, `PeopleList` and `PersonPanel` names the app's roles; its names win over the package's.
+- `<PeopleList loadUsers={() => fetchTeamMembers(teamId)} usersKey={teamId} />` shows the app's own people. `loadUsers` is async and returns the users; another `usersKey` starts anew. Without `loadUsers` the app-wide list is read. Who may see whom stays the server's decision.
+- When you place the parts yourself and an action should read the list again without closing the person, pass `reloadRef={ref}` to `PeopleList` and `onReload={() => ref.current?.()}` to `PersonPanel`. Without `onReload`, `reloadUsers` calls `onChanged` as before.
+
 ## 5.5.0 (2026-12-22) - UCM-AUTH-23
 
 - Added Sign-in rules and Support tabs to `PeoplePage` for users with the corresponding rights. The Support tab shows the open request count. The rules tab shows read-only states for viewers and lets editors manage registration methods and two-step verification.

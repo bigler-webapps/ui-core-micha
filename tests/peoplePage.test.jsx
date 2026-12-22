@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 const authApi = vi.hoisted(() => ({
   fetchUsersList: vi.fn(),
@@ -15,6 +15,7 @@ vi.mock('../src/auth/authApi', () => authApi);
 
 import { PeopleList } from '../src/people/PeopleList';
 import { PeoplePage } from '../src/people/PeoplePage';
+import { sortPeople } from '../src/people/peopleModel';
 import {
   ADMIN, FIVE, listedNames, makePeopleI18n, person, renderPeople, sixty, stubViewport,
 } from './peopleTestUtils';
@@ -251,6 +252,155 @@ describe("Verwaltung: the app's own columns in the list", () => {
   });
 });
 
+describe('Verwaltung: role names and initials', () => {
+  const people = [
+    person(1, 'Ada', 'Test', 'zebra'),
+    person(2, 'Ben', 'Test', 'coach'),
+    person(3, 'Cleo', 'Test', 'student'),
+  ];
+  beforeEach(() => { authApi.fetchUsersList.mockImplementation(async () => people); });
+
+  it("shows the package's name, the app's name or the code, and sorts by what is shown", async () => {
+    showPage({ roleLabels: { coach: 'Trainer' } });
+    await screen.findByText('Ada Test');
+    const [ada, ben, cleo] = screen.getAllByRole('listitem');
+    expect(within(ada).getByText('zebra')).toBeTruthy();
+    expect(within(ben).getByText('Trainer')).toBeTruthy();
+    expect(within(cleo).getByText('Student')).toBeTruthy();
+
+    // By code it would be coach, student, zebra.
+    sortBy('Role');
+    expect(listedNames(screen)).toEqual(['Cleo Test', 'Ben Test', 'Ada Test']);
+  });
+
+  it('begins each wide row with decorative initials, a row on a phone without', async () => {
+    showPage();
+    await screen.findByText('Ada Test');
+    expect(screen.getByText('AT').closest('[aria-hidden="true"]')).toBeTruthy();
+    cleanup();
+
+    stubViewport(true);
+    showPage();
+    await screen.findByText('Ada Test');
+    expect(screen.queryByText('AT')).toBeNull();
+  });
+});
+
+describe('Verwaltung: sorting by a column of the app', () => {
+  const points = { Lina: 10, Mia: 9, Noemi: 100, Jonas: 2, Sam: 30 };
+  const column = {
+    key: 'points', label: 'Points', renderCell: ({ user }) => points[user.first_name], sortValue: ({ user }) => points[user.first_name],
+  };
+
+  it('sorts by the heading in both directions', async () => {
+    showPage({ extraColumns: [column, { key: 'note', label: 'Note', sortable: false, renderCell: () => '-' }] });
+    await screen.findByText('Lina Exempel');
+    expect(screen.queryByRole('button', { name: sortHeader('Note') })).toBeNull();
+
+    sortBy('Points');
+    expect(listedNames(screen)).toEqual(['Jonas Vorlage', 'Mia Muster', 'Lina Exempel', 'Sam Exempel', 'Noemi Probe']);
+    sortBy('Points');
+    expect(listedNames(screen)).toEqual(['Noemi Probe', 'Sam Exempel', 'Lina Exempel', 'Mia Muster', 'Jonas Vorlage']);
+  });
+
+  it('names the column of a value in a wide row', async () => {
+    showPage({ extraColumns: [column] });
+    await screen.findByText('Lina Exempel');
+    const row = screen.getAllByRole('listitem')[0];
+    expect(row.textContent).toContain('Role: ');
+    expect(row.textContent).toContain('Last signed in: ');
+    expect(row.textContent).toContain('Points: 2');
+  });
+});
+
+describe('ordering the values of a column of the app', () => {
+  const ordered = (values, direction = 'asc') => sortPeople(
+    values.map((value, index) => ({ id: index, first_name: `P${index}`, value })),
+    'column:value',
+    direction,
+    { valueOf: (user) => user.value },
+  ).map((user) => user.value);
+
+  it('puts empty values first and orders text with its numbers by size', () => {
+    expect(ordered(['b', null, 'a10', '', 'a9', undefined])).toEqual([null, '', undefined, 'a9', 'a10', 'b']);
+  });
+
+  it('orders mixed types as text, whatever order they arrive in', () => {
+    expect(ordered(['x', 10, 'a', 5])).toEqual([5, 10, 'a', 'x']);
+    expect(ordered([5, 'a', 10, 'x'])).toEqual([5, 10, 'a', 'x']);
+    expect(ordered([5, 'a', 10, 'x'], 'desc')).toEqual(['x', 'a', 10, 5]);
+  });
+});
+
+describe('the exported list with a loader of the app', () => {
+  const list = (props) => <PeopleList currentUser={ADMIN} {...props} />;
+
+  it('reads once per selection, and another key starts anew without a late answer of the old one', async () => {
+    let late;
+    const first = vi.fn().mockResolvedValueOnce([person(1, 'Ada', 'Test')])
+      .mockImplementationOnce(() => new Promise((resolve) => { late = resolve; }));
+    const second = vi.fn(async () => [person(2, 'Ben', 'Test')]);
+    // A new function on every render must not read again.
+    const view = (load, usersKey, refreshTrigger = 0) => list({
+      loadUsers: () => load(), usersKey, refreshTrigger,
+    });
+    const { rerenderPeople } = renderPeople(view(first, 'a'), { i18n });
+    await screen.findByText('Ada Test');
+    rerenderPeople(view(first, 'a'));
+    expect(first).toHaveBeenCalledTimes(1);
+
+    rerenderPeople(view(first, 'a', 1));
+    rerenderPeople(view(second, 'b', 1));
+    expect(screen.queryByText('Ada Test')).toBeNull();
+    await screen.findByText('Ben Test');
+
+    await act(async () => late([person(3, 'Cleo', 'Test')]));
+    expect(screen.queryByText('Cleo Test')).toBeNull();
+    expect(screen.getByText('Ben Test')).toBeTruthy();
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(authApi.fetchUsersList).not.toHaveBeenCalled();
+  });
+});
+
+describe('the list in a narrow container on a wide screen', () => {
+  afterEach(() => { delete globalThis.ResizeObserver; });
+
+  let resize;
+  beforeEach(() => {
+    globalThis.ResizeObserver = class {
+      constructor(callback) { resize = callback; }
+      observe() {}
+      disconnect() {}
+    };
+  });
+
+  it('falls back to the default sorting from a column of the app', async () => {
+    const points = { Lina: 10, Mia: 9, Noemi: 100, Jonas: 2, Sam: 30 };
+    const column = {
+      key: 'points', label: 'Points', renderCell: () => null, sortValue: ({ user }) => points[user.first_name],
+    };
+    renderPeople(<PeopleList currentUser={ADMIN} extraColumns={[column]} />, { i18n });
+    await screen.findByText('Lina Exempel');
+    sortBy('Points');
+    expect(listedNames(screen)).toEqual(['Jonas Vorlage', 'Mia Muster', 'Lina Exempel', 'Sam Exempel', 'Noemi Probe']);
+
+    act(() => resize([{ contentRect: { width: 420 } }]));
+    expect(listedNames(screen)).toEqual(['Jonas Vorlage', 'Lina Exempel', 'Mia Muster', 'Noemi Probe', 'Sam Exempel']);
+    expect(screen.getByRole('combobox', { name: /Sort/ }).textContent).toBe('Name');
+  });
+
+  it('takes its narrow form', async () => {
+    // The list alone: the page's tabs observe sizes too.
+    renderPeople(<PeopleList currentUser={ADMIN} />, { i18n });
+    await screen.findByText('Lina Exempel');
+    expect(screen.getByRole('button', { name: sortHeader('Name') })).toBeTruthy();
+
+    act(() => resize([{ contentRect: { width: 420 } }]));
+    expect(screen.queryByRole('button', { name: sortHeader('Name') })).toBeNull();
+    expect(screen.getByRole('combobox', { name: /Sort/ })).toBeTruthy();
+  });
+});
+
 describe('Verwaltung: loading, empty and failed states', () => {
   it('shows that the list is being read', async () => {
     let finish;
@@ -369,7 +519,7 @@ describe('Verwaltung: opening a person and inviting', () => {
     const panel = await screen.findByRole('dialog');
 
     fireEvent.mouseDown(within(panel).getByRole('combobox', { name: /Role/ }));
-    fireEvent.click(await screen.findByRole('option', { name: 'admin' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Administration' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
 
     await panelGone();
@@ -417,7 +567,7 @@ describe('Verwaltung: opening a person and inviting', () => {
     showPage({ ...props, initialPersonId: 2 });
     const panel = await screen.findByRole('dialog');
     fireEvent.mouseDown(within(panel).getByRole('combobox', { name: /Role/ }));
-    fireEvent.click(await screen.findByRole('option', { name: 'admin' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Administration' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
     await waitFor(() => expect(onChangeRole).toHaveBeenCalledWith(expect.objectContaining({ userId: 2, newRole: 'admin' })));
     expect(authApi.updateUserRole).not.toHaveBeenCalled();
@@ -434,7 +584,7 @@ describe('Verwaltung: opening a person and inviting', () => {
 
     fireEvent.mouseDown(within(panel).getByRole('combobox', { name: /Role/ }));
     expect((await screen.findAllByRole('option')).map((option) => option.textContent))
-      .toEqual(['member', 'none', 'student', 'teacher', 'admin']);
+      .toEqual(['Member', 'No role', 'Student', 'Teacher', 'Administration']);
   });
 });
 

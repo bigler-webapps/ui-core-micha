@@ -1,13 +1,24 @@
 import React from 'react';
-import { Box, ButtonBase, Typography } from '@mui/material';
+import { Avatar, Box, ButtonBase, Typography } from '@mui/material';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { useTranslation } from 'react-i18next';
 import SoftChip from '../components/SoftChip';
 import { hasSignedIn } from '../components/userListRules';
-import { personLabel } from './peopleModel';
+import { personLabel, userInitials } from './peopleModel';
+import { roleName } from './roleNames';
 
 // Controls inside a row keep their own click; the rest of the row opens the person.
 const INTERACTIVE = 'button, a, input, select, textarea, [role="combobox"], [role="button"]';
+
+const AVATAR_SX = {
+  width: 40, height: 40, fontSize: 13, fontWeight: 600, bgcolor: 'action.selected',
+  color: (theme) => theme.palette.primary[theme.palette.mode === 'dark' ? 'light' : 'dark'],
+};
+
+// Read by screen readers only.
+const HIDDEN_SX = {
+  position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap',
+};
 
 export const peopleGridTemplate = (extraCount, hasGroup) => [
   'minmax(0, 2fr)', '160px', '170px',
@@ -15,6 +26,22 @@ export const peopleGridTemplate = (extraCount, hasGroup) => [
   ...(hasGroup ? ['170px'] : []),
   '24px',
 ].join(' ');
+
+/** The narrowest place the wide form fits into: the columns of the template, their gaps and the padding. */
+export const peopleMinWidth = (extraCount, hasGroup) => {
+  const columns = [220, 160, 170, ...Array(extraCount).fill(80), ...(hasGroup ? [170] : []), 24];
+  return columns.reduce((sum, width) => sum + width, 0) + (columns.length - 1) * 12 + 34;
+};
+
+/** A cell of a wide row that names its column to screen readers. */
+export function PeopleCell({ column, children }) {
+  return (
+    <Box sx={{ position: 'relative', minWidth: 0, overflowWrap: 'anywhere' }}>
+      <Box component="span" sx={HIDDEN_SX}>{column}: </Box>
+      {children}
+    </Box>
+  );
+}
 
 /** "Eingeladen" for somebody who never signed in. */
 export function InvitedChip() {
@@ -26,11 +53,15 @@ export function InvitedChip() {
  * One person. `extraCells` and `groupCell` are the app's own columns and the group column already rendered;
  * `compact` is the phone form with name, address, role and the mark.
  */
-export function PeopleRow({ user, compact, selected, onOpen, formatDate, template, extraCells = [], groupCell = null }) {
+export function PeopleRow({
+  user, compact, selected, onOpen, formatDate, template, extraCells = [], groupCell = null, roleLabels,
+}) {
+  const { t } = useTranslation();
   const name = personLabel(user);
   const showAddress = Boolean(user.email) && user.email !== name;
   const signedIn = hasSignedIn(user);
   const lastSignIn = signedIn && Number.isFinite(Date.parse(user.last_login)) ? formatDate(user.last_login) : null;
+  const role = roleName(user.role, t, roleLabels);
 
   const open = (event) => {
     // A menu opened from a cell is portalled: its clicks bubble here without being inside the row.
@@ -51,7 +82,7 @@ export function PeopleRow({ user, compact, selected, onOpen, formatDate, templat
         </Typography>
       )}
       {compact && user.role && user.role !== 'none' && (
-        <Typography component="span" variant="body2" color="text.secondary" sx={{ display: 'block' }}>{user.role}</Typography>
+        <Typography component="span" variant="body2" color="text.secondary" sx={{ display: 'block' }}>{role}</Typography>
       )}
     </ButtonBase>
   );
@@ -73,7 +104,12 @@ export function PeopleRow({ user, compact, selected, onOpen, formatDate, templat
         '&:not(:first-of-type)': { borderTop: 1, borderColor: 'divider' },
       }}
     >
-      {identity}
+      {compact ? identity : (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+          <Avatar aria-hidden="true" sx={AVATAR_SX}>{userInitials(user)}</Avatar>
+          {identity}
+        </Box>
+      )}
       {compact ? (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {!signedIn && <InvitedChip />}
@@ -81,10 +117,14 @@ export function PeopleRow({ user, compact, selected, onOpen, formatDate, templat
         </Box>
       ) : (
         <>
-          <Typography noWrap title={user.role || 'none'}>{user.role || 'none'}</Typography>
-          <Box>{lastSignIn ? <Typography color="text.secondary">{lastSignIn}</Typography> : (!signedIn && <InvitedChip />)}</Box>
+          <PeopleCell column={t('PeopleAdmin.COL_ROLE')}>
+            <Typography noWrap title={role}>{role}</Typography>
+          </PeopleCell>
+          <PeopleCell column={t('PeopleAdmin.COL_LAST_SIGN_IN')}>
+            {lastSignIn ? <Typography color="text.secondary">{lastSignIn}</Typography> : (!signedIn && <InvitedChip />)}
+          </PeopleCell>
           {extraCells}
-          {groupCell}
+          {groupCell && <PeopleCell column={t('Billing.GROUP_COLUMN')}>{groupCell}</PeopleCell>}
           <ChevronRightIcon color="action" />
         </>
       )}

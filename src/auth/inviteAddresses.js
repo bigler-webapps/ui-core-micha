@@ -11,13 +11,15 @@ export function parseEmailsFromCsv(text) {
 
   if (lines.length === 0) return [];
 
-  const first = lines[0].toLowerCase();
-  const hasHeader = first.includes('email');
+  // A line that holds an address is data, also when the address itself contains "email".
+  const holdsAddress = lines[0].split(/[;,|\t]/)
+    .some((part) => looksLikeEmail(unquote(part).replace(/^.*<([^<>]+)>.*$/, '$1').trim()));
+  const hasHeader = !holdsAddress && lines[0].toLowerCase().includes('email');
   const dataLines = hasHeader ? lines.slice(1) : lines;
   const emails = [];
 
   dataLines.forEach((line) => {
-    const cols = line.split(/[;,|\t]/).map((part) => part.trim());
+    const cols = line.split(/[;,|\t]/).map(unquote);
     const email = cols.find((part) => part.includes('@'));
     if (email) emails.push(email);
   });
@@ -28,6 +30,8 @@ export function parseEmailsFromCsv(text) {
 const ADDRESS_SHAPE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export const looksLikeEmail = (value) => ADDRESS_SHAPE.test(value);
+
+const unquote = (value) => value.trim().replace(/^"(.*)"$/, '$1').trim();
 
 // "Name <address>" gives the address. Words separated by spaces are split only when each could be an address;
 // otherwise they stay together as one entry, which is then reported as not being an address.
@@ -43,7 +47,7 @@ export function splitAddresses(text) {
   const parts = String(text || '')
     .split(/[,;\t\r\n]+/)
     .flatMap(addressesOfEntry)
-    .map((part) => part.trim().replace(/^"(.*)"$/, '$1').trim().toLowerCase())
+    .map((part) => unquote(part).toLowerCase())
     .filter(Boolean);
   return Array.from(new Set(parts));
 }

@@ -3591,6 +3591,14 @@ export const authTranslations = {
     "sw": "Jukumu lako halitoshi kwa hili."
   },
   "PeopleAdmin.TITLE": { "de": "Verwaltung", "fr": "Administration", "en": "Administration", "sw": "Usimamizi" },
+  "PeopleAdmin.ROLE_ADMIN": { "de": "Administration", "fr": "Administration", "en": "Administration", "sw": "Utawala" },
+  "PeopleAdmin.ROLE_SUPERVISOR": { "de": "Leitung", "fr": "Direction", "en": "Lead", "sw": "Msimamizi" },
+  "PeopleAdmin.ROLE_MEMBER": { "de": "Mitglied", "fr": "Membre", "en": "Member", "sw": "Mwanachama" },
+  "PeopleAdmin.ROLE_PARTICIPANT": { "de": "Teilnehmer/in", "fr": "Participant/e", "en": "Participant", "sw": "Mshiriki" },
+  "PeopleAdmin.ROLE_TEAM": { "de": "Team", "fr": "Équipe", "en": "Team", "sw": "Timu" },
+  "PeopleAdmin.ROLE_TEACHER": { "de": "Lehrperson", "fr": "Enseignant/e", "en": "Teacher", "sw": "Mwalimu" },
+  "PeopleAdmin.ROLE_STUDENT": { "de": "Student/in", "fr": "Étudiant/e", "en": "Student", "sw": "Mwanafunzi" },
+  "PeopleAdmin.ROLE_NONE": { "de": "Keine Rolle", "fr": "Aucun rôle", "en": "No role", "sw": "Hakuna jukumu" },
   "PeopleAdmin.TAB_PEOPLE": { "de": "Personen", "fr": "Personnes", "en": "People", "sw": "Watu" },
   "PeopleAdmin.NOT_SIGNED_IN": {
     "de": "Du bist nicht angemeldet.",

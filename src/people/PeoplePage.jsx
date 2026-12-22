@@ -23,6 +23,7 @@ const PEOPLE_TAB = 'people';
  * The list, the person and the invitation take what the old user list takes: `extraColumns`, `extraRowActions`,
  * `extraContext`, `canEditUser`, `canDeleteUser`, `onChangeRole`, `onDeleteUser`, `showDeleteAction`, `groupColumn`,
  * `groupApi`, `roles`, `refreshTrigger`; and for inviting `inviteFields` and `inviteFn(email, values)`.
+ * `roleLabels` (`{ code: name }`) names the app's roles; its names win over the package's.
  * Sending an invitation again uses `resendInvite(user)` if given; else `inviteFn(email, {})`, only when `inviteFn` is
  * given and the app declares no `inviteFields`; else the server's invitation.
  * `extraTabs` (`{ value, label, render(context), visible?(context) }`) add tabs after the built-in tabs.
@@ -38,6 +39,7 @@ export function PeoplePage(props) {
 
 function PeoplePageContent({
   roles,
+  roleLabels,
   extraTabs = [],
   extraColumns,
   extraRowActions,
@@ -78,6 +80,7 @@ function PeoplePageContent({
   const [inviting, setInviting] = useState(initialInviteOpen);
   const [reads, setReads] = useState(0);
   const pendingPerson = useRef(initialPersonId);
+  const listReload = useRef(null);
 
   const context = useMemo(() => ({ user, perms: rights.perms, isSuperUser: rights.isSuperUser, t }), [user, rights.perms, rights.isSuperUser, t]);
   const tabs = useMemo(() => {
@@ -99,9 +102,16 @@ function PeoplePageContent({
     setReads((count) => count + 1);
     setPerson(null);
   }, []);
+  // For an action of the app: read again while the person stays open.
+  const reread = useCallback(() => listReload.current?.(), []);
   const opened = useCallback((users) => {
-    if (pendingPerson.current == null) return;
-    const found = users.find((entry) => String(entry.id) === String(pendingPerson.current));
+    const find = (id) => users.find((entry) => String(entry.id) === String(id));
+    if (pendingPerson.current == null) {
+      // The open person follows the new read; one no longer in it stays as it was.
+      setPerson((open) => (open && find(open.id)) || open);
+      return;
+    }
+    const found = find(pendingPerson.current);
     pendingPerson.current = null;
     if (found) setPerson(found);
   }, []);
@@ -157,6 +167,8 @@ function PeoplePageContent({
             onOpenPerson={setPerson}
             onInvite={canOpenInvite ? () => setInviting(true) : undefined}
             onLoaded={opened}
+            roleLabels={roleLabels}
+            reloadRef={listReload}
           />
           <PersonPanel
             user={person}
@@ -174,6 +186,8 @@ function PeoplePageContent({
             canInvite={canInvite}
             onClose={() => setPerson(null)}
             onChanged={reload}
+            onReload={reread}
+            roleLabels={roleLabels}
           />
           {canOpenInvite && (
             <InvitePanel

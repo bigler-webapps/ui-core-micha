@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../auth/AuthContext';
 import { fetchAuthenticators, fetchConnectedAccounts, fetchPasskeys } from '../auth/authApi';
 import { WidePage } from '../layout/PageLayout';
+import { userInitials } from '../people/peopleModel';
 import { usePrivacy } from '../privacy/PrivacyProvider';
 import { AccountConnectionSettings } from './AccountConnectionSettings';
 import { AccountNameSettings } from './AccountNameSettings';
@@ -58,12 +59,10 @@ function requestedRow(params, offers) {
 
 function ProfileHeader({ user, open }) {
   const name = [user.first_name, user.last_name].filter(Boolean).join(' ');
-  const initials = [user.first_name, user.last_name].filter(Boolean).map((part) => part.charAt(0)).join('')
-    || String(user.email || '').charAt(0);
   return (
     <>
       <Avatar aria-hidden="true" sx={{ width: 48, height: 48, my: 0.5, fontSize: 16, bgcolor: 'primary.main', color: 'primary.contrastText' }}>
-        {initials.toUpperCase()}
+        {userInitials(user)}
       </Avatar>
       <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
         <Typography component="span" fontWeight={600} noWrap sx={{ display: 'block' }}>{name || user.email}</Typography>

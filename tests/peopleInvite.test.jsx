@@ -271,6 +271,17 @@ describe('inviting: a CSV file', () => {
     expect(authApi.sendAdminInvite).toHaveBeenCalledTimes(3);
   });
 
+  it.each([
+    ['alone', 'first.email@example.org'],
+    ['with a delimiter', 'first.email@example.org;Ada'],
+    ['in angle brackets', 'Ada <first.email@example.org>'],
+    ['in quotes', '"first.email@example.org",Ada'],
+  ])('reads a first line that is an address although it contains "email" (%s)', async (_label, line) => {
+    showInvite();
+    chooseFile(`${line}\nmia@example.org\n`);
+    await waitFor(() => expect(field().value).toBe('first.email@example.org\nmia@example.org'));
+  });
+
   it('says so when the file holds no address', async () => {
     showInvite();
     chooseFile('name\nMia\n');

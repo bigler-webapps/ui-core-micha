@@ -47,6 +47,27 @@ describe('reading the people', () => {
     expect(result.current.users).toEqual([mia]);
   });
 
+  it('resolves reload() with undefined when reading fails', async () => {
+    const { result } = show();
+    await act(async () => reads[0].resolve([mia]));
+    let again;
+    act(() => { again = result.current.reload(); });
+    await act(async () => reads[1].reject(Object.assign(new Error('x'), { code: 'Auth.USER_LIST_FAILED' })));
+
+    await expect(again).resolves.toBeUndefined();
+  });
+
+  it('resolves an overtaken read that settles late with the newer list', async () => {
+    const { result } = show();
+    let older;
+    act(() => { older = result.current.reload(); });
+    act(() => { result.current.reload(); });
+    await act(async () => reads[2].resolve([mia]));
+    await act(async () => reads[1].resolve([lina]));
+
+    await expect(older).resolves.toEqual([mia]);
+  });
+
   it('reads again for a changed trigger without the loading state once a list is there', async () => {
     const { result, rerender } = show();
     expect(result.current.status).toBe('loading');

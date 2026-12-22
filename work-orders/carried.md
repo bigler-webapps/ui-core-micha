@@ -69,12 +69,6 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-22 | UCM-AUTH-21 | src/account/MyAccountPage.jsx | At 375 px a long e-mail address or name in the profile header is cut off and cannot be read anywhere on the page. | nit |
 | 2026-12-22 | UCM-AUTH-21 | src/account/AccountPasswordSettings.jsx | The show/hide password icon buttons have an accessible name but no tooltip. | nit |
 | 2026-12-22 | UCM-AUTH-21 | src/account/AccountPrivacySettings.jsx | Arrow keys with Alt or Meta are swallowed while a privacy radio has focus, so Alt+Left does not go back there. | nit |
-| 2026-12-22 | UCM-AUTH-22 | src/auth/inviteAddresses.js | A CSV file whose first line contains "email" (for example inside an address) is read as having a header, so a headerless first row is dropped. Unchanged behaviour of the old bulk tab, which shares the parser. | nit |
-| 2026-12-22 | UCM-AUTH-22 | src/people/PeopleList.jsx | The desktop rows are a grid without a programmatic link between column headings and row cells. | nit |
-| 2026-12-22 | UCM-AUTH-22 | src/people/PeopleList.jsx | Column layout follows the viewport and uses fixed widths; the exported list in a narrow container on a wide screen is clipped. | nit |
-| 2026-12-22 | UCM-AUTH-22 | src/people/PeopleList.jsx | The exported list always reads the app-wide user list; an app cannot hand it its own rows or loader for a team, course or Ressort. | nit |
-| 2026-12-22 | UCM-AUTH-22 | src/people/PeopleList.jsx | Columns added by an app cannot be sorted; the old list sorted them by getSortValue. | nit |
-| 2026-12-22 | UCM-AUTH-22 | src/people/PersonPanel.jsx | A row action of the app that calls reloadUsers closes the person panel, and the call returns before the list has been read again (the old list let the caller await it). | defect |
 | 2026-12-22 | UCM-AUTH-23 | tests/accessCodesAndQr.test.jsx | No test shows that qrRuleContent or supportedRegistrationRules restrict the ways in the invitation panel. | defect |
 | 2026-12-22 | UCM-AUTH-23 | tests/signInRules.test.jsx | No test shows that the rules and support tabs are absent without their rights, or that an extraTabs entry with one of those values is dropped. | defect |
 | 2026-12-22 | UCM-AUTH-23 | tests/supportRequests.test.jsx | The settled-meanwhile pre-check is exercised through approving only, not through refusing. | defect |
@@ -87,6 +81,12 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-22 | UCM-AUTH-23 | src/components/QrSignupManager.jsx | About 450 lines with a second render branch for the compact view; move it into its own module. | nit |
 | 2026-12-22 | UCM-AUTH-23 | src/people/SignInRules.jsx | A switch or radio is disabled while its own save runs, so keyboard focus is lost. | nit |
 | 2026-12-22 | UCM-AUTH-23 | src/people/SupportRequests.jsx | Without the helper right the second column stays empty at desktop width. | nit |
+| 2026-12-22 | UCM-AUTH-22 | src/people/PeopleRow.jsx | The narrow-container threshold repeats the column widths of the grid template in a second list; a change to one does not reach the other. | nit |
+| 2026-12-22 | UCM-AUTH-22 | tests/peoplePage.test.jsx | Not pinned: toggling the loader or account key, the return from narrow to wide, role-name aliases and fallbacks, initials without names, a non-text column label, the recovery block's focus outline, and the standalone reloadRef wiring. | nit |
+| 2026-12-22 | UCM-AUTH-22 | src/people/PeopleList.jsx | A column of an app whose label is not text loses the sort direction in the accessible name of its heading button. | nit |
+| 2026-12-22 | UCM-AUTH-22 | src/people/PeopleRow.jsx | A column label that holds a control is repeated, hidden but focusable, in every wide row. | defect |
+| 2026-12-22 | UCM-AUTH-22 | tests/peoplePage.test.jsx, tests/peopleUsers.test.jsx | Not pinned: an app role name winning over a built-in one, the empty role, a failing own loader and its retry, the hidden column prefixes, the reverse settle order and a failing newer read, boolean, date and descending column sorting. | defect |
+| 2026-12-22 | UCM-AUTH-22 | src/people/peopleModel.js | Sorting calls the app's sort value and the role name on every comparison instead of once per person. | nit |
 
 ## Resolved
 
@@ -99,3 +99,9 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-14 | 1c66ca57 | UCM-CHAT-34 | UCM-CHAT-35 | The flex shrink assertion alone cannot prove fit in a short host. |
 | 2026-12-22 | 4ca6c5f6 | UCM-BILL-15 | UCM-BILL-16 | After a successful cancel, accept, decline or remove the clicked control leaves the DOM and focus falls to the body; move focus to the heading or status line. confirmCancel also closes the dialog before the reload finished. |
 | 2026-12-22 | 7603e0c5 | UCM-BILL-15 | UCM-BILL-18 | useProjectSource drops the reload error of both requests: after a successful bind or unbind whose reload fails, the section silently keeps the old paying source and button (TeamManagement and SubscriptionPage warn with retry). |
+| 2026-12-22 | 74e77a8b | UCM-AUTH-22 | UCM-AUTH-22 | A CSV file whose first line contains "email" (for example inside an address) is read as having a header, so a headerless first row is dropped. Unchanged behaviour of the old bulk tab, which shares the parser. |
+| 2026-12-22 | 6c78083a | UCM-AUTH-22 | UCM-AUTH-22 | The desktop rows are a grid without a programmatic link between column headings and row cells. |
+| 2026-12-22 | b5c8aad2 | UCM-AUTH-22 | UCM-AUTH-22 | Column layout follows the viewport and uses fixed widths; the exported list in a narrow container on a wide screen is clipped. |
+| 2026-12-22 | c58d4863 | UCM-AUTH-22 | UCM-AUTH-22 | The exported list always reads the app-wide user list; an app cannot hand it its own rows or loader for a team, course or Ressort. |
+| 2026-12-22 | 04e5f8ca | UCM-AUTH-22 | UCM-AUTH-22 | Columns added by an app cannot be sorted; the old list sorted them by getSortValue. |
+| 2026-12-22 | fd7ff7ed | UCM-AUTH-22 | UCM-AUTH-22 | A row action of the app that calls reloadUsers closes the person panel, and the call returns before the list has been read again (the old list let the caller await it). |

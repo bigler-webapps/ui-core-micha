@@ -9,10 +9,12 @@ const authApi = vi.hoisted(() => ({
   deleteUser: vi.fn(),
   sendAdminInvite: vi.fn(),
   fetchInviteLink: vi.fn(),
+  fetchAuthPolicy: vi.fn(),
 }));
 vi.mock('../src/auth/authApi', () => authApi);
 
 import { PeopleList } from '../src/people/PeopleList';
+import { PeoplePage } from '../src/people/PeoplePage';
 import { PersonPanel } from '../src/people/PersonPanel';
 import { makeApi } from './billingTestKit';
 import {
@@ -81,7 +83,7 @@ describe('a person: role', () => {
   it('changes the role only on Speichern and reads the list again afterwards', async () => {
     showPerson(mia);
 
-    await chooseRole('admin');
+    await chooseRole('Administration');
     expect(authApi.updateUserRole).not.toHaveBeenCalled();
     fireEvent.click(button('Save'));
 
@@ -92,7 +94,7 @@ describe('a person: role', () => {
   it("uses the app's own way of changing a role instead of the server call", async () => {
     const onChangeRole = vi.fn().mockResolvedValue(undefined);
     showPerson(mia, { onChangeRole, extraContext: { team: 7 } });
-    await chooseRole('admin');
+    await chooseRole('Administration');
     fireEvent.click(button('Save'));
 
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
@@ -106,7 +108,7 @@ describe('a person: role', () => {
 
     expect(canEditUser).toHaveBeenCalledWith({ targetUser: mia, currentUser: ADMIN, extraContext: { team: 7 } });
     expect(screen.queryByRole('combobox')).toBeNull();
-    expect(screen.getByText('member')).toBeTruthy();
+    expect(screen.getByText('Member')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Delete person' })).toBeNull();
   });
@@ -134,6 +136,79 @@ describe('a person: role', () => {
     expect(screen.queryByRole('button', { name: 'Hidden' })).toBeNull();
     fireEvent.click(button('Inspect'));
     await waitFor(() => expect(onClick).toHaveBeenCalledWith(expect.objectContaining({ user: mia, canEdit: true })));
+  });
+});
+
+describe('a person: role names and reading again from an action', () => {
+  it("offers the roles by name, the app's name first", async () => {
+    showPerson(mia, { roles: ['member', 'coach', 'zebra'], roleLabels: { coach: 'Trainer' } });
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: /Role/ }));
+
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['Member', 'Trainer', 'zebra']);
+  });
+
+  it('keeps the panel open and hands the action the new list', async () => {
+    let finish;
+    authApi.fetchUsersList
+      .mockResolvedValueOnce(FIVE)
+      .mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const received = vi.fn();
+    const action = { key: 'move', label: 'Move', onClick: async ({ reloadUsers }) => received(await reloadUsers()) };
+    renderPeople(<PeoplePage extraRowActions={[action]} initialPersonId={2} groupColumn={false} />, {
+      i18n, user: { ...ADMIN, ui_permissions: { can_view_users: true } },
+    });
+    await screen.findByRole('dialog');
+
+    fireEvent.click(button('Move'));
+    expect(button('Move').disabled).toBe(true);
+    expect(received).not.toHaveBeenCalled();
+
+    await act(async () => finish(FIVE.map((entry) => (entry.id === 2 ? { ...entry, role: 'admin' } : entry))));
+
+    await waitFor(() => expect(button('Move').disabled).toBe(false));
+    expect(received).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ id: 2, role: 'admin' })]));
+    const panel = screen.getByRole('dialog');
+    expect(within(panel).getByRole('combobox', { name: /Role/ }).textContent).toBe('Administration');
+  });
+
+  const showWithAction = (onClick) => renderPeople(
+    <PeoplePage extraRowActions={[{ key: 'move', label: 'Move', onClick }]} initialPersonId={2} groupColumn={false} />,
+    { i18n, user: { ...ADMIN, ui_permissions: { can_view_users: true } } },
+  );
+
+  it('stays busy when the list is read again while the action still runs', async () => {
+    authApi.fetchUsersList
+      .mockResolvedValueOnce(FIVE)
+      .mockResolvedValueOnce(FIVE.map((entry) => (entry.id === 2 ? { ...entry, role: 'admin' } : { ...entry })));
+    let finish;
+    showWithAction(async ({ reloadUsers }) => {
+      await reloadUsers();
+      await new Promise((resolve) => { finish = resolve; });
+    });
+    await screen.findByRole('dialog');
+
+    fireEvent.click(button('Move'));
+    // The new list has reached the panel, and the action has not ended yet.
+    await waitFor(() => expect(screen.getByRole('combobox', { name: /Role/ }).textContent).toBe('Administration'));
+    await waitFor(() => expect(finish).toBeDefined());
+    expect(button('Move').disabled).toBe(true);
+
+    await act(async () => finish());
+    expect(button('Move').disabled).toBe(false);
+  });
+
+  it('keeps a person open who is no longer in the new list', async () => {
+    authApi.fetchUsersList
+      .mockResolvedValueOnce(FIVE)
+      .mockResolvedValueOnce(FIVE.filter((entry) => entry.id !== 2));
+    showWithAction(({ reloadUsers }) => reloadUsers());
+    await screen.findByRole('dialog');
+
+    fireEvent.click(button('Move'));
+
+    await waitFor(() => expect(document.querySelectorAll('[data-person-open]')).toHaveLength(4));
+    await waitFor(() => expect(button('Move').disabled).toBe(false));
+    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Mia Muster' })).toBeTruthy();
   });
 });
 
@@ -283,7 +358,7 @@ describe('a person: while an action runs', () => {
     let finish;
     authApi.updateUserRole.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
     showPerson(mia);
-    await chooseRole('admin');
+    await chooseRole('Administration');
     fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
 
     expect(screen.getByRole('progressbar', { name: 'Saving' })).toBeTruthy();
@@ -304,7 +379,7 @@ describe('a person: refusals of the server', () => {
   it('shows a refused role and stays open', async () => {
     authApi.updateUserRole.mockRejectedValue(refusal('Auth.RANK_INSUFFICIENT'));
     showPerson(mia);
-    await chooseRole('admin');
+    await chooseRole('Administration');
     fireEvent.click(button('Save'));
 
     expect(await screen.findByText('Your role is not high enough for this.')).toBeTruthy();

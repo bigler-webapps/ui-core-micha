@@ -36,7 +36,16 @@ export function RecoveryCodes({ codes, onKept }) {
   };
 
   return (
-    <Stack ref={block} tabIndex={-1} role="group" aria-label={t('MyAccount.CODES_TITLE')} spacing={2} alignItems="flex-start">
+    // The block takes the focus only to set the reading position: no frame. The buttons keep theirs.
+    <Stack
+      ref={block}
+      tabIndex={-1}
+      role="group"
+      aria-label={t('MyAccount.CODES_TITLE')}
+      spacing={2}
+      alignItems="flex-start"
+      sx={{ '&:focus, &:focus-visible': { outline: 'none' } }}
+    >
       <Typography>{t('MyAccount.CODES_INTRO')}</Typography>
       <Box
         component="ul"

@@ -28,6 +28,13 @@ export function peopleRights(user) {
 /** The name shown for a person: their name, else the address. */
 export const personLabel = (user) => userDisplayName(user) || user?.email || user?.username || '';
 
+/** The initials for a person's circle: of their names, else the first letter of the address. */
+export function userInitials(user) {
+  const initials = [user?.first_name, user?.last_name].filter(Boolean).map((part) => part.charAt(0)).join('')
+    || String(user?.email || user?.username || '').charAt(0);
+  return initials.toUpperCase();
+}
+
 const sortName = (user) => personLabel(user);
 const compareText = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
 const lastLoginTime = (user) => Date.parse(user?.last_login) || 0;
@@ -47,13 +54,29 @@ export function filterPeople(users, { query = '', neverSignedIn = false, extraSe
   });
 }
 
+const isEmpty = (value) => value === null || value === undefined || value === '';
+
+const isSized = (value) => ['number', 'boolean'].includes(typeof value) || value instanceof Date;
+
+// Values of an app's column, as the old list's grid orders them: empty first, numbers and dates by size, else as text.
+function compareValues(a, b) {
+  if (isEmpty(a) || isEmpty(b)) return Number(isEmpty(b)) - Number(isEmpty(a));
+  if (isSized(a) && isSized(b)) return Number(a) - Number(b);
+  return compareText(a, b);
+}
+
 /**
  * Sorted copy. People who never signed in stay at the end when sorting by last sign-in, in both directions.
- * The newest sign-in comes first for `desc`.
+ * The newest sign-in comes first for `desc`. `roleOf(user)` is the role as it is shown; `valueOf(user)`, when given,
+ * sorts by that value instead of `field` (a column of an app).
  */
-export function sortPeople(users, field, direction) {
+export function sortPeople(users, field, direction, { roleOf = (user) => user.role || 'none', valueOf } = {}) {
   const sign = direction === 'asc' ? 1 : -1;
   return [...users].sort((a, b) => {
+    if (valueOf) {
+      const byValue = compareValues(valueOf(a), valueOf(b)) * sign;
+      return byValue || compareText(sortName(a), sortName(b));
+    }
     if (field === 'last_login') {
       const aSigned = hasSignedIn(a);
       const bSigned = hasSignedIn(b);
@@ -62,7 +85,7 @@ export function sortPeople(users, field, direction) {
       return byTime || compareText(sortName(a), sortName(b));
     }
     if (field === 'role') {
-      const byRole = compareText(a.role || 'none', b.role || 'none') * sign;
+      const byRole = compareText(roleOf(a), roleOf(b)) * sign;
       return byRole || compareText(sortName(a), sortName(b));
     }
     return compareText(sortName(a), sortName(b)) * sign;

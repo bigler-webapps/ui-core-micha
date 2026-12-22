@@ -12,6 +12,7 @@ import {
 import { resolveErrorText } from '../utils/resolveErrorText';
 import { peopleRights, personLabel } from './peopleModel';
 import { PeopleSidePanel } from './PeopleSidePanel';
+import { roleName } from './roleNames';
 
 export const PEOPLE_DELETE_BUTTON_SX = { ml: -1 };
 
@@ -48,6 +49,8 @@ async function copyRequestedText(request) {
  * The calls and conditions are those of the old list: `onChangeRole`, `onDeleteUser`, `canEditUser`, `canDeleteUser`.
  * The link needs the right of `currentUser` to invite; sending again needs that right and `canInvite` (the app's rule
  * that admins may invite). The panel cannot be closed while one of its actions runs.
+ * `reloadUsers` of the app's actions and columns is `onReload` if given (read again, the panel stays; may return a
+ * promise), else `onChanged`. `roleLabels` (`{ code: name }`) names the app's roles.
  */
 export function PersonPanel({
   user,
@@ -65,7 +68,10 @@ export function PersonPanel({
   onDeleteUser = null,
   resendInvite = null,
   canInvite = true,
+  onReload,
+  roleLabels,
 }) {
+  const reloadUsers = onReload || onChanged;
   const { t, i18n } = useTranslation();
   // The content stays while the panel slides out.
   const shownUser = useRef(user);
@@ -79,16 +85,17 @@ export function PersonPanel({
   const [asking, setAsking] = useState(false);
   const working = useRef(false);
 
+  // Keyed by the person, not the object: reading the list again must not end a running action.
   useEffect(() => {
-    setRole(user?.role || 'none');
     setBusy(null);
     setError('');
     setNotice('');
     setAsking(false);
     working.current = false;
-  }, [user]);
+  }, [user?.id]);
+  useEffect(() => { setRole(user?.role || 'none'); }, [user?.id, user?.role]);
 
-  const context = useMemo(() => ({ currentUser, extraContext, t, reloadUsers: onChanged }), [currentUser, extraContext, t, onChanged]);
+  const context = useMemo(() => ({ currentUser, extraContext, t, reloadUsers }), [currentUser, extraContext, t, reloadUsers]);
   const lastSignIn = useMemo(() => new Intl.DateTimeFormat(i18n?.language || undefined, { dateStyle: 'medium', timeStyle: 'short' }), [i18n?.language]);
 
   // One action at a time: a second click while one runs does nothing.
@@ -127,7 +134,7 @@ export function PersonPanel({
   // With nothing changed there is nothing to send: Speichern just closes.
   const save = () => (changed ? run('save', async () => {
     if (typeof onChangeRole === 'function') {
-      await onChangeRole({ userId: person.id, newRole: role, currentUser, extraContext, t, reloadUsers: onChanged });
+      await onChangeRole({ userId: person.id, newRole: role, currentUser, extraContext, t, reloadUsers });
     } else {
       await updateUserRole(person.id, role);
     }
@@ -136,7 +143,7 @@ export function PersonPanel({
     setAsking(false);
     return run('delete', async () => {
       if (typeof onDeleteUser === 'function') {
-        await onDeleteUser({ userId: person.id, currentUser, extraContext, t, reloadUsers: onChanged });
+        await onDeleteUser({ userId: person.id, currentUser, extraContext, t, reloadUsers });
       } else {
         await deleteUser(person.id);
       }
@@ -150,7 +157,7 @@ export function PersonPanel({
     done: t('PeopleAdmin.LINK_COPIED'), keepOpen: true,
   });
   const runAction = (action) => run(`action:${action.key}`, () => action.onClick({
-    user: person, canEdit, currentUser, extraContext, t, reloadUsers: onChanged,
+    user: person, canEdit, currentUser, extraContext, t, reloadUsers,
   }), { keepOpen: true });
 
   const actions = (
@@ -200,13 +207,13 @@ export function PersonPanel({
           <FormControl size="small" fullWidth>
             <InputLabel id="person-role-label">{t('UserList.ROLE')}</InputLabel>
             <Select labelId="person-role-label" label={t('UserList.ROLE')} value={role} onChange={(event) => setRole(event.target.value)}>
-              {roleOptions.map((option) => <MenuItem key={option} value={option}>{option}</MenuItem>)}
+              {roleOptions.map((option) => <MenuItem key={option} value={option}>{roleName(option, t, roleLabels)}</MenuItem>)}
             </Select>
           </FormControl>
         ) : (
           <Box>
             <Typography variant="caption" color="text.secondary">{t('UserList.ROLE')}</Typography>
-            <Typography>{person.role || 'none'}</Typography>
+            <Typography>{roleName(person.role, t, roleLabels)}</Typography>
           </Box>
         )}
 
@@ -222,7 +229,7 @@ export function PersonPanel({
             <Typography variant="caption" color="text.secondary">
               {typeof column.label === 'function' ? column.label(context) : column.label}
             </Typography>
-            <Box>{column.renderCell({ user: person, canEdit, currentUser, extraContext, t, reloadUsers: onChanged })}</Box>
+            <Box>{column.renderCell({ user: person, canEdit, currentUser, extraContext, t, reloadUsers })}</Box>
           </Box>
         ))}
 
