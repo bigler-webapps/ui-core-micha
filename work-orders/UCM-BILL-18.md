@@ -115,4 +115,6 @@ Self-check after the closing review (test-only, no product code): the free-catal
 
 Pre-existing red: none. `tests/packageTreeShaking.test.js` failed once and passed on the rerun (flake entry linked to UCM-TEST-3).
 
+Published: `@micha.bigler/ui-core-micha@5.1.0` is on npm as `latest` (publish run 51052015879, commit 135a44c, 2026-12-22). Open for MAANA-AI-23, not part of this WO's criteria: raise the pin to 5.1.0 and prove PRJ-V9, PRJ-V10 and PRJ-V15 at both widths.
+
 - 7603e0c5 (UCM-BILL-15): resolved; `useProjectSource` returns the reload error and the section shows the failed-reload notice with a retry.
