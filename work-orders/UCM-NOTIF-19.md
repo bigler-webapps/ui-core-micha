@@ -84,4 +84,6 @@ Row UCM-NOTIF-19. The push to `main` publishes 5.2.0 (minor release, normal flow
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-22 (message "Kern hier starten" in the Expertenchat, in answer to the question whether all four orders DCM-NOTIF-36, UCM-NOTIF-19, JG-NOTIF-31 and JG-NOTIF-32 are approved); implemented on this computer, after DCM-NOTIF-36 is published.
+
 ## Completion
