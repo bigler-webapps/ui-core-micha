@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PayingSourceBadge, payingSourceLabel } from '../src/billing/PayingSourceBadge';
 import { ProjectBillingSection } from '../src/billing/ProjectBillingSection';
 import { httpError, makeApi, memberTeamFixture, teamBodyFixture } from './billingTestKit';
@@ -131,6 +131,115 @@ describe('ProjectBillingSection', () => {
     expect(screen.queryByText('Guthaben')).toBeNull();
     expect(screen.queryByText(/Token$/)).toBeNull();
     expect(toggle()).toBeNull();
+  });
+
+  const ownAccount = (cap, used) => projectApi(null, sourceAnswer('own_account', 212), {
+    getMe: vi.fn().mockResolvedValue({ usage_state: { group: 'privileged', cap_usd: cap, used_usd: used } }),
+  });
+  // Waits until the usage request has settled and React has committed its result.
+  const usageSettled = async (getMe) => {
+    await waitFor(() => expect(getMe).toHaveBeenCalled());
+    await act(async () => { await Promise.allSettled(getMe.mock.results.map((result) => result.value)); });
+  };
+
+  it('shows the month consumption of an own account against its cap, without tokens', async () => {
+    await open(ownAccount(50, 12.4));
+
+    const meter = await screen.findByRole('img', { name: /12\.40.* von .*50\.00/ });
+    expect(meter.querySelector('[aria-valuenow="25"]')).toBeTruthy();
+    expect(screen.queryByText(/Token/)).toBeNull();
+  });
+
+  it.each([[50], [62]])('shows the meter and no cap notice with %s USD used of 50', async (used) => {
+    await open(ownAccount(50, used));
+
+    const meter = await screen.findByRole('img', { name: / von .*50\.00/ });
+    expect(meter.querySelector('[aria-valuenow="100"]')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByText(/Monatsdeckel erreicht/)).toBeNull();
+  });
+
+  it.each([[0], [null]])('shows no meter for an own account with cap %s', async (cap) => {
+    const api = ownAccount(cap, 3);
+    await open(api);
+    await usageSettled(api.getMe);
+
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('stays usable when the usage cannot be read', async () => {
+    const getMe = vi.fn().mockRejectedValue(httpError(500, 'server_error'));
+    await open(projectApi(null, sourceAnswer('own_account', null), { getMe }));
+    await usageSettled(getMe);
+
+    expect(screen.getByText('Abgerechnet über')).toBeTruthy();
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it.each([['own_tokens'], ['team_pool']])('asks for no usage when paid by %s', async (source) => {
+    const api = projectApi(memberTeamFixture(), sourceAnswer(source, 212));
+    await open(api);
+
+    expect(api.getMe).not.toHaveBeenCalled();
+  });
+
+  it.each([[140], [0]])('can leave out the empty-pool notice with %s own tokens while both balances stay', async (own) => {
+    const api = projectApi(memberTeamFixture({ projects: [REF], pool_balance: 0 }), sourceAnswer('own_tokens', own));
+    await open(api, { hidePoolNotice: true });
+
+    // Pool balance and own balance: with no own tokens both lines read "0 Token".
+    expect(screen.getAllByText('0 Token')).toHaveLength(own === 0 ? 2 : 1);
+    expect(screen.getAllByText(`${own} Token`).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Teampool aufgebraucht/)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it.each([
+    ['bind', [], 'Ans Team binden'],
+    ['unbind', [REF], 'Vom Team lösen'],
+  ])('reports a failed reload after a successful %s and clears it on retry', async (_action, projects, name) => {
+    // Paid by the team pool, so that the reload notice is the only status on the page.
+    const getTeamSources = vi.fn()
+      .mockResolvedValueOnce(sourceAnswer('team_pool', 212))
+      .mockRejectedValueOnce(httpError(500, 'server_error'))
+      .mockResolvedValue(sourceAnswer('team_pool', 212));
+    const api = projectApi(teamBodyFixture({ projects }), null, {
+      getTeamSources,
+      bindProject: vi.fn().mockResolvedValue({}),
+      unbindProject: vi.fn().mockResolvedValue({}),
+    });
+    await open(api, { canBind: true });
+
+    fireEvent.click(button(name));
+    expect((await screen.findByRole('status')).textContent).toContain('Abrechnung konnte nicht geladen werden');
+    fireEvent.click(button('Erneut versuchen'));
+
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+  });
+
+  it('keeps the shown answers when the team request fails on reload', async () => {
+    const answer = { team: teamBodyFixture({ projects: [] }), invitations: [] };
+    const getTeam = vi.fn()
+      .mockResolvedValueOnce(answer)
+      .mockRejectedValueOnce(httpError(500, 'server_error'))
+      .mockResolvedValue(answer);
+    // Paid by the team pool, so that the reload notice is the only status on the page.
+    const api = projectApi(null, sourceAnswer('team_pool', 212), {
+      getTeam,
+      bindProject: vi.fn().mockResolvedValue({}),
+    });
+    await open(api, { canBind: true });
+
+    fireEvent.click(button('Ans Team binden'));
+    expect((await screen.findByRole('status')).textContent).toContain('Abrechnung konnte nicht geladen werden');
+    expect(screen.getByText('Teampool · Team Muster')).toBeTruthy();
+    expect(button('Ans Team binden')).toBeTruthy();
+    fireEvent.click(button('Erneut versuchen'));
+
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
   });
 
   it('shows loading, then the load error with a retry', async () => {

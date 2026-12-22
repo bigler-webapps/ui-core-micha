@@ -133,6 +133,13 @@ and `onAnswered()` (place the focus after accept or decline).
 
 **Paying source of a project.** `PayingSourceBadge` belongs in a project list, `ProjectBillingSection` on a project
 screen (`canBind` offers the team payer the binding). `useProjectSource(api, ref)` serves an app's own layout.
+For a project paid by the user's own account the section reads `getMe` and shows the month's USD consumption against
+the monthly cap (nothing without a cap or when the usage cannot be read). `hidePoolNotice` leaves out the notice about
+the exhausted team pool, for an app that shows it at its own action; both balances stay. A failed reload keeps the
+last answers, says so and offers a retry (`useProjectSource` returns it as `error`).
+
+**Default effort.** The model picker preselects the `default_effort` of a catalogue entry, on the first choice and on
+every switch to another model; a saved, still valid selection stays.
 
 ```jsx
 import { defaultBillingApi, PayingSourceBadge, ProjectBillingSection, useTeamSources } from 'ui-core-micha';

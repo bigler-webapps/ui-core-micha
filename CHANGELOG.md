@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.1.0 (2026-12-22) - UCM-BILL-18
+
+- **Changed choice on a model switch.** The model picker now preselects a model's `default_effort` (served by django-core-micha 5.0.0) on the first choice and on every switch to another model, even if the new model also has the previous effort. A saved, valid selection stays. Without a released `default_effort` nothing changes.
+- `ProjectBillingSection` shows the month's USD consumption against the monthly cap for a project paid by the user's own account.
+- New optional `ProjectBillingSection` prop `hidePoolNotice` leaves out the notice about the exhausted team pool.
+- `ProjectBillingSection` reports a failed reload and offers a retry; `useProjectSource` additionally returns `error`.
+
 ## 5.0.0 (2026-12-22) - UCM-BILL-15, UCM-BILL-16
 
 **Billing details and team name (UCM-BILL-16).** Each new field is optional; without it the page is unchanged.

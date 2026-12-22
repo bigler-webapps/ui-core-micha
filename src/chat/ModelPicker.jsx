@@ -38,7 +38,8 @@ export function publicFamilies(entries) {
       const value = entry.estimate?.[effort];
       return value && ['tokens', 'level'].includes(value.unit) && Number.isFinite(value.min) && Number.isFinite(value.max) ? [[effort, { unit: value.unit, min: value.min, max: value.max }]] : [];
     }));
-    return [{ id, provider: entry.provider, family: entry.family, label, efforts, estimate, ...(opaque ? { policy_revision: entry.policy_revision, route_label: entry.route_label } : {}) }];
+    const released = efforts.includes(entry.default_effort) ? { default_effort: entry.default_effort } : {};
+    return [{ id, provider: entry.provider, family: entry.family, label, efforts, estimate, ...released, ...(opaque ? { policy_revision: entry.policy_revision, route_label: entry.route_label } : {}) }];
   });
 }
 export const CHAT_MODEL_TRIGGER_SX = { minWidth: 0, px: 1.25, color: 'text.secondary', whiteSpace: 'nowrap', flexShrink: 0, maxWidth: { xs: 140, sm: 'none' } };
@@ -53,13 +54,18 @@ export const CHAT_MODEL_PANEL_SX = { p: 2, width: 300, maxWidth: '100%', maxHeig
 export const CHAT_MODEL_PANEL_SHEET_SX = { ...CHAT_MODEL_PANEL_SX, width: '100%', maxHeight: '82vh' };
 
 const supported = (entry, effort) => entry?.efforts?.includes(effort);
+/** The effort a model starts with: its released `default_effort`, else `current` if it has it, else its first one. */
+export const initialEffort = (entry, current) => {
+  if (supported(entry, entry?.default_effort)) return entry.default_effort;
+  return supported(entry, current) ? current : entry?.efforts?.[0];
+};
 const validSelection = (entries, selection) => {
   const entry = entries.find((item) => item.id === selection?.entry);
   return entry && supported(entry, selection?.effort) && (entry.policy_revision === undefined || entry.policy_revision === selection?.policy_revision) ? selection : null;
 };
 const fallback = (entries) => {
   const entry = entries.find((item) => item.default) || entries[0];
-  return entry ? { entry: entry.id, effort: entry.efforts?.[0] } : null;
+  return entry ? { entry: entry.id, effort: initialEffort(entry) } : null;
 };
 const cleanLabel = (entry, shortLabel = false) => {
   const withoutVersion = (entry?.label || entry?.model || '').replace(/\s+\d+(?:\.\d+)*$/, '');
@@ -126,10 +132,11 @@ export function ModelPicker({ entries: rawEntries = [], selection, onChange, dis
     : LEVELS.map((level) => [level, entries.filter((entry) => entry.level === level)])).filter(([, items]) => items.length);
   const unknown = managed ? [] : entries.filter((entry) => !LEVELS.includes(entry.level));
   const orderedEntries = [...grouped.flatMap(([, items]) => items), ...unknown];
-  const selectEntry = (entry) => onChange?.({ entry: entry.id, ...(entry.policy_revision !== undefined ? { policy_revision: entry.policy_revision } : {}), effort: supported(entry, effort) ? effort : entry.efforts?.[0] });
+  // The selected model keeps its effort; another one starts with its own default.
+  const effortFor = (entry) => (entry.id === active?.id ? effort : initialEffort(entry, effort));
+  const selectEntry = (entry) => onChange?.({ entry: entry.id, ...(entry.policy_revision !== undefined ? { policy_revision: entry.policy_revision } : {}), effort: effortFor(entry) });
   const entryRow = (entry, index) => {
-    const shown = supported(entry, effort) ? effort : entry.efforts?.[0];
-    const estimate = estimateText(entry, shown, t, language);
+    const estimate = estimateText(entry, effortFor(entry), t, language);
     const checked = entry.id === active?.id;
     return <ListItemButton key={entry.id} role="radio" aria-label={managed ? `${PROVIDER_LABELS[entry.provider]} ${entry.label}${entry.route_label ? ` · ${entry.route_label}` : ''}` : undefined} aria-checked={checked} tabIndex={checked || (!active && index === 0) ? 0 : -1} data-model-entry={entry.id} selected={checked} sx={managed && checked ? { ...CHAT_MODEL_ENTRY_SX, position: 'relative', '&::before': { content: '""', position: 'absolute', left: 0, top: 4, bottom: 4, width: 3, bgcolor: 'primary.main' } } : CHAT_MODEL_ENTRY_SX} onClick={() => selectEntry(entry)}>
       <Box sx={CHAT_MODEL_ENTRY_CONTENT_SX}><Typography variant="body2" fontWeight={checked ? 600 : 400}>{managed ? `${entry.label}${entry.route_label ? ` · ${entry.route_label}` : ''}` : sourceNamedLabel(entry, originalLabel(entry), duplicateRows)}</Typography>{estimate ? <Typography variant="caption" color="text.secondary" sx={CHAT_MODEL_COST_SX}>{estimate}</Typography> : null}</Box>

@@ -15,6 +15,29 @@ const METER_SX = { width: 200, maxWidth: '100%', flex: 'none' };
 const BAR_SX = { height: 8, borderRadius: 1 };
 const NOTICE_SX = { mb: 1.5 };
 
+/** The consumption line with its meter; `capUsd` must be positive. */
+export function CapLine({ capUsd, usedUsd }) {
+  const { t, i18n } = useTranslation();
+  const consumption = t('Billing.USAGE_OF', {
+    used: formatMoney(usedUsd, 'usd', i18n.language),
+    cap: formatMoney(capUsd, 'usd', i18n.language),
+  });
+  return (
+    <BillingLine label={t('Billing.CAP_LABEL')}>
+      <Box role="img" aria-label={consumption} sx={METER_SX}>
+        <LinearProgress
+          aria-hidden="true"
+          variant="determinate"
+          value={Math.min(100, Math.max(0, (usedUsd / capUsd) * 100))}
+          color={usedUsd >= capUsd ? 'error' : 'primary'}
+          sx={BAR_SX}
+        />
+      </Box>
+      <Box component="span" sx={{ typography: 'body2', fontWeight: 600 }}>{consumption}</Box>
+    </BillingLine>
+  );
+}
+
 /** The month's USD consumption against the Monatsdeckel, for everyone who does not pay with tokens. */
 export function UsageSection({ me, sx }) {
   const { t, i18n } = useTranslation();
@@ -23,26 +46,9 @@ export function UsageSection({ me, sx }) {
   const capped = capUsd > 0;
   const reached = capped && usedUsd >= capUsd;
   const nextMonth = formatDate(monthResetDate().toISOString(), i18n.language);
-  const consumption = t('Billing.USAGE_OF', {
-    used: formatMoney(usedUsd, 'usd', i18n.language),
-    cap: formatMoney(capUsd, 'usd', i18n.language),
-  });
 
   const lines = [
-    capped ? (
-      <BillingLine key="cap" label={t('Billing.CAP_LABEL')}>
-        <Box role="img" aria-label={consumption} sx={METER_SX}>
-          <LinearProgress
-            aria-hidden="true"
-            variant="determinate"
-            value={Math.min(100, Math.max(0, (usedUsd / capUsd) * 100))}
-            color={reached ? 'error' : 'primary'}
-            sx={BAR_SX}
-          />
-        </Box>
-        <Box component="span" sx={{ typography: 'body2', fontWeight: 600 }}>{consumption}</Box>
-      </BillingLine>
-    ) : null,
+    capped ? <CapLine key="cap" capUsd={capUsd} usedUsd={usedUsd} /> : null,
     isUser ? null : <BillingLine key="reset" label={t('Billing.USAGE_RESET')} value={nextMonth} />,
   ].filter(Boolean);
 

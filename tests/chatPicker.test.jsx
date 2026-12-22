@@ -73,6 +73,41 @@ describe('ModelPicker', () => {
     fireEvent.click(screen.getByText('GPT-6 Astra'));
     expect(onChange).toHaveBeenCalledWith({ entry: 'astra', effort: 'medium' });
   });
+  it('starts another free model with its default effort and shows that value in its row', () => {
+    const estimate = { low: { min: 1, max: 2, unit: 'tokens' }, high: { min: 7, max: 8, unit: 'tokens' } };
+    const other = { id: 'b', label: 'Other', level: 'fast', efforts: ['low', 'high'], default_effort: 'high', estimate };
+    const onChange = vi.fn();
+    // The current effort "low" exists on the other model too, so only its default can lead to "high".
+    show({ entries: [entries[0], other], selection: { entry: 'sonnet', effort: 'low' }, onChange });
+    expect(screen.getByText('Chat.estimateTokensShort:7–8 tokens')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: /Other/ }));
+    expect(onChange).toHaveBeenCalledWith({ entry: 'b', effort: 'high' });
+  });
+  it('preselects the default effort, keeps a saved one and ignores an unreleased default', () => {
+    const model = { id: 'm', label: 'Model', level: 'fast', efforts: ['low', 'medium'], default_effort: 'medium' };
+    const trigger = (entry, saved = null) => {
+      render(<ModelPicker entries={[entry]} selection={saved} />);
+      const text = screen.getByRole('button').textContent;
+      cleanup();
+      return text;
+    };
+    expect(trigger(model)).toContain('Chat.effort.medium');
+    expect(trigger(model, { entry: 'm', effort: 'low' })).toContain('Chat.effort.low');
+    expect(trigger({ ...model, default_effort: 'max' })).toContain('Chat.effort.low');
+  });
+  it('applies the default effort on a managed first choice and switch', () => {
+    const route = { id: 'one', provider: 'claude', family: 'sonnet', route_label: 'Claude-Abo', policy_revision: 4, efforts: ['low', 'high'], default_effort: 'high' };
+    const routes = [route, { ...route, id: 'two', route_label: 'Anthropic API' }];
+    const onChange = vi.fn();
+    const { rerender } = render(<ModelPicker managed open entries={routes} selection={null} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Claude Sonnet · Claude-Abo' }));
+    expect(onChange).toHaveBeenLastCalledWith({ entry: 'one', policy_revision: 4, effort: 'high' });
+    rerender(<ModelPicker managed open entries={routes} selection={{ entry: 'one', policy_revision: 4, effort: 'low' }} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Claude Sonnet · Claude-Abo' }));
+    expect(onChange).toHaveBeenLastCalledWith({ entry: 'one', policy_revision: 4, effort: 'low' });
+    fireEvent.click(screen.getByRole('radio', { name: 'Claude Sonnet · Anthropic API' }));
+    expect(onChange).toHaveBeenLastCalledWith({ entry: 'two', policy_revision: 4, effort: 'high' });
+  });
   it('shows balance; supports controlled open; a sheet prop no longer forces the bottom sheet (UCM-CHAT-12)', () => {
     const onOpenChange = vi.fn();
     const { rerender, baseElement } = render(<ModelPicker entries={entries} selection={selection} open={false} onOpenChange={onOpenChange} balance={1200} />);

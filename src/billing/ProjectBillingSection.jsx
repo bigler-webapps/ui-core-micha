@@ -3,24 +3,26 @@ import { Box, Button, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { defaultBillingApi } from './api';
 import { BillingCard, BillingLine, BillingNotice } from './BillingCard';
+import { usageOf } from './billingState';
 import { errorCode, errorStatus } from './errors';
 import { formatCount } from './format';
 import { PayingSourceBadge, payingSourceLabel } from './PayingSourceBadge';
-import { useLoad, useTeamData } from './useBilling';
+import { CapLine } from './subscription/UsageSection';
+import { useBilling, useLoad, useTeamData } from './useBilling';
 
 const NOTICE_SX = { mt: 1.5 };
 const NO_SOURCES = {};
 
 /**
  * The paying source of one project together with the user's own team, for apps that draw their own UI.
- * `reload` resolves once both answers are in.
+ * `reload` resolves once both answers are in, `error` keeps a failed reload.
  */
 export function useProjectSource(api, projectRef) {
   const ref = String(projectRef ?? '').trim();
   const load = useCallback(async () => (ref ? (await api.getTeamSources([ref]))?.sources : NO_SOURCES), [api, ref]);
-  const { state: sourceState, data, refresh: reloadSources } = useLoad(load);
+  const { state: sourceState, data, error: sourceError, refresh: reloadSources } = useLoad(load);
   const sources = data ?? NO_SOURCES;
-  const { state: teamState, team, reload: reloadTeam } = useTeamData(api);
+  const { state: teamState, team, reload: reloadTeam, error: teamError } = useTeamData(api);
   const reload = useCallback(() => Promise.all([reloadSources(), reloadTeam()]), [reloadSources, reloadTeam]);
   const states = [sourceState, teamState];
   let state = 'ready';
@@ -34,13 +36,24 @@ export function useProjectSource(api, projectRef) {
     poolBalance: team?.pool_balance ?? null,
     bound: (team?.projects ?? []).map(String).includes(ref),
     reload,
+    error: sourceError || teamError,
   };
 }
 
-/** The "Abrechnung" section of one project. */
-export function ProjectBillingSection({ api = defaultBillingApi, projectRef, canBind = false, onChanged, sx }) {
+/** The month's consumption of the user's own account. Shows nothing without a cap or a readable answer. */
+function OwnAccountUsage({ api }) {
+  const { state, me } = useBilling(api);
+  const { capUsd, usedUsd } = usageOf(me);
+  if (state !== 'ready' || !(capUsd > 0)) return null;
+  return <CapLine capUsd={capUsd} usedUsd={usedUsd} />;
+}
+
+/** The "Abrechnung" section of one project. `hidePoolNotice` is for apps that show the empty pool at their own action. */
+export function ProjectBillingSection({
+  api = defaultBillingApi, projectRef, canBind = false, onChanged, hidePoolNotice = false, sx,
+}) {
   const { t, i18n } = useTranslation();
-  const { state, team, source, balance, poolBalance, bound, reload } = useProjectSource(api, projectRef);
+  const { state, team, source, balance, poolBalance, bound, reload, error } = useProjectSource(api, projectRef);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(null);
 
@@ -91,6 +104,11 @@ export function ProjectBillingSection({ api = defaultBillingApi, projectRef, can
   return (
     <Stack sx={sx} spacing={2}>
       {failure && failure.projectRef === projectRef ? <BillingNotice severity="error">{t(failure.key)}</BillingNotice> : null}
+      {error ? (
+        <BillingNotice severity="warning" action={<Button color="inherit" size="small" onClick={reload}>{t('Billing.RETRY')}</Button>}>
+          {t('Billing.PROJECT_LOAD_ERROR')}
+        </BillingNotice>
+      ) : null}
       <BillingCard
         title={title}
         status={<PayingSourceBadge source={poolEmpty ? 'team_pool' : source} />}
@@ -112,8 +130,9 @@ export function ProjectBillingSection({ api = defaultBillingApi, projectRef, can
             <BillingLine label={t('Billing.PROJECT_BALANCE')} value={tokens(balance)} />
           ) : null}
           {source === 'team_pool' ? <BillingLine muted label={t('Billing.PROJECT_POOL_NOTE')} /> : null}
+          {source === 'own_account' ? <OwnAccountUsage api={api} /> : null}
         </Box>
-        {poolEmpty ? (
+        {poolEmpty && !hidePoolNotice ? (
           <Box sx={NOTICE_SX}>
             <BillingNotice severity={balance === 0 ? 'error' : 'warning'}>
               {t(balance === 0 ? 'Billing.PROJECT_POOL_AND_OWN_EMPTY' : 'Billing.PROJECT_POOL_EMPTY')}

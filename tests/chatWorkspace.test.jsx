@@ -522,6 +522,15 @@ describe('ChatWorkspace wiring', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Low' }));
     await waitFor(() => expect(api.updateChat).toHaveBeenCalledWith(7, { selection: { entry: 'cli-sonnet', effort: 'low' } }));
   });
+  it('saves the default effort as the first choice of a free catalogue', async () => {
+    const entries = [{ ...catalogue.entries[0], default_effort: 'high' }];
+    const api = makeApi({
+      getCatalogue: vi.fn().mockResolvedValue({ entries, default: null }),
+      listChats: vi.fn(async ({ archived } = {}) => ({ results: archived ? [] : [{ ...baseChat, selection: null }], next: null })),
+    });
+    await openChat(api);
+    await waitFor(() => expect(api.updateChat).toHaveBeenCalledWith(7, { selection: { entry: 'cli-sonnet', effort: 'high' } }));
+  });
   it('wires rename, archive and delete of a chat to the endpoints', async () => {
     const api = makeApi();
     render(<ChatWorkspace api={api} wsUrl={(id) => `ws://test/${id}`} />);

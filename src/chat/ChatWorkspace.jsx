@@ -9,7 +9,7 @@ import ChatList from './ChatList';
 import ChatThread from './ChatThread';
 import ChatSourcesPanel from './ChatSourcesPanel';
 import ChatComposer from './ChatComposer';
-import ModelPicker from './ModelPicker';
+import ModelPicker, { initialEffort } from './ModelPicker';
 import { issued, publicChoice, sameChoice, selectionHistory } from './managedSelection';
 
 const PENDING_ID = 'pending';
@@ -800,7 +800,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       || legacyFallbackApplied.current.has(chat.id) || validSelection(catalogue.entries, chat.selection)) return;
     const served = validSelection(catalogue.entries, catalogue.default);
     const fallback = catalogue.entries.find((entry) => entry.default) || catalogue.entries[0];
-    const next = served || (fallback && { entry: fallback.id, effort: fallback.efforts?.[0] });
+    const next = served || (fallback && { entry: fallback.id, effort: initialEffort(fallback) });
     if (!next) return;
     legacyFallbackApplied.current.add(chat.id);
     updateChat(chat, { selection: next });
