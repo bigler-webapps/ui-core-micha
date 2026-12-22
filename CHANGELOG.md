@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.0.0 (unreleased) - UCM-BILL-15, UCM-BILL-16
+## 5.0.0 (2026-12-22) - UCM-BILL-15, UCM-BILL-16
 
 **Billing details and team name (UCM-BILL-16).** Each new field is optional; without it the page is unchanged.
 
@@ -10,7 +10,7 @@
 - "Tokenpreise" lists the speech routes with their price for 30 minutes.
 - Fixed: after cancel, accept, decline, remove or rename the keyboard focus is no longer lost, and the cancel dialog stays until the reload has finished.
 - New optional `InvitationSection` props `teamProductName` and `onAnswered`.
-- The new details require django-core-micha with DCM-BILL-33.
+- The new details require django-core-micha 4.0.0.
 
 **Breaking**
 
