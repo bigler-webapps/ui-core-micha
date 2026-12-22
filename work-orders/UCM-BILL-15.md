@@ -101,6 +101,8 @@ Gate #1 approved by the operator 2026-12-21 (BCO Expertenchat, answer "Gate #1 f
 
 Release gate: ucm major 5.0.0 approved by the operator 2026-12-22 (BCO Expertenchat, answer "Ja, dcm 4.0.0 und ucm 5.0.0 freigeben"). The bump is pushed only after this WO and DCM-BILL-30 have both landed; the BCO Expertenchat gives the signal.
 
+Acceptance rows narrowed by the operator 2026-12-22 (BCO Expertenchat, answer "Auf Abo-Tests eingrenzen (Empfohlen)"): each of the 23 T rows runs only the test files that prove it (`select` in `UCM-BILL-15.acceptance.json`) instead of the whole frontend scope; the criteria are unchanged.
+
 ## Completion
 
 

@@ -5,117 +5,203 @@
     {
       "id": "SUB-T1",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionPage.test.jsx"
+      ]
     },
     {
       "id": "SUB-T2",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionPage.test.jsx"
+      ]
     },
     {
       "id": "SUB-T3",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionPage.test.jsx"
+      ]
     },
     {
       "id": "SUB-T4",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionPage.test.jsx"
+      ]
     },
     {
       "id": "SUB-T5",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionPage.test.jsx"
+      ]
     },
     {
       "id": "SUB-T6",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionPage.test.jsx"
+      ]
     },
     {
       "id": "SUB-T9",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionPage.test.jsx"
+      ]
     },
     {
       "id": "SUB-T10",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionPage.test.jsx"
+      ]
     },
     {
       "id": "SUB-T11",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionPage.test.jsx"
+      ]
     },
     {
       "id": "SUB-T8",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionPage.test.jsx"
+      ]
     },
     {
       "id": "SUB-T7",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionPage.test.jsx"
+      ]
     },
     {
       "id": "TEAM-T1",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingTeamManagement.test.jsx"
+      ]
     },
     {
       "id": "TEAM-T2",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingTeamManagement.test.jsx"
+      ]
     },
     {
       "id": "TEAM-T3",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingTeamManagement.test.jsx",
+        "tests/billingPayingSource.test.jsx"
+      ]
     },
     {
       "id": "TEAM-T4",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingTeamMember.test.jsx",
+        "tests/billingSubscriptionPage.test.jsx",
+        "tests/billingPayingSource.test.jsx"
+      ]
     },
     {
       "id": "INV-T2",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingTeamMember.test.jsx",
+        "tests/billingSubscriptionStates.test.jsx"
+      ]
     },
     {
       "id": "INV-T3",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingTeamMember.test.jsx",
+        "tests/billingSubscriptionPage.test.jsx"
+      ]
     },
     {
       "id": "TEAM-T5",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingTeamManagement.test.jsx"
+      ]
     },
     {
       "id": "INV-T1",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingTeamMember.test.jsx",
+        "tests/billingSubscriptionStates.test.jsx",
+        "tests/billingSubscriptionPage.test.jsx"
+      ]
     },
     {
       "id": "USR-T1",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/userGroupColumn.test.jsx",
+        "tests/billingHooks.test.jsx"
+      ]
     },
     {
       "id": "USR-T2",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/userGroupColumn.test.jsx"
+      ]
     },
     {
       "id": "UCM-BILL-15-T1",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionPage.test.jsx",
+        "tests/billingTeamManagement.test.jsx",
+        "tests/billingTeamMember.test.jsx",
+        "tests/billingPayingSource.test.jsx",
+        "tests/userGroupColumn.test.jsx"
+      ]
     },
     {
       "id": "UCM-BILL-15-T2",
       "type": "T",
-      "scope": "frontend"
+      "scope": "frontend",
+      "select": [
+        "tests/billingExports.test.js",
+        "tests/billingPublicExports.test.js",
+        "tests/packageEntries.test.js",
+        "tests/billingTranslationKeys.test.js",
+        "tests/billingTranslations.test.js",
+        "tests/i18nAggregate.test.js"
+      ]
     }
   ]
 }

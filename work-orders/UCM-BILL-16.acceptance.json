@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "wo": "UCM-BILL-16",
+  "criteria": [
+    {
+      "id": "UCM-BILL-16-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionStates.test.jsx",
+        "tests/billingState.test.js"
+      ]
+    },
+    {
+      "id": "UCM-BILL-16-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionStates.test.jsx",
+        "tests/billingTeamMember.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-BILL-16-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingTeamManagement.test.jsx",
+        "tests/billingApiContract.test.js"
+      ]
+    },
+    {
+      "id": "UCM-BILL-16-T4",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionPage.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-BILL-16-T5",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingTranslationKeys.test.js",
+        "tests/billingTranslations.test.js"
+      ]
+    }
+  ]
+}
