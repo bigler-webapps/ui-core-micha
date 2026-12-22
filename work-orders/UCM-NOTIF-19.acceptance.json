@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "wo": "UCM-NOTIF-19",
+  "criteria": [
+    {
+      "id": "UCM-NOTIF-19-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/NotificationSettingsRows.test.jsx",
+        "tests/NotificationSettings.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-NOTIF-19-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/NotificationBellGroups.test.jsx",
+        "tests/NotificationBell.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-NOTIF-19-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/notificationsExports.test.js"
+      ]
+    }
+  ]
+}
