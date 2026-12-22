@@ -44,8 +44,12 @@ vi.mock('../src/components/ProfileComponent', () => ({
 vi.mock('../src/components/SecurityComponent', () => ({
   SecurityComponent: () => <div>Security content</div>,
 }));
+const userListProps = vi.hoisted(() => vi.fn());
 vi.mock('../src/components/UserListComponent', () => ({
-  UserListComponent: () => <div>Users content</div>,
+  UserListComponent: (props) => {
+    userListProps(props);
+    return <div>Users content</div>;
+  },
 }));
 vi.mock('../src/components/UserInviteComponent', () => ({
   UserInviteComponent: () => <button>Send invitation</button>,
@@ -106,7 +110,7 @@ function LocationProbe() {
   return <output data-testid="location-search">{location.search}</output>;
 }
 
-function renderAccount({ user = superuser, route = '/account', extraTabs = [notificationsTab] } = {}) {
+function renderAccount({ user = superuser, route = '/account', extraTabs = [notificationsTab], pageProps = {} } = {}) {
   return render(
     <ThemeProvider theme={theme}>
       <AuthContext.Provider value={{ user, login: vi.fn(), loading: false }}>
@@ -116,7 +120,7 @@ function renderAccount({ user = superuser, route = '/account', extraTabs = [noti
               path="/account"
               element={(
                 <>
-                  <AccountPage extraTabs={extraTabs} />
+                  <AccountPage extraTabs={extraTabs} {...pageProps} />
                   <LocationProbe />
                 </>
               )}
@@ -179,6 +183,17 @@ describe('invitation policy availability', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Account.INVITATIONS_DENIED');
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Send invitation' })).toBeNull();
+  });
+});
+
+describe('AccountPage user list group column', () => {
+  afterEach(() => cleanup());
+
+  it('forwards the group column props to the user list', () => {
+    setViewportWidth(1280);
+    const groupApi = {};
+    renderAccount({ route: '/account?tab=users', pageProps: { userListGroupColumn: false, userListGroupApi: groupApi } });
+    expect(userListProps).toHaveBeenLastCalledWith(expect.objectContaining({ groupColumn: false, groupApi, extraColumns: [] }));
   });
 });
 

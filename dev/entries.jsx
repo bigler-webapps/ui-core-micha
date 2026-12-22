@@ -5,12 +5,7 @@ import ChatSurfaceEntry from './chatSurfaceEntry';
 import { ChatGrantsEntry, ConsentProposeEntry, ConsentReadEntry } from './grantsEntries';
 import { ModelPicker } from '../src/chat/ModelPicker';
 import { ReceiptCaptureCard } from '../src/receipts/ReceiptCaptureCard';
-import { OperatorOverview } from '../src/billing/OperatorOverview';
-import { BillingAccessCell } from '../src/billing/BillingAccessCell';
-import { useBillingUsersColumn } from '../src/billing/useBillingUsersColumn';
-import { UserListComponent } from '../src/components/UserListComponent';
-import { SubscriptionSection } from '../src/billing/SubscriptionSection';
-import { PlanPicker } from '../src/billing/PlanPicker';
+import { billingEntries } from './billingEntries';
 import i18next from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { createUiCoreTranslations } from '../src/i18n/uiCoreTranslations';
@@ -293,7 +288,7 @@ import { ReactionBar } from '../src/messaging/ReactionBar';
 import { PollCard } from '../src/messaging/PollCard';
 import { MessagingScopeConfig } from '../src/messaging/MessagingScopeConfig';
 import { barChartFixture } from './fixtures';
-import { setHarnessUsers, setupHarnessUser, useMockTransport } from './mockTransport';
+import { setupHarnessUser, useMockTransport } from './mockTransport';
 
 function NotificationBellEntry() {
   return (
@@ -1046,127 +1041,8 @@ function ReceiptsEntry() {
   </Stack>;
 }
 
-const operatorOverviewData = { app: 'demo', month: '2026-10', accounts: { active: 42, by_source: { subscription: { monthly: 20, yearly: 9 }, team_seat: 8, free_access: 5 } }, subscriptions: { new: 6, ended: 2 }, team: { packages_active: 2, packages_sold: 1, seats_total: 12, seats_used: 8 }, token_packages: { sold: 4, tokens: 400000 }, tokens: { granted: 1200000, used: 830000, expired: 40000 }, ai_cost: { calls: 1830, usd_micros: 21450000, by_model: [{ provider: 'openai', model: 'gpt-6', calls: 1200, usd_micros: 15000000, input_tokens: 900000, output_tokens: 300000, cache_tokens: 0 }, { provider: 'anthropic', model: 'sonnet-5-5', calls: 630, usd_micros: 6450000, input_tokens: 500000, output_tokens: 120000, cache_tokens: 10000 }], usd_micros_per_used_token: 25843 } };
-const operatorHarnessApi = { getOperatorOverview: async () => operatorOverviewData };
-const operatorAccounts = [
-  { user_id: 1, email: 'anna@example.test', name: 'Anna', access: { status: 'active', source: 'subscription', ends_at: '2026-12-01T00:00:00Z' }, plan_key: 'yearly', term_ends_at: '2026-12-01T00:00:00Z', token_balance: 1200, free_access: null },
-  { user_id: 2, email: 'ben@example.test', name: 'Ben', access: { status: 'active', source: 'free', ends_at: null }, plan_key: null, term_ends_at: null, token_balance: 0, free_access: { reason: 'Pilot', granted_by: 'op@example.test', granted_at: '2026-10-01T00:00:00Z' } },
-  { user_id: 3, email: 'cara@example.test', name: 'Cara', access: { status: 'read_only', source: null, ends_at: '2026-09-01T00:00:00Z' }, plan_key: null, term_ends_at: null, token_balance: 0, free_access: null },
-];
-
-const billingColumnUsers = [
-  { id: 1, first_name: 'Anna', last_name: 'Free', username: 'anna', email: 'anna@example.test' },
-  { id: 2, first_name: 'Ben', last_name: 'Plan', username: 'ben', email: 'ben@example.test' },
-  { id: 3, first_name: 'Cara', last_name: 'Unknown', username: 'cara', email: 'cara@example.test' },
-  { id: 4, first_name: 'David', last_name: 'Team', username: 'david', email: 'david@example.test' },
-  { id: 5, first_name: 'Ella', last_name: 'ReadOnly', username: 'ella', email: 'ella@example.test' },
-  { id: 6, first_name: 'Frank', last_name: 'Operator', username: 'frank', email: 'frank@example.test', is_superuser: true },
-  { id: 99, first_name: 'Micha', last_name: 'Own row', username: 'micha', email: 'micha@example.test', is_superuser: true },
-];
-const billingColumnAccounts = [
-  { user_id: 1, name: 'Anna Free', access: { status: 'active', source: 'free' }, free_access: { reason: 'Pilot' } },
-  { user_id: 2, name: 'Ben Plan', access: { status: 'active', source: 'subscription', ends_at: '2026-11-19T00:00:00Z' }, plan_key: 'personal-monthly', term_ends_at: '2026-11-19T00:00:00Z' },
-  { user_id: 3, name: 'Cara Unknown', access: { status: 'active', source: 'subscription', ends_at: '2026-11-19T00:00:00Z' }, plan_key: 'legacy-plan' },
-  { user_id: 4, name: 'David Team', access: { status: 'active', source: 'team', ends_at: '2027-04-01T00:00:00Z' } },
-  { user_id: 5, name: 'Ella ReadOnly', access: { status: 'read_only', source: null, ends_at: '2026-09-01T00:00:00Z' } },
-  { user_id: 6, name: 'Frank Operator', access: { status: 'active', source: 'free' } },
-  { user_id: 99, name: 'Micha Own row', access: { status: 'active', source: 'free' } },
-];
-const billingColumnApi = {
-  listOperatorAccounts: async () => ({ count: billingColumnAccounts.length, results: billingColumnAccounts }),
-  getMe: async () => ({ plans: [{ key: 'personal-monthly', name: 'Persönlich monatlich' }] }),
-  grantFreeAccess: async (userId, reason) => ({ user_id: userId, free_access: { reason }, access: { status: 'active', source: 'free' } }),
-  revokeFreeAccess: async (userId) => ({ user_id: userId, free_access: null, access: { status: 'read_only', source: null } }),
-};
-function BillingAccessColumnList() {
-  const { extraColumns } = useBillingUsersColumn({ api: billingColumnApi });
-  return <UserListComponent currentUser={{ id: 99, is_superuser: true }} extraColumns={extraColumns} showNewColumn={false} showSuccessfulLoginColumn={false} showRoleColumn={false} />;
-}
-// The user rows come from the harness transport (`get /api/users/` in mockTransport.jsx); German like the prototype.
-setHarnessUsers(billingColumnUsers);
-function BillingAccessColumnEntry() {
-  return <I18nextProvider i18n={setupI18n}><BillingAccessColumnList /></I18nextProvider>;
-}
-
-function OperatorBillingEntry() {
-  return <Stack spacing={3}>
-    <OperatorOverview api={operatorHarnessApi} />
-    <Stack spacing={1}>{operatorAccounts.map((account) => <BillingAccessCell key={account.user_id} account={account} api={{ grantFreeAccess: async () => ({ user_id: account.user_id, free_access: { reason: 'x', granted_by: 'op', granted_at: '2026-10-17T00:00:00Z' }, access: { status: 'active', source: 'free', ends_at: null } }), revokeFreeAccess: async () => ({ user_id: account.user_id, free_access: null, access: { status: 'read_only', source: null, ends_at: null } }) }} onChanged={() => {}} />)}</Stack>
-  </Stack>;
-}
-
-const seatsHarnessMe = { access: { status: 'active', source: 'team', ends_at: '2027-04-01T00:00:00Z' }, tokens: { balance: 1214, grants: [] }, plans: [], team: { plan_key: 'team5', plan_name: 'Team', ends_at: '2027-04-01T00:00:00Z', seats_total: 5, seats_used: 3, seat_holders: [{ user_id: 1, name: 'Team-Zahlerin', email: 'zahlerin@example.test' }, { user_id: 2, name: 'Amina Juma', email: 'amina@example.test' }, { user_id: 3, name: 'Joseph Mwita', email: 'joseph@example.test' }] } };
-const seatsHarnessApi = { getMe: async () => seatsHarnessMe, listSeats: async () => ({ seats: [{ user_id: 1 }, { user_id: 2 }, { user_id: 3 }] }), addSeat: async () => ({}), removeSeat: async () => ({}) };
-function BillingSeatsEntry() {
-  return <Stack spacing={4}>
-    <SubscriptionSection api={seatsHarnessApi} withdrawal={false} seatCandidates={[{ id: 2, name: 'Amina Juma' }, { id: 4, name: 'Fatma Said' }, { id: 5, name: 'Peter Kibona' }]} />
-    <SubscriptionSection api={seatsHarnessApi} withdrawal={false} />
-  </Stack>;
-}
-
-const originPurchases = { purchases: [
-  { id: 'p1', kind: 'subscription', plan_key: 'solo-month', purchased_at: new Date(Date.now() - 6 * 86400000).toISOString(), amount_paid_cents: 600, currency: 'usd', eligible: true, reason: '', withdrawn_at: null },
-  { id: 'p2', kind: 'token_package', plan_key: 'pack-500', purchased_at: new Date(Date.now() - 4 * 86400000).toISOString(), amount_paid_cents: 1000, currency: 'usd', eligible: true, reason: '', withdrawn_at: null },
-  { id: 'p3', kind: 'team_package', plan_key: 'team5', purchased_at: '2026-10-02T10:00:00Z', amount_paid_cents: 10000, currency: 'usd', eligible: false, reason: 'period_over', withdrawn_at: null },
-  { id: 'p4', kind: 'subscription', plan_key: 'solo-year', purchased_at: '2026-09-20T10:00:00Z', amount_paid_cents: 5000, currency: 'usd', eligible: false, reason: 'business_purchase', withdrawn_at: null },
-  { id: 'p5', kind: 'subscription', plan_key: 'solo-month', purchased_at: '2026-09-01T10:00:00Z', amount_paid_cents: 600, currency: 'usd', eligible: false, reason: 'period_over', withdrawn_at: '2026-09-03T10:00:00Z' },
-] };
-const originMe = (extra) => ({ access: { status: 'active', source: 'subscription', ends_at: '2026-11-17T00:00:00Z' }, plans: [{ key: 'solo-month', name: 'Einzel monatlich' }, { key: 'pack-500', name: 'Paket 500 Token' }, { key: 'team5', name: 'Team bis 5 Personen' }, { key: 'solo-year', name: 'Einzel jaehrlich' }], ...extra });
-const originSolo = originMe({ tokens: { balance: 553, grants: [{ source: 'plan', origin: 'plan', amount: 120, remaining: 73, expires_at: '2026-11-17T00:00:00Z' }, { source: 'purchase', origin: 'package', amount: 500, remaining: 480, expires_at: null }], pool: null } });
-const originSeat = originMe({ access: { status: 'active', source: 'team', ends_at: '2027-04-17T00:00:00Z' }, tokens: { balance: 0, grants: [], pool: { plan_key: 'team5', plan_name: 'Team', amount: 1500, remaining: 1214, expires_at: '2027-04-17T00:00:00Z' } }, seat: { plan_key: 'team5', plan_name: 'Team', ends_at: '2027-04-17T00:00:00Z', payer_name: 'Micha Bigler' } });
-const originOld = originMe({ tokens: { balance: 553, grants: [{ source: 'plan', amount: 120, remaining: 73, expires_at: '2026-11-17T00:00:00Z' }] } });
-const originApi = (me, purchases) => ({ getMe: async () => me, listSeats: async () => ({ seats: [] }), listWithdrawals: async () => purchases });
-function BillingOriginsEntry() {
-  return <Stack spacing={5}>
-    <SubscriptionSection api={originApi(originSolo, originPurchases)} />
-    <SubscriptionSection api={originApi(originSeat, { purchases: [] })} />
-    <SubscriptionSection api={originApi(originOld, { purchases: [] })} />
-  </Stack>;
-}
-
-function TeamSubscriptionEntry({ scene }) {
-  const offers = ['month', 'year'].flatMap((interval) => [
-    { id: `team5-${interval}`, name: 'Team 5', interval, seats: 5, monthlyTokens: 10000, prices: { chf: interval === 'year' ? 120000 : 12000, eur: interval === 'year' ? 110000 : 11000 } },
-    { id: `team10-${interval}`, name: 'Team 10', interval, seats: 10, monthlyTokens: 20000, prices: { chf: interval === 'year' ? 220000 : 22000, eur: interval === 'year' ? 200000 : 20000 } },
-  ]);
-  const teamScope = { app: 'maana', team_uuid: '11111111-1111-4111-8111-111111111111' };
-  const api = useMemo(() => {
-    const plans = offers.map(({ name, seats, interval, prices, monthlyTokens }) => ({
-      key: 'team_' + seats, kind: 'team_subscription', name, seats, interval, prices,
-      credit_per_month: monthlyTokens, offer_revision: 7,
-    }));
-    const ending = scene === 'team-ending';
-    const contract = scene === 'team-offer' ? null : {
-      reference: 'demo_team_5', plan_key: 'team_5', interval: 'year', currency: 'chf',
-      amount_cents: 120000, seats: 5, credit_per_month: 10000,
-      current_period_start: '2027-01-01T00:00:00Z', current_period_end: '2028-01-01T00:00:00Z',
-      renews: !ending, cancel_at_period_end: ending, can_cancel: !ending, can_portal: true,
-    };
-    return {
-      getTeamSubscription: async () => ({ plans, team_subscription: {
-        team_uuid: teamScope.team_uuid, can_purchase: !contract, pending: false, contract: contract && { ...contract },
-      } }),
-      startTeamSubscription: async () => ({ url: 'https://checkout.stripe.com/demo' }),
-      openPortal: async () => ({ url: 'https://billing.stripe.com/demo' }),
-      cancelContract: async () => {
-        Object.assign(contract, { renews: false, cancel_at_period_end: true, can_cancel: false });
-        return {};
-      },
-    };
-  }, [scene]);
-  const Component = scene === 'team-offer' ? PlanPicker : SubscriptionSection;
-  return <I18nextProvider i18n={setupI18n}><AuthContext.Provider value={{ user: { id: 14 } }}>
-    <Stack sx={{ maxWidth: 820, mx: 'auto', p: 2 }}>
-      <Component teamSubscriptions recurringTeamScope={teamScope} teamName="Team Nord" api={api}
-        initialInterval="year" initialTeamOffer="team_5" redirect={() => {}} />
-    </Stack>
-  </AuthContext.Provider></I18nextProvider>;
-}
-
 export const entries = [
-  ...['team-offer', 'team-contract', 'team-ending'].map((id) => ({
-    id, label: `Billing / ${id}`, Component: () => <TeamSubscriptionEntry scene={id} />, fullViewport: true,
-  })),
+  ...billingEntries,
   { id: 'chat-grants-propose', label: 'Chat / Chat-Freigaben with access chips (PROP-V4)', Component: ChatGrantsEntry, fullViewport: true },
   { id: 'external-ai-consent-propose', label: 'External AI / Consent with proposals (PROP-V1, PROP-V2; ?fixture=picker opens the object list)', Component: ConsentProposeEntry, fullViewport: true },
   { id: 'external-ai-consent-read', label: 'External AI / Consent without proposals (PROP-V3)', Component: ConsentReadEntry, fullViewport: true },
@@ -1199,10 +1075,6 @@ export const entries = [
   { id: 'chat-compact-composer', label: 'Chat / Compact composer', Component: ChatCompactComposerEntry, fullViewport: true },
   { id: 'chat-long-thread', label: 'Chat / Long thread (layout cost)', Component: ChatLongThreadEntry, fullViewport: true },
   { id: 'receipts-capture', label: 'Receipts / Capture card', Component: ReceiptsEntry },
-  { id: 'billing-operator', label: 'Billing / Operator overview and access', Component: OperatorBillingEntry },
-  { id: 'billing-access-column', label: 'Billing / Compact access column', Component: BillingAccessColumnEntry, fullViewport: true },
-  { id: 'billing-seats', label: 'Billing / Seats with candidates', Component: BillingSeatsEntry },
-  { id: 'billing-origins', label: 'Billing / Balance by origin and purchases', Component: BillingOriginsEntry },
   { id: 'setup-wizard', label: 'Auth / Setup wizard', Component: SetupWizardEntry, fullViewport: true },
   { id: 'privacy', label: 'Privacy / Shared choices', Component: PrivacyEntry, fullViewport: true },
   { id: 'public-footer', label: 'Privacy / Public footer + menu', Component: PublicFooterEntry, fullViewport: true },

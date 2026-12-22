@@ -1,0 +1,313 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { SubscriptionPage } from '../src/billing/SubscriptionPage';
+import { monthResetDate } from '../src/billing/billingState';
+import { formatCount, formatDate } from '../src/billing/format';
+import {
+  PERIOD_END, cancelScheduledMe, endedMe, makeApi, meFixture, memberMe, memberTeamFixture, noOffersMe, operatorMe,
+  personalSubscriptionMe, privilegedMe, receivedInvitationFixture, refundedMe, teamBodyFixture, trialActiveMe,
+  trialUsedMe,
+} from './billingTestKit';
+
+vi.mock('react-i18next', async () => (await import('./billingTestKit')).reactI18nextMock);
+afterEach(() => {
+  cleanup();
+  window.sessionStorage.clear();
+});
+
+function setup({ me = meFixture(), team = null, invitations = [], api: methods = {}, ...props } = {}) {
+  const api = makeApi({
+    getMe: vi.fn().mockResolvedValue(me),
+    getTeam: vi.fn().mockResolvedValue({ team, invitations }),
+    ...methods,
+  });
+  render(<SubscriptionPage api={api} navigate={vi.fn()} {...props} />);
+  return { api };
+}
+
+const content = (element) => element.textContent.replace(/\s+/g, ' ');
+const count = (value) => formatCount(value, 'de-CH');
+const region = (name) => screen.getByRole('region', { name });
+const findRegion = (name) => screen.findByRole('region', { name });
+const noRegion = (name) => expect(screen.queryByRole('region', { name })).toBeNull();
+// Offer buttons are named "<action>: <product>".
+const buttons = (name, scope) => within(scope).getAllByRole('button', { name: new RegExp(`^${name}:`) });
+const precedes = (first, second) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+const teamPayerMe = () => meFixture({
+  purchases: [{ id: 21, kind: 'team_monthly', status: 'active', period_end: PERIOD_END, product_id: 'team-monthly' }],
+  trial: { state: 'used' },
+});
+
+describe('tokens and trial', () => {
+  it('SUB-V1 shows a new user the empty balance, the trial and the offers', async () => {
+    setup();
+    const balance = await findRegion('Guthaben');
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Abo und Token');
+    expect(within(balance).getByText('0 Token')).toBeTruthy();
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.queryByText(/Tokens aufgebraucht/)).toBeNull();
+    const trial = region('Testphase');
+    expect(within(trial).getByText('30 Token · 14 Tage')).toBeTruthy();
+    expect(within(trial).getByText('Gratis · keine Kreditkarte · einmal pro Konto')).toBeTruthy();
+    expect(within(trial).getByRole('button', { name: 'Testphase starten' })).toBeTruthy();
+    const offers = region('Angebote');
+    expect(content(offers)).toContain('CHF 9.00 / Monat');
+    expect(content(offers)).toContain('CHF 39.00 / Monat');
+    expect(buttons('Abonnieren', offers)).toHaveLength(2);
+    expect(buttons('Kaufen', offers)).toHaveLength(2);
+    noRegion('Abo');
+  });
+
+  it('SUB-V3 shows the running trial with its end and the remaining tokens', async () => {
+    setup({ me: trialActiveMe() });
+    const trial = await findRegion('Testphase');
+
+    expect(within(trial).getByText('Aktiv')).toBeTruthy();
+    expect(content(trial)).toContain('Aktiv bis5. Januar 2099');
+    expect(content(trial)).toContain('Verbleibend18 Token');
+    expect(within(trial).queryByRole('button')).toBeNull();
+    expect(within(region('Guthaben')).getByText('davon 18 Token verfallen am 5. Januar 2099')).toBeTruthy();
+  });
+
+  it('SUB-V4 shows a used trial without a start button', async () => {
+    setup({ me: trialUsedMe() });
+    const trial = await findRegion('Testphase');
+    expect(within(trial).getByText('Testphase bereits genutzt')).toBeTruthy();
+    expect(within(trial).queryByRole('button')).toBeNull();
+    expect(buttons('Abonnieren', region('Angebote')).every((entry) => !entry.disabled)).toBe(true);
+  });
+
+  it('SUB-V11 announces used-up tokens with the next credit of an active subscription', async () => {
+    setup({ me: personalSubscriptionMe({ balance: 0, tokens: { balance: 0, grants: [], pool: null } }) });
+    const balance = await findRegion('Guthaben');
+    expect(within(balance).getByText('Tokens aufgebraucht · nächste Gutschrift am 3. Januar 2099')).toBeTruthy();
+  });
+
+  it('SUB-V11 names no next credit once the subscription is cancelled', async () => {
+    setup({ me: cancelScheduledMe({ balance: 0, tokens: { balance: 0, grants: [], pool: null } }) });
+    const balance = await findRegion('Guthaben');
+    expect(within(balance).getByText('Tokens aufgebraucht')).toBeTruthy();
+    expect(within(balance).queryByText(/Gutschrift/)).toBeNull();
+  });
+});
+
+describe('subscription card', () => {
+  it('SUB-V5 / SUB-V12 shows the active subscription and no cap or trial', async () => {
+    const usage = { group: 'user', cap_usd: 10, used_usd: 10, remaining_usd: 0, pays_with_tokens: true };
+    setup({ me: personalSubscriptionMe({ usage_state: usage }) });
+    const card = await findRegion('Abo');
+
+    expect(within(card).getByRole('heading').textContent).toBe('Monatsabo');
+    expect(within(card).getByText('Aktiv')).toBeTruthy();
+    expect(content(card)).not.toContain('CHF');
+    expect(content(card)).toContain('300 Token pro Monat');
+    expect(content(card)).toContain('Verlängert am3. Januar 2099');
+    expect(within(card).getByText('Rückerstattung über Stripe/Link')).toBeTruthy();
+    expect(within(card).getByRole('button', { name: 'Abo kündigen' })).toBeTruthy();
+    noRegion('Testphase');
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(within(region('Guthaben')).getByText('davon 300 Token verfallen am 3. Januar 2099')).toBeTruthy();
+  });
+
+  it('SUB-V8 shows the scheduled cancellation with the way back', async () => {
+    setup({ me: cancelScheduledMe() });
+    const card = await findRegion('Abo');
+    expect(within(card).getByText('Gekündigt')).toBeTruthy();
+    expect(content(card)).toContain('Gekündigt per3. Januar 2099');
+    expect(within(card).getByRole('button', { name: 'Kündigung zurücknehmen' })).toBeTruthy();
+    expect(within(card).queryByRole('button', { name: 'Abo kündigen' })).toBeNull();
+  });
+
+  it.each([
+    ['SUB-V9', endedMe(), 'Beendet', 'Beendet am3. November 2026'],
+    ['SUB-V10', refundedMe(), 'Erstattet', null],
+  ])('%s shows a finished subscription without actions', async (row, answer, status, dateLine) => {
+    setup({ me: answer });
+    const card = await findRegion('Abo');
+
+    expect(within(card).getByText(status)).toBeTruthy();
+    if (dateLine) expect(content(card)).toContain(dateLine);
+    else expect(content(card)).not.toMatch(/2026| am/);
+    expect(within(card).queryByRole('button')).toBeNull();
+    expect(buttons('Abonnieren', region('Angebote')).every((entry) => !entry.disabled)).toBe(true);
+  });
+
+  it('SUB-V13 shows the payer the members and the way to the team', async () => {
+    const onManageTeam = vi.fn();
+    setup({ me: teamPayerMe(), team: teamBodyFixture(), onManageTeam });
+    const card = await findRegion('Abo');
+    await waitFor(() => expect(content(card)).toContain('Mitglieder2 von 5'));
+
+    expect(content(card)).not.toContain('CHF');
+    expect(content(card)).toContain(`${count(2000)} Token pro Monat`);
+    expect(within(card).getByRole('button', { name: 'Abo kündigen' })).toBeTruthy();
+    fireEvent.click(within(card).getByRole('button', { name: 'Team verwalten' }));
+    expect(onManageTeam).toHaveBeenCalled();
+    noRegion('Team');
+  });
+});
+
+describe('member', () => {
+  it('SUB-V14 / SUB-V21 / SUB-V30 shows the membership, leaving it and the blocked team offer', async () => {
+    setup({ me: memberMe(), team: memberTeamFixture({ name: 'Forschung Nord' }), projectLabel: () => 'Projekt Imara' });
+    const section = await findRegion('Team');
+
+    expect(within(section).getByText('Mitglied')).toBeTruthy();
+    expect(within(section).getByText('Forschung Nord')).toBeTruthy();
+    expect(within(section).getByText('Maria Muster')).toBeTruthy();
+    expect(within(section).getByText(`${count(1450)} Token`)).toBeTruthy();
+    expect(within(section).getByText('Projekt Imara')).toBeTruthy();
+    expect(within(section).getByRole('button', { name: 'Team verlassen' })).toBeTruthy();
+    expect(precedes(region('Guthaben'), section)).toBe(true);
+    expect(buttons('Abonnieren', region('Angebote')).map((entry) => entry.disabled)).toEqual([false, true]);
+    noRegion('Abo');
+  });
+
+  it('SUB-V22 confirms leaving above Guthaben', async () => {
+    const getTeam = vi.fn()
+      .mockResolvedValueOnce({ team: memberTeamFixture({ name: 'Forschung Nord' }), invitations: [] })
+      .mockResolvedValue({ team: null, invitations: [] });
+    setup({ me: memberMe(), api: { getTeam, leaveTeam: vi.fn().mockResolvedValue({}) } });
+    await findRegion('Team');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Team verlassen' }));
+
+    const notice = await screen.findByText('Team Forschung Nord verlassen · Zahlung mit eigenen Tokens');
+    expect(precedes(notice, region('Guthaben'))).toBe(true);
+    await waitFor(() => noRegion('Team'));
+  });
+});
+
+describe('usage', () => {
+  it.each([
+    ['SUB-V15', privilegedMe(), 'Nutzung diesen Monat', 'Privilegiert', /USD.4\.50 von USD.20\.00/],
+    ['SUB-V17', operatorMe(), 'Nutzung diesen Monat', 'Operator', /USD.12\.25 von USD.50\.00/],
+    ['SUB-V18', noOffersMe(), 'Nutzung', 'User', /USD.1\.25 von USD.5\.00/],
+  ])('%s shows the consumption against the cap', async (row, answer, title, group, consumption) => {
+    setup({ me: answer });
+    const card = await findRegion(title);
+    expect(within(card).getByText(group)).toBeTruthy();
+    expect(within(card).getByRole('img', { name: consumption })).toBeTruthy();
+    expect(within(card).queryByText('Neuer Monat ab') !== null).toBe(group !== 'User');
+    expect(within(card).queryByRole('alert')).toBeNull();
+  });
+
+  it('SUB-V16 reports the reached cap with the date of the next month', async () => {
+    const usage = { group: 'privileged', cap_usd: 50, used_usd: 50, remaining_usd: 0, pays_with_tokens: false };
+    setup({ me: privilegedMe({ usage_state: usage }) });
+    const card = await findRegion('Nutzung diesen Monat');
+    const date = formatDate(monthResetDate().toISOString(), 'de-CH');
+    expect(within(card).getByRole('alert').textContent).toBe(`Monatsdeckel erreicht · wieder verfügbar ab ${date}`);
+  });
+});
+
+describe('prices and legal footer', () => {
+  it('SUB-V20 lists the token prices and the legal lines', async () => {
+    setup({
+      tokenPriceLabels: { 'text-standard': 'Assistent' },
+      legal: { seller: 'Beispiel AG, Basel', termsHref: '/agb', privacyHref: 'https://example.test/datenschutz' },
+    });
+    const prices = await findRegion('Tokenpreise');
+
+    expect(within(prices).getByText('Token pro Mio. Token')).toBeTruthy();
+    expect(within(prices).getByText('Assistent')).toBeTruthy();
+    expect(within(prices).getByText('Text small')).toBeTruthy();
+    expect(within(prices).queryByText('audio-transcribe')).toBeNull();
+    expect(content(prices)).toContain(`300 Token / Mio. Eingabe · ${count(1500)} Token / Mio. Ausgabe`);
+    expect(screen.getByText('Preise in CHF inkl. MWST')).toBeTruthy();
+    expect(screen.getByText('Verkäuferin: Beispiel AG, Basel')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'AGB' }).getAttribute('href')).toBe('/agb');
+    expect(screen.getByRole('link', { name: 'Datenschutz' }).getAttribute('href')).toBe('https://example.test/datenschutz');
+  });
+
+  it('omits the price card without priced models and never links an unsafe address', async () => {
+    setup({ me: meFixture({ price_card: {} }), legal: { termsHref: 'javascript:alert(1)' } });
+    await findRegion('Angebote');
+    noRegion('Tokenpreise');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+});
+
+describe('purchase dialog', () => {
+  const withTeamLimit = () => {
+    const answer = meFixture();
+    answer.catalogue = answer.catalogue.map((row) => (row.kind === 'team_monthly' ? { ...row, max_members: 5 } : row));
+    return answer;
+  };
+
+  it.each([
+    ['SUB-V24', 'chf', 'Abonnieren', 0, 'Monatsabo abonnieren?', 'CHF 9.00 / Monat · 300 Token pro Monat', 'Zahlung in CHF'],
+    ['SUB-V25', 'usd', 'Abonnieren', 1, 'Monatsabo Team abonnieren?', `USD 48.00 / Monat · ${formatCount(2000, 'de-CH')} Token pro Monat · bis 5 Mitglieder`, 'Zahlung in USD'],
+    ['SUB-V27', 'chf', 'Kaufen', 0, '500 Token kaufen?', 'CHF 8.00', 'Zahlung in CHF'],
+  ])('%s describes the product before paying', async (row, currency, action, index, title, summary, payment) => {
+    setup({ me: withTeamLimit(), defaultCurrency: currency });
+    fireEvent.click(buttons(action, await findRegion('Angebote'))[index]);
+
+    const dialog = screen.getByRole('dialog', { name: title });
+    expect(content(dialog)).toContain(summary);
+    expect(content(dialog)).toContain(payment);
+    expect(within(dialog).getByRole('button', { name: 'Zurück' })).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: 'Weiter zur Zahlung' })).toBeTruthy();
+  });
+});
+
+describe('invitation', () => {
+  const invitation = (overrides) => receivedInvitationFixture({ team_name: 'Forschung Nord', ...overrides });
+  const studyTeam = memberTeamFixture({ name: 'Studie Süd' });
+
+  it('INV-V1 shows the invitation above Guthaben', async () => {
+    setup({ invitations: [invitation()] });
+    const section = await findRegion('Einladung');
+
+    expect(within(section).getByText('Maria Muster')).toBeTruthy();
+    expect(within(section).getByText('Team Forschung Nord')).toBeTruthy();
+    expect(within(section).getByRole('button', { name: 'Annehmen' }).disabled).toBe(false);
+    expect(within(section).getByRole('button', { name: 'Ablehnen' }).disabled).toBe(false);
+    expect(precedes(section, region('Guthaben'))).toBe(true);
+  });
+
+  it.each([
+    ['INV-V3', studyTeam, meFixture(), 'Sie sind bereits Mitglied des Teams Studie Süd. Verlassen Sie es, um die Einladung anzunehmen.'],
+    ['INV-V4', teamBodyFixture({ name: 'Team Lea', members: [] }), teamPayerMe(),
+      'Sie sind bereits Zahler des Teams Team Lea. Annehmen ist erst möglich, wenn Ihr Team-Abo beendet ist.'],
+  ])('%s explains why the invitation cannot be accepted', async (row, team, answer, hint) => {
+    setup({ me: answer, team, invitations: [invitation({ can_accept: false })] });
+    const section = await findRegion('Einladung');
+
+    expect(within(section).getByText(hint)).toBeTruthy();
+    expect(within(section).getByRole('button', { name: 'Annehmen' }).disabled).toBe(true);
+    expect(within(section).getByRole('button', { name: 'Ablehnen' }).disabled).toBe(false);
+    if (team.role === 'payer') expect(within(region('Abo')).getByText('Aktiv')).toBeTruthy();
+    else expect(within(region('Team')).getByRole('button', { name: 'Team verlassen' })).toBeTruthy();
+  });
+
+  it('INV-V5 enables Annehmen after leaving the own team and accepts', async () => {
+    const getTeam = vi.fn()
+      .mockResolvedValueOnce({ team: studyTeam, invitations: [invitation({ can_accept: false })] })
+      .mockResolvedValueOnce({ team: null, invitations: [invitation()] })
+      .mockResolvedValue({ team: memberTeamFixture({ name: 'Forschung Nord' }), invitations: [] });
+    const acceptInvitation = vi.fn().mockResolvedValue({});
+    const onChanged = vi.fn();
+    setup({ api: { getTeam, leaveTeam: vi.fn().mockResolvedValue({}), acceptInvitation }, onChanged });
+    await findRegion('Team');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Team verlassen' }));
+
+    const notice = await screen.findByText('Team Studie Süd verlassen · Zahlung mit eigenen Tokens');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Annehmen' }).disabled).toBe(false));
+    expect(precedes(notice, region('Einladung'))).toBe(true);
+    noRegion('Team');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Annehmen' }));
+
+    await findRegion('Team');
+    expect(acceptInvitation).toHaveBeenCalledWith(41);
+    noRegion('Einladung');
+    expect(onChanged).toHaveBeenCalledTimes(2);
+  });
+});

@@ -1,0 +1,99 @@
+// Pure selectors over the `me/` answer. This module is the only place that knows its keys.
+// Every selector accepts a missing or partial `me` and then returns the neutral value.
+import { BILLING_GROUPS, PURCHASE_KINDS, PURCHASE_STATUSES } from './wire';
+
+const TRIAL_KIND = 'trial';
+const TRIAL_STATES = ['available', 'used', 'active'];
+const SUBSCRIPTION_KINDS = [PURCHASE_KINDS.PERSONAL, PURCHASE_KINDS.TEAM];
+const RUNNING = [PURCHASE_STATUSES.ACTIVE, PURCHASE_STATUSES.CANCEL_SCHEDULED];
+const OVER = [PURCHASE_STATUSES.ENDED, PURCHASE_STATUSES.REFUNDED];
+
+const rows = (value) => (Array.isArray(value) ? value.filter((row) => row && typeof row === 'object') : []);
+const catalogueOf = (me) => rows(me?.catalogue);
+const subscriptionPurchases = (me) => rows(me?.purchases).filter((row) => SUBSCRIPTION_KINDS.includes(row.kind));
+const positive = (value) => Number.isInteger(value) && value > 0;
+const amount = (value) => (Number.isFinite(value) ? value : 0);
+
+export const groupOf = (me) => me?.usage_state?.group ?? BILLING_GROUPS.USER;
+
+export const paysWithTokens = (me) => me?.usage_state?.pays_with_tokens === true;
+
+export const hasOffers = (me) => catalogueOf(me).some((row) => Object.values(PURCHASE_KINDS).includes(row.kind));
+
+export function offersOf(me) {
+  const catalogue = catalogueOf(me);
+  const first = (kind) => catalogue.find((row) => row.kind === kind) ?? null;
+  return {
+    personal: first(PURCHASE_KINDS.PERSONAL),
+    team: first(PURCHASE_KINDS.TEAM),
+    packages: catalogue.filter((row) => row.kind === PURCHASE_KINDS.PACKAGE),
+    trial: first(TRIAL_KIND),
+  };
+}
+
+export function priceOf(row, currency) {
+  const price = row?.prices?.[currency];
+  return Number.isFinite(price) ? price : null;
+}
+
+/** The purchase behind the subscription card; `purchases` arrive newest first. */
+export function subscriptionOf(me) {
+  const subscriptions = subscriptionPurchases(me);
+  const purchase = subscriptions.find((row) => RUNNING.includes(row.status))
+    ?? subscriptions.find((row) => OVER.includes(row.status));
+  if (!purchase) return null;
+  return {
+    id: purchase.id,
+    kind: purchase.kind,
+    status: purchase.status,
+    periodEnd: purchase.period_end ?? null,
+    productId: purchase.product_id ?? null,
+    product: catalogueOf(me).find((row) => row.id === purchase.product_id) ?? null,
+  };
+}
+
+export const subscriptionBlocksPurchase = (me) => subscriptionPurchases(me).some((row) => RUNNING.includes(row.status));
+
+/** Null means that there is no trial section. */
+export function trialOf(me) {
+  const trial = me?.trial;
+  if (!TRIAL_STATES.includes(trial?.state)) return null;
+  if (trial.state === 'available' && !offersOf(me).trial) return null;
+  return { state: trial.state, endsAt: trial.ends_at ?? null, tokensRemaining: trial.tokens_remaining ?? null };
+}
+
+// Expiry source (confirmed by the core): `me.tokens.grants[]` with `remaining` and `expires_at`.
+// The team pool has no expiry in `me/`; its balance comes from `team/`.
+
+/** Expiring own tokens, one entry per future expiry date, earliest first. */
+export function expiringOf(me, now = new Date()) {
+  const totals = new Map();
+  for (const { remaining, expires_at: date } of rows(me?.tokens?.grants)) {
+    if (!positive(remaining) || typeof date !== 'string' || !(Date.parse(date) > now.getTime())) continue;
+    totals.set(date, (totals.get(date) ?? 0) + remaining);
+  }
+  return Array.from(totals, ([date, total]) => ({ amount: total, date }))
+    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+}
+
+export function usageOf(me) {
+  const usage = me?.usage_state;
+  return {
+    group: groupOf(me),
+    capUsd: amount(usage?.cap_usd),
+    usedUsd: amount(usage?.used_usd),
+    remainingUsd: amount(usage?.remaining_usd),
+  };
+}
+
+export const monthResetDate = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+
+export function priceCardRows(me) {
+  return Object.entries(me?.price_card ?? {})
+    .filter(([, price]) => price)
+    .map(([modelId, price]) => ({
+      modelId,
+      tokensPerMillionInput: price.tokens_per_million_input ?? null,
+      tokensPerMillionOutput: price.tokens_per_million_output ?? null,
+    }));
+}

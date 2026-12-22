@@ -33,13 +33,13 @@ export function OperatorOverview({ api = defaultBillingApi, sx }) {
   if (state === 'loading') return <Stack sx={sx} spacing={2}><Typography variant="h5">{t('Billing.OP_OVERVIEW_TITLE')}</Typography><TextField type="month" label={t('Billing.OP_MONTH')} value={month} onChange={(event) => setMonth(event.target.value)} /></Stack>;
   if (state !== 'ready') return null;
 
-  const accounts = data?.accounts || { active: 0, by_source: { subscription: {}, team_seat: 0, free_access: 0 } };
+  const accounts = data?.accounts || { active: 0, by_source: { subscription: {}, team_seat: 0 } };
   const subscriptions = data?.subscriptions || { new: 0, ended: 0 };
   const tokens = data?.tokens || { granted: 0, used: 0, expired: 0 };
   const models = Array.isArray(data?.ai_cost?.by_model) ? data.ai_cost.by_model : [];
   const n = (value) => formatTokens(Number.isInteger(value) ? value : 0, i18n.language);
   const planRows = Object.entries(accounts.by_source?.subscription || {}).map(([plan, value]) => t('Billing.OP_PLAN', { plan }) + ': ' + n(value));
-  const activeLines = [...planRows, `${t('Billing.OP_TEAM_SEAT')}: ${n(accounts.by_source?.team_seat)}`, `${t('Billing.OP_FREE_ACCESS')}: ${n(accounts.by_source?.free_access)}`];
+  const activeLines = [...planRows, `${t('Billing.OP_TEAM_SEAT')}: ${n(accounts.by_source?.team_seat)}`];
   const packages = data?.team?.packages_sold || 0;
   const tokenPackages = data?.token_packages?.sold || 0;
   const packageTokens = data?.token_packages?.tokens || 0;

@@ -39,17 +39,7 @@ export function useOperatorAccounts(api, { enabled = true } = {}) {
     return () => { generation.current += 1; };
   }, [api, enabled, reloadCount]);
 
-  const setFreeAccess = useCallback((userId, answer) => {
-    setAccounts((current) => {
-      const previous = current.get(userId);
-      if (!previous || !answer) return current;
-      const updated = new Map(current);
-      updated.set(userId, { ...previous, free_access: answer.free_access, access: answer.access });
-      return updated;
-    });
-  }, []);
-
-  return { status, accounts, reload, setFreeAccess };
+  return { status, accounts, reload };
 }
 
 export default useOperatorAccounts;

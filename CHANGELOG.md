@@ -1,5 +1,31 @@
 # Changelog
 
+## 5.0.0 (unreleased) - UCM-BILL-15
+
+**Breaking**
+
+- Removed exports and components: `PlanPicker`, `SubscriptionSection`, `WithdrawalSection`, `WithdrawalDialog`, `FreeAccessSwitch`, `BillingAccessCell`, `useBillingUsersColumn`, `ContractSummary`, `CancellationDialog`, `DeclarationForm`, `DeclarationConfirm`, `TeamBillingSection`, `TeamCheckout`, `TeamSubscription`, `TeamSubscriptionView`, `TokenOriginTable`, `publishedOffers`, with their kit sx entries and translation keys.
+- Removed the `AccountPage` props `billingUsers` and `billingOperator`.
+- `OperatorOverview` no longer shows the Free access line, and `useOperatorAccounts` no longer returns `setFreeAccess`.
+- Removed API client methods: portal, seats, withdrawals, contracts, declarations, free access, team subscription and contextual checkout.
+- New client contract: `startCheckout({ productId, currency, locale })`, `startTrial`, `cancelPurchase`, `resumePurchase`, the team methods (`getTeam`, `invite`, `withdrawInvitation`, `acceptInvitation`, `declineInvitation`, `removeMember`, `leaveTeam`, `bindProject`, `unbindProject`, `getTeamSources`) and `listGroups` / `setGroup`.
+- Receipt capture codes: `spend_cap_reached` is replaced by `monthly_cap_reached` and `insufficient_tokens`.
+- From UCM-CHAT-36, landed without a version bump: `ObjectScopePicker` and its kit sx entry are removed, `ConsentSections` is renamed `GrantsBody`, the `Chat.objects*` and `Chat.grants*` keys are removed, and the chat dialog renders `ExternalAi.*` strings, so a host loads `uiCoreTranslations`.
+- `useBilling(api, scopeKey, teamScope)` is now `useBilling(api)`.
+- Removed from the billing `format.js`: `formatPrice`, `formatShortDate`, `formatTeamInstant`, `formatDateTime` (the chart `formatShortDate` export stays).
+- Removed from the billing `api.js`: `isTeamUuid`, `hasProjectEndpoint`.
+- Removed the export `createCheckoutIdempotencyKey`.
+
+**Added**
+
+- The optional `subscriptionHref` prop of `ReceiptCaptureCard` and the optional `allowedHosts` prop of `SubscriptionPage`.
+
+- `SubscriptionPage`, `TeamManagement`, `TeamSection`, `InvitationSection`, `PayingSourceBadge`, `ProjectBillingSection`, `useProjectSource`, `useTeam`, `useTeamSources`, `CheckoutStatus`.
+- `UserGroupSelect` and `useUserGroups`.
+- A group column in `UserListComponent` for superusers (props `groupColumn`, `groupApi`; on `AccountPage` `userListGroupColumn`, `userListGroupApi`).
+
+**Requires** django-core-micha with the simplified billing app API (DCM-BILL-27 to -30), the next major.
+
 ## 4.50.1 - UCM-AUTH-19
 
 Security (S279): `verifyResetToken` and `setNewPassword` encode `uid` and `token` with `encodeURIComponent` when they build the API path and refuse an empty, `.` or `..` segment without sending a request. `PasswordInvitePage` checks that both contain only letters, digits, `-` and `_` before any request; a reset or invite link that fails the check shows the existing invalid-link state. Valid links behave as before. Apps adopt the fix with their next pin bump.

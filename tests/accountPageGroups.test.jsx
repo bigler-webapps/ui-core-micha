@@ -28,10 +28,6 @@ vi.mock('../src/auth/authApi', () => ({
   fetchAuthPolicy: vi.fn(),
   updateUserProfile: vi.fn(),
 }));
-vi.mock('../src/billing/api', () => ({ defaultBillingApi: {} }));
-vi.mock('../src/billing/useBillingUsersColumn', () => ({
-  useBillingUsersColumn: () => ({ extraColumns: [] }),
-}));
 
 import { AuthContext } from '../src/auth/AuthContext';
 import { AccountPage } from '../src/pages/AccountPage';

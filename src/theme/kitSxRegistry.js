@@ -110,17 +110,9 @@ import {
 } from '../privacy/PublicFooter';
 import { createKitSxEntry } from './kitSxEntry';
 import { ACCESS_ENDED_BANNER_ALERT_SX } from '../billing/AccessEndedBanner';
-import { BILLING_ACCESS_BADGE_SX } from '../billing/BillingAccessCell';
 import { TOKEN_BALANCE_BADGE_SX } from '../billing/TokenBalanceBadge';
-import { PLAN_PICKER_ALERT_SX, PLAN_PICKER_CARD_SX, PLAN_PICKER_LABEL_SX, PLAN_PICKER_SELECTED_CARD_SX } from '../billing/PlanPicker';
-import { SUBSCRIPTION_SECTION_ALERT_SX, SUBSCRIPTION_SECTION_SEAT_ADD_SX, SUBSCRIPTION_SECTION_SEAT_SELECT_SX } from '../billing/SubscriptionSection';
-import { TEAM_BILLING_SEAT_SELECT_SX } from '../billing/TeamBillingSection';
-import { TEAM_OFFER_LABEL_SX } from '../billing/TeamSubscriptionView';
-import { WITHDRAWAL_DIALOG_ALERT_SX } from '../billing/WithdrawalDialog';
-import { WITHDRAWAL_SECTION_ALERT_SX } from '../billing/WithdrawalSection';
-import { FREE_ACCESS_SWITCH_ALERT_SX } from '../billing/FreeAccessSwitch';
 import { OPERATOR_OVERVIEW_ALERT_SX } from '../billing/OperatorOverview';
-import { CONTRACT_SUMMARY_CANCEL_BUTTON_SX } from '../billing/ContractSummary';
+import { OFFERS_SECTION_ACTION_SX } from '../billing/subscription/OffersSection';
 import { RECEIPT_CONSENT_ALERT_SX, RECEIPT_CONSENT_CONTROL_SX } from '../receipts/ReceiptConsentSwitch';
 import { RECEIPT_CAPTURE_ACTION_SX, RECEIPT_CAPTURE_ALERT_SX, RECEIPT_CAPTURE_CARD_SX, RECEIPT_CAPTURE_PROGRESS_SX } from '../receipts/ReceiptCaptureCard';
 import { RECEIPT_PICKER_ACTION_SX, RECEIPT_PICKER_CARD_SX } from '../receipts/ReceiptPicker';
@@ -137,9 +129,8 @@ const SX_EXPORTS = {
   PUBLIC_FOOTER_SETTINGS_LINK_SX,
   ACCESS_CODE_ACTION_SX,
   ACCESS_ENDED_BANNER_ALERT_SX,
-  BILLING_ACCESS_BADGE_SX,
-  FREE_ACCESS_SWITCH_ALERT_SX,
   OPERATOR_OVERVIEW_ALERT_SX,
+  OFFERS_SECTION_ACTION_SX,
   ACCESS_CODE_ALERT_SX,
   ACCESS_CODE_PRIMARY_ACTION_SX,
   ACCESS_CODE_SINGLE_USE_ALERT_SX,
@@ -212,18 +203,6 @@ const SX_EXPORTS = {
   SUPPORT_RECOVERY_ALERT_SX,
   THREAD_DAY_SEPARATOR_SX,
   TOKEN_BALANCE_BADGE_SX,
-  PLAN_PICKER_ALERT_SX,
-  PLAN_PICKER_CARD_SX,
-  PLAN_PICKER_LABEL_SX,
-  PLAN_PICKER_SELECTED_CARD_SX,
-  SUBSCRIPTION_SECTION_ALERT_SX,
-  SUBSCRIPTION_SECTION_SEAT_SELECT_SX,
-  SUBSCRIPTION_SECTION_SEAT_ADD_SX,
-  TEAM_BILLING_SEAT_SELECT_SX,
-  TEAM_OFFER_LABEL_SX,
-  CONTRACT_SUMMARY_CANCEL_BUTTON_SX,
-  WITHDRAWAL_DIALOG_ALERT_SX,
-  WITHDRAWAL_SECTION_ALERT_SX,
   RECEIPT_CONSENT_ALERT_SX,
   RECEIPT_CONSENT_CONTROL_SX,
   RECEIPT_CAPTURE_ACTION_SX,
@@ -355,22 +334,9 @@ export const KIT_COMPONENT_SX_REGISTRY = [
   entry('ReauthModal.alert', 'MuiAlert', REAUTH_MODAL_ALERT_SX),
   entry('ReauthModal.field', 'MuiTextField', REAUTH_MODAL_TEXT_FIELD_SX),
   entry('AccessEndedBanner.alert', 'MuiAlert', ACCESS_ENDED_BANNER_ALERT_SX),
-  entry('BillingAccessCell.badge', 'MuiChip', BILLING_ACCESS_BADGE_SX),
   entry('TokenBalanceBadge.root', 'MuiChip', TOKEN_BALANCE_BADGE_SX),
-  entry('PlanPicker.card', 'MuiCard', PLAN_PICKER_CARD_SX),
-  entry('PlanPicker.selectedCard', 'MuiCard', PLAN_PICKER_SELECTED_CARD_SX),
-  entry('PlanPicker.label', 'MuiFormControlLabel', PLAN_PICKER_LABEL_SX),
-  entry('PlanPicker.alert', 'MuiAlert', PLAN_PICKER_ALERT_SX),
-  entry('TeamSubscriptionView.offerLabel', 'MuiFormControlLabel', TEAM_OFFER_LABEL_SX),
-  entry('SubscriptionSection.alert', 'MuiAlert', SUBSCRIPTION_SECTION_ALERT_SX),
-  entry('SubscriptionSection.seatSelect', 'MuiTextField', SUBSCRIPTION_SECTION_SEAT_SELECT_SX),
-  entry('SubscriptionSection.seatAdd', 'MuiButton', SUBSCRIPTION_SECTION_SEAT_ADD_SX),
-  entry('TeamBillingSection.seatSelect', 'MuiTextField', TEAM_BILLING_SEAT_SELECT_SX),
-  entry('ContractSummary.cancel', 'MuiButton', CONTRACT_SUMMARY_CANCEL_BUTTON_SX),
-  entry('FreeAccessSwitch.alert', 'MuiAlert', FREE_ACCESS_SWITCH_ALERT_SX),
   entry('OperatorOverview.alert', 'MuiAlert', OPERATOR_OVERVIEW_ALERT_SX),
-  entry('WithdrawalDialog.alert', 'MuiAlert', WITHDRAWAL_DIALOG_ALERT_SX),
-  entry('WithdrawalSection.alert', 'MuiAlert', WITHDRAWAL_SECTION_ALERT_SX),
+  entry('OffersSection.action', 'MuiButton', OFFERS_SECTION_ACTION_SX),
   entry('ReceiptConsentSwitch.alert', 'MuiAlert', RECEIPT_CONSENT_ALERT_SX),
   entry('ReceiptConsentSwitch.control', 'MuiFormControlLabel', RECEIPT_CONSENT_CONTROL_SX),
   entry('ReceiptCaptureCard.card', 'MuiPaper', RECEIPT_CAPTURE_CARD_SX),

@@ -1,0 +1,127 @@
+// Shared mocks and fixtures of the billing tests (not a test file). The fixtures are answers of the core's app API.
+import { vi } from 'vitest';
+import { createBillingApi } from '../src/billing/api';
+import { billingTranslations } from '../src/i18n/billingTranslations';
+
+const translate = (key, values) => String(billingTranslations[key]?.de ?? key)
+  .replace(/\{\{\s*(\w+)\s*\}\}/g, (match, name) => (values && Object.hasOwn(values, name) ? String(values[name]) : match));
+const translation = { t: translate, i18n: { language: 'de-CH' } };
+
+/** For `vi.mock('react-i18next', async () => (await import('./billingTestKit')).reactI18nextMock)`. */
+export const reactI18nextMock = { useTranslation: () => translation };
+
+// Far in the future or in the past, so that no fixture changes its meaning with the calendar.
+export const PERIOD_END = '2099-01-03T00:00:00Z';
+export const TRIAL_END = '2099-01-05T00:00:00Z';
+export const PAST_PERIOD_END = '2026-11-03T00:00:00Z';
+
+const price = (chf, usd, eur) => ({ chf, usd, eur });
+const row = (id, kind, name, prices, tokens, durationDays = null) => ({
+  id, kind, name, prices, tokens, features: [], duration_days: durationDays,
+});
+
+const catalogueFixture = () => [
+  row('trial', 'trial', 'Testphase', price(0, 0, 0), 30, 14),
+  row('personal-monthly', 'personal_monthly', 'Monatsabo', price(9, 11, 9), 300),
+  row('team-monthly', 'team_monthly', 'Monatsabo Team', price(39, 48, 39), 2000),
+  row('tokens-500', 'token_package', '500 Token', price(8, 10, 8), 500),
+  row('tokens-2000', 'token_package', '2000 Token', price(28, 34, 28), 2000),
+];
+
+const priceCardFixture = () => ({
+  'text-standard': { usd_per_million_input: 3, usd_per_million_output: 15, tokens_per_million_input: 300, tokens_per_million_output: 1500 },
+  'text-small': { usd_per_million_input: 0.25, usd_per_million_output: 1.25, tokens_per_million_input: 25, tokens_per_million_output: 125 },
+  'audio-transcribe': null,
+});
+
+const usageState = (group, cap = 0, used = 0, paysWithTokens = false) => ({
+  group, cap_usd: cap, used_usd: used, remaining_usd: cap - used, pays_with_tokens: paysWithTokens,
+});
+
+/** A signed-in `user` in an app with offers; overrides replace top-level keys. */
+export function meFixture(overrides = {}) {
+  return {
+    usage_state: usageState('user', 0, 0, true),
+    balance: 0,
+    purchases: [],
+    trial: { state: 'available' },
+    catalogue: catalogueFixture(),
+    price_card: priceCardFixture(),
+    tokens: { balance: 0, grants: [] },
+    ...overrides,
+  };
+}
+
+const withBalance = (balance, expiresAt) => ({
+  balance,
+  tokens: { balance, grants: [{ remaining: balance, expires_at: expiresAt }] },
+});
+
+const subscribed = (status, periodEnd, extra) => meFixture({
+  purchases: [{ id: 11, kind: 'personal_monthly', status, period_end: periodEnd, product_id: 'personal-monthly' }],
+  trial: { state: 'used' },
+  ...extra,
+});
+
+export const personalSubscriptionMe = (overrides = {}) => subscribed('active', PERIOD_END, { ...withBalance(300, PERIOD_END), ...overrides });
+export const cancelScheduledMe = (overrides = {}) => subscribed('cancel_scheduled', PERIOD_END, { ...withBalance(300, PERIOD_END), ...overrides });
+export const endedMe = (overrides = {}) => subscribed('ended', PAST_PERIOD_END, overrides);
+export const refundedMe = (overrides = {}) => subscribed('refunded', PAST_PERIOD_END, overrides);
+
+export const trialActiveMe = (overrides = {}) => meFixture({
+  trial: { state: 'active', ends_at: TRIAL_END, tokens_remaining: 18 },
+  ...withBalance(18, TRIAL_END),
+  ...overrides,
+});
+export const trialUsedMe = (overrides = {}) => meFixture({ trial: { state: 'used' }, ...overrides });
+
+export const privilegedMe = (overrides = {}) => meFixture({ usage_state: usageState('privileged', 20, 4.5), ...overrides });
+export const operatorMe = (overrides = {}) => meFixture({ usage_state: usageState('operator', 50, 12.25), ...overrides });
+export const noOffersMe = (overrides = {}) => meFixture({ usage_state: usageState('user', 5, 1.25), catalogue: [], ...overrides });
+
+/** A team member: own tokens that do not expire; the team pool is part of the team answer only. */
+export const memberMe = (overrides = {}) => meFixture({
+  trial: { state: 'used' },
+  balance: 40,
+  tokens: { balance: 40, grants: [{ remaining: 40, expires_at: null }] },
+  ...overrides,
+});
+
+export function teamBodyFixture(overrides = {}) {
+  return {
+    role: 'payer',
+    name: 'Team Muster',
+    payer_name: 'Maria Muster',
+    pool_balance: 1450,
+    max_members: 5,
+    members: [{ user_id: 7, name: 'Jonas Beispiel', email: 'jonas@example.test' }],
+    invitations: [{ id: 31, email: 'lea@example.test', created_at: '2026-12-20T09:00:00Z' }],
+    projects: ['project/17'],
+    ...overrides,
+  };
+}
+
+export function memberTeamFixture(overrides = {}) {
+  return {
+    role: 'member',
+    name: 'Team Muster',
+    payer_name: 'Maria Muster',
+    pool_balance: 1450,
+    projects: ['project/17'],
+    ...overrides,
+  };
+}
+
+export function receivedInvitationFixture(overrides = {}) {
+  return { id: 41, team_name: 'Team Muster', payer_name: 'Maria Muster', can_accept: true, ...overrides };
+}
+
+/** Every method of the billing API as a mock that fails loudly unless overridden. */
+export function makeApi(overrides = {}) {
+  const methods = Object.keys(createBillingApi()).map((name) => [
+    name, vi.fn(() => Promise.reject(new Error(`billing API method "${name}" is not mocked`))),
+  ]);
+  return { ...Object.fromEntries(methods), ...overrides };
+}
+
+export const httpError = (status, detail) => ({ response: { status, data: { detail } } });

@@ -12,7 +12,6 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({
 vi.mock('../src/auth/apiClient', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock('../src/auth/authApi', () => ({ fetchAuthPolicy: vi.fn(), updateUserProfile: vi.fn() }));
 vi.mock('../src/billing/api', () => ({ defaultBillingApi: {} }));
-vi.mock('../src/billing/useBillingUsersColumn', () => ({ useBillingUsersColumn: () => ({ extraColumns: [] }) }));
 vi.mock('../src/components/ProfileComponent', () => ({ ProfileComponent: () => null }));
 vi.mock('../src/components/SecurityComponent', () => ({ SecurityComponent: () => null }));
 vi.mock('../src/components/UserListComponent', () => ({ UserListComponent: () => null }));

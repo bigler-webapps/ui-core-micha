@@ -97,7 +97,7 @@ describe('German user and invite screen translations', () => {
 
   it('renders the empty-list and CSV-error strings in German too', async () => {
     authApi.fetchUsersList.mockResolvedValue([]);
-    render(withGermanI18n(<UserListComponent currentUser={{ id: 99, is_superuser: true, role: 'admin' }} />));
+    render(withGermanI18n(<UserListComponent groupColumn={false} currentUser={{ id: 99, is_superuser: true, role: 'admin' }} />));
     await waitFor(() => expect(screen.getByText('Keine Benutzer gefunden.')).toBeTruthy());
 
     cleanup();
@@ -117,6 +117,7 @@ describe('German user and invite screen translations', () => {
 
     render(withGermanI18n(
       <UserListComponent
+        groupColumn={false}
         currentUser={{ id: 99, is_superuser: true, role: 'admin' }}
         extraRowActions={[{
           key: 'failing-action',
@@ -144,7 +145,7 @@ describe('German user and invite screen translations', () => {
   });
 
   it('renders the pagination range in English when the locale is English', async () => {
-    render(withEnglishI18n(<UserListComponent currentUser={{ id: 99, is_superuser: true, role: 'admin' }} />));
+    render(withEnglishI18n(<UserListComponent groupColumn={false} currentUser={{ id: 99, is_superuser: true, role: 'admin' }} />));
 
     await waitFor(() => expect(screen.getByText('1–1 of 1')).toBeTruthy());
   });
@@ -171,7 +172,7 @@ describe('German user and invite screen translations', () => {
 
     render(
       <I18nextProvider i18n={markerI18n}>
-        <UserListComponent currentUser={{ id: 99, is_superuser: true, role: 'admin' }} />
+        <UserListComponent groupColumn={false} currentUser={{ id: 99, is_superuser: true, role: 'admin' }} />
       </I18nextProvider>,
     );
 

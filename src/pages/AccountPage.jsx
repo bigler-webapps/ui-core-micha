@@ -36,8 +36,6 @@ import { QrSignupValidityManager } from '../components/QrSignupValidityManager';
 import { SupportRecoveryRequestsTab } from '../components/SupportRecoveryRequestsTab';
 import { BulkInviteCsvTab } from '../components/BulkInviteCsvTab';
 import { fetchAuthPolicy, updateUserProfile } from '../auth/authApi'; // Ggf. Pfad anpassen
-import { defaultBillingApi } from '../billing/api';
-import { useBillingUsersColumn } from '../billing/useBillingUsersColumn';
 import { ExternalAiConnections } from '../externalAi/ExternalAiConnections';
 
 // Central mode: the same two privacy choices as the banner, directly on the account page. Footer and menu entries
@@ -78,9 +76,8 @@ function AccountPrivacySection() {
 }
 
 /**
- * `billingOperator({ user, account }) => boolean` (optional, UCM-BILL-10): the app's operator rule for the billing
- * users columns built when `billingUsers` is set (status, badge and the "Ohne Abo" switch). Without it superusers are
- * the operators. A new function on each render only recomputes the columns; it does not refetch the accounts.
+ * `userListGroupColumn` (optional, default true) and `userListGroupApi` (optional, a billing API client with a stable
+ * identity) are forwarded to the user list as `groupColumn` and `groupApi`: the group column shown to superusers.
  * `privacyMode` (optional, UCM-PRIV-4): `'legacy'` (default, unchanged) or `'central'`. `'central'` is forwarded to
  * ProfileComponent: the profile drops the privacy-statement and convenience-cookie checkboxes and sends neither legacy
  * field; name editing is unchanged. The profile tab then shows the two quick privacy choices (necessary only / allow
@@ -105,14 +102,14 @@ export function AccountPage({
   userListShowDeleteAction = true,
   userListCanDeleteUser = null,
   userListOnDeleteUser = null,
+  userListGroupColumn = true,
+  userListGroupApi,
   showBulkInviteCsvTab = false,
   bulkInviteCsvProps = {},
   extraTabs = [],
   showProfileStatements = true,
   privacyMode = 'legacy',
   externalAiConnections = false,
-  billingUsers = false,
-  billingOperator,
   groups: groupsProp,
 }) {
   const { t } = useTranslation();
@@ -123,12 +120,6 @@ export function AccountPage({
   const [authPolicyAttempt, setAuthPolicyAttempt] = useState(0);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const billingApi = billingUsers && typeof billingUsers === 'object' ? billingUsers : defaultBillingApi;
-  const billing = useBillingUsersColumn({
-    api: billingApi,
-    enabled: Boolean(billingUsers),
-    ...(billingOperator ? { isOperator: billingOperator } : {}),
-  });
 
   // 1. URL State Management
   const currentTabRaw = searchParams.get('tab') || 'profile';
@@ -427,7 +418,7 @@ export function AccountPage({
           <UserListComponent
             roles={activeRoles} 
             currentUser={user}
-            extraColumns={[...userListExtraColumns, ...billing.extraColumns]}
+            extraColumns={userListExtraColumns}
             extraRowActions={userListExtraRowActions}
             extraContext={userListExtraContext}
             refreshTrigger={userListRefreshTrigger}
@@ -440,6 +431,8 @@ export function AccountPage({
             showDeleteAction={userListShowDeleteAction}
             canDeleteUser={userListCanDeleteUser}
             onDeleteUser={userListOnDeleteUser}
+            groupColumn={userListGroupColumn}
+            groupApi={userListGroupApi}
           />
         </Box>
       )}

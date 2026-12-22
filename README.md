@@ -111,23 +111,57 @@ unreachable, `?tab=` included. Empty groups are hidden; a tab placed in no decla
 
 Labels are passed already translated (for example `t('Maana.GROUP_PERSONAL')`), so an app's own DE and EN texts apply.
 
-## Users tab: access column and delete
+## Billing: subscription, team and paying source
 
-With billing in the account page, the user list shows two columns: "Zugang", a short coloured status ("Freigeschaltet",
-"{Plan} · bis {Datum}", "Team · bis {Datum}", "Schreibgeschützt", "Betreiber"), and "Ohne Abo", the free-access switch
-without a visible label (only for free and read-only rows; "–" otherwise). Plan names come from the app's own catalogue
-(`getMe().plans`); a plan without a name shows "Abo", never its key. Operator rows default to `user.is_superuser`;
-`<AccountPage billingUsers billingOperator={({ user }) => user.is_superuser || user.role === 'admin'}>` (or
-`useBillingUsersColumn({ isOperator })` directly) applies the app's own rule; a new function per render does not
-refetch the accounts. The built-in delete is an icon button
-named "Löschen – {Name}", shown disabled on the own row; confirmation, permissions and app row actions are unchanged.
+The billing UI uses the app API of `django-core-micha`: billing under `/api/billing/`, user groups under
+`/api/ai-policy/`. Every text comes from `uiCoreTranslations`. Controls follow the answers of the server, which
+enforces all permissions.
 
-## Account section: plan choice on the app's own page
+**Subscription page.** `<SubscriptionPage />` shows balance, subscription, trial, offers, team and invitations of the
+signed-in user, or the monthly usage for users who do not pay with tokens. All props are optional: `api`,
+`defaultCurrency` (`'chf' | 'usd' | 'eur'`), `legal` (`{ seller, termsHref, privacyHref }`), `featureLabels` and
+`tokenPriceLabels` (key to label), `projectLabel(ref)`, `onManageTeam()`, `onChanged()`, `navigate(url)` (default
+`window.location.assign`) and `sx`.
 
-`SubscriptionSection` shows an inline plan picker for an account without access. An app with its own plan page passes
-`onChoosePlan`: the section then shows the "access ended" banner and one button "Abo waehlen" that calls
-`onChoosePlan()` (the banner's renew action calls it too, and wins over `onRenew`), and no inline picker. Without the
-prop the section behaves as before.
+**Team management.** `<TeamManagement projects={[{ ref, name }]} />` is the payer's view of the pool, members,
+invitations and project bindings. Optional: `api`, `payerName`, `onChanged`, `onOpenProject`, `sx`. `TeamSection` and
+`InvitationSection` are already part of `SubscriptionPage`.
+
+**Paying source of a project.** `PayingSourceBadge` belongs in a project list, `ProjectBillingSection` on a project
+screen (`canBind` offers the team payer the binding). `useProjectSource(api, ref)` serves an app's own layout.
+
+```jsx
+import { defaultBillingApi, PayingSourceBadge, ProjectBillingSection, useTeamSources } from 'ui-core-micha';
+
+function Projects({ projects, selected }) {
+  const { sources } = useTeamSources(defaultBillingApi, projects.map((project) => project.ref));
+  return <>
+    {projects.map((project) => <div key={project.ref}>{project.name} <PayingSourceBadge source={sources[project.ref]?.source} /></div>)}
+    {selected ? <ProjectBillingSection projectRef={selected.ref} canBind /> : null}
+  </>;
+}
+```
+
+**API client.** `createBillingApi(overrides, { apiBase, groupsBase })` and `defaultBillingApi`: `getMe`,
+`startCheckout({ productId, currency, locale })`, `resolveCheckoutAttempt(reference)`, `startTrial`,
+`cancelPurchase(id)`, `resumePurchase(id)`, `getTeam`, `invite(email)`, `withdrawInvitation(id)`,
+`acceptInvitation(id)`, `declineInvitation(id)`, `removeMember(userId)`, `leaveTeam`, `bindProject(ref)`,
+`unbindProject(ref)`, `getTeamSources(refs)` (at most 100), `getOperatorOverview`, `listOperatorAccounts`,
+`listGroups`, `setGroup(userId, group)`. A component that takes `api` needs an object with a stable identity.
+
+**Checkout return.** Before leaving for the payment page the kit stores the attempt reference in `sessionStorage`
+under `ucm.billing.checkoutAttempt`. On return `CheckoutStatus` (part of `SubscriptionPage`) reads it, or the
+`checkout_attempt` query parameter, and removes the entry once the attempt is over. Access still comes only from
+`getMe()`.
+
+## Users tab: group column and delete
+
+For a superuser the user list shows the column "Gruppe" with a selector `User` / `Privilegiert` that saves at once;
+operators are shown without a selector. Other readers see no column. `AccountPage` takes `userListGroupColumn`
+(default `true`) and `userListGroupApi`; `UserListComponent` takes `groupColumn` and `groupApi`. An app with its own
+user list combines `useUserGroups(api)` (`{ state, groups, setGroup, saving, errors, reload }`, `state` is `'hidden'`
+without access) with `UserGroupSelect` (`userId`, `group`, `onChange`, `saving`, `error`, `name`). The built-in delete
+is an icon button named "Löschen – {Name}", shown disabled on the own row.
 
 ## Setup wizard: account and profile steps
 
@@ -176,21 +210,6 @@ statement "Ich akzeptiere die Nutzungsbedingungen und die Datenschutzerklärung.
 mount, created once at module level and passed as `termsApi`). The statement is pre-checked only when the server reports
 the current version as accepted and privacy as accepted. A changed version (409 `version_mismatch`) keeps the step open
 with the current document. Without `termsEnabled` nothing requests the terms API.
-
-**Contextual checkout (requires `django-core-micha` >= 3.16.0).** `createBillingApi()` keeps `startCheckout(planKey)`
-unchanged. `startCheckout(planKey, { context, idempotencyKey })` sends only `plan_key`, `context` and `idempotency_key`
-(no return URL is ever sent). Create the key with `createCheckoutIdempotencyKey()` once per deliberate pay click and
-reuse it when retrying that click; a new key is a new attempt. On return, read `checkout_attempt` from the URL and call
-`resolveCheckoutAttempt(reference)` (`{ url, attempt }`, `attempt.status` `open | processing | paid | failed | expired`).
-Access still comes only from `getMe()`. Nothing retries automatically. To give `PlanPicker` a context, pass an override:
-
-```js
-const base = createBillingApi();
-const setupBillingApi = createBillingApi({
-  startCheckout: (planKey) => base.startCheckout(planKey, { context: 'setup', idempotencyKey: currentAttemptKey() }),
-});
-<PlanPicker api={setupBillingApi} plans={plans} />;
-```
 
 ## Start from one bootstrap request (opt-in)
 

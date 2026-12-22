@@ -31,7 +31,16 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useTranslation } from 'react-i18next';
 import { fetchUsersList, deleteUser, updateUserRole } from '../auth/authApi';
 import { resolveErrorText } from '../utils/resolveErrorText';
+import { defaultBillingApi } from '../billing/api';
+import { useUserGroups } from '../billing/useUserGroups';
+import { BILLING_GROUPS } from '../billing/wire';
+import { UserGroupSelect } from './UserGroupSelect';
 
+const GROUP_LABEL_KEYS = {
+  [BILLING_GROUPS.USER]: 'Billing.GROUP_USER',
+  [BILLING_GROUPS.PRIVILEGED]: 'Billing.GROUP_PRIVILEGED',
+  [BILLING_GROUPS.OPERATOR]: 'Billing.GROUP_OPERATOR',
+};
 const DEFAULT_ROLES = ['none', 'student', 'teacher', 'admin'];
 
 export const USER_LIST_ACTION_SX = { minWidth: 90 };
@@ -67,8 +76,19 @@ export function UserListComponent({
     showDeleteAction = true,
     canDeleteUser = null,
     onDeleteUser = null,
+    // Superusers only; `groupApi` must keep its identity between renders.
+    groupColumn = true,
+    groupApi = defaultBillingApi,
 }) {
   const { t, i18n } = useTranslation();
+  const {
+    state: groupState,
+    groups: userGroups,
+    setGroup,
+    saving: groupSaving,
+    errors: groupErrors,
+  } = useUserGroups(groupApi, { enabled: groupColumn && Boolean(currentUser?.is_superuser) });
+  const showGroupColumn = groupState === 'ready';
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -415,10 +435,34 @@ export function UserListComponent({
         }),
     }));
 
+    const groupColumns = showGroupColumn ? [{
+      field: 'billing_group',
+      headerName: t('Billing.GROUP_COLUMN'),
+      minWidth: 180,
+      flex: 0.6,
+      sortable: true,
+      align: 'left',
+      headerAlign: 'left',
+      valueGetter: (row) => {
+        const labelKey = GROUP_LABEL_KEYS[userGroups[String(row.id)]];
+        return labelKey ? t(labelKey) : '';
+      },
+      renderCell: (row) => (
+        <UserGroupSelect
+          userId={row.id}
+          group={userGroups[String(row.id)]}
+          onChange={setGroup}
+          saving={Boolean(groupSaving[String(row.id)])}
+          error={groupErrors[String(row.id)] ?? null}
+          name={getUserDisplayName(row) || row.email}
+        />
+      ),
+    }] : [];
+
     const hasActionColumn = showDeleteAction || visibleRowActions.length > 0;
 
     if (!hasActionColumn) {
-      return [...baseColumns, ...mappedExtraColumns];
+      return [...baseColumns, ...mappedExtraColumns, ...groupColumns];
     }
 
     const actionColumn = {
@@ -480,8 +524,13 @@ export function UserListComponent({
       ),
     };
 
-    return [...baseColumns, ...mappedExtraColumns, actionColumn];
+    return [...baseColumns, ...mappedExtraColumns, ...groupColumns, actionColumn];
   }, [
+    showGroupColumn,
+    userGroups,
+    setGroup,
+    groupSaving,
+    groupErrors,
     t,
     roles,
     showNewColumn,
@@ -529,9 +578,10 @@ export function UserListComponent({
     setPage(0);
   };
 
-  const primaryFields = ['email', 'name', 'role', 'actions'];
+  const primaryFields = ['email', 'name', 'role', 'billing_group', 'actions'];
   const detailColumns = compact ? columns.filter((column) => !primaryFields.includes(column.field)) : [];
   const actions = compact ? columns.find((column) => column.field === 'actions') : null;
+  const groupCell = compact ? columns.find((column) => column.field === 'billing_group') : null;
   const lastLogin = compact ? new Intl.DateTimeFormat(i18n?.language || undefined, {
     dateStyle: 'short',
     timeStyle: 'short',
@@ -539,7 +589,7 @@ export function UserListComponent({
   const compactSortLabel = (field, label) => sortField === field
     ? t(sortDir === 'asc' ? 'UserList.SORT_ASCENDING' : 'UserList.SORT_DESCENDING', { label })
     : undefined;
-  const summaryColumns = 1 + Number(showRoleColumn) + Number(showSuccessfulLoginColumn);
+  const summaryColumns = 1 + Number(showRoleColumn) + Number(showSuccessfulLoginColumn) + Number(showGroupColumn);
 
   return (
     <Box>
@@ -617,6 +667,12 @@ export function UserListComponent({
                         {t('UserList.LAST_LOGIN')}: {row.last_login && Number.isFinite(Date.parse(row.last_login))
                           ? lastLogin.format(new Date(row.last_login)) : '—'}
                       </Typography>
+                    )}
+                    {groupCell && (
+                      <Box>
+                        <Typography variant="body2">{groupCell.headerName}</Typography>
+                        {groupCell.renderCell(row)}
+                      </Box>
                     )}
                     {actions?.renderCell(row)}
                   </Box>

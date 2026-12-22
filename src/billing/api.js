@@ -1,64 +1,57 @@
 import apiClient from '../auth/apiClient';
-import { billingApiUrls } from './wire';
+import {
+  BILLING_GROUPS, CHECKOUT_LOCALES, CURRENCIES, billingApiUrls, groupsApiUrls, isAttemptReference, isProjectRef,
+} from './wire';
 
-export const isTeamUuid = (value) => typeof value === 'string'
-  && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
+const MAX_SOURCE_REFS = 100;
+const ASSIGNABLE_GROUPS = [BILLING_GROUPS.USER, BILLING_GROUPS.PRIVILEGED];
 
-// Object-bound consumers supply their own project endpoints. A newly constructed
-// personal client has different function identities from defaultBillingApi.
-const personalEndpoints = new WeakSet();
-export const hasProjectEndpoint = (method) => typeof method === 'function' && !personalEndpoints.has(method);
+const nonEmpty = (value) => typeof value === 'string' && value.trim() !== '';
+const invalid = (message) => Promise.reject(new TypeError(message));
 
-/**
- * Billing HTTP client. `startCheckout(planKey)` keeps the legacy request shape.
- * Contextual checkout and `resolveCheckoutAttempt` require django-core-micha >= 3.16.0;
- * contextual calls require `{ context, idempotencyKey }` and never accept redirect URLs.
- */
-export function createBillingApi(overrides = {}, { apiBase = '/api/billing/' } = {}) {
+// The core knows only some languages; for any other the key is omitted and the core chooses.
+const checkoutLocale = (locale) => {
+  const language = typeof locale === 'string' ? locale.split(/[-_]/)[0] : '';
+  return CHECKOUT_LOCALES.includes(language) ? language : null;
+};
+
+/** HTTP client of the core's app API: billing under `apiBase`, user groups under `groupsBase`. */
+export function createBillingApi(overrides = {}, { apiBase = '/api/billing/', groupsBase = '/api/ai-policy/' } = {}) {
   const urls = billingApiUrls(apiBase);
+  const groupUrls = groupsApiUrls(groupsBase);
   const data = (request) => request.then((response) => response.data);
-  const validToken = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(value);
+  const binding = (method, projectRef) => (isProjectRef(projectRef)
+    ? data(apiClient[method](urls.teamBinding(projectRef)))
+    : invalid('A project reference is required.'));
   const defaults = {
-    getTeamSubscription: () => data(apiClient.get(urls.me, { params: { team_subscriptions: 1 } })),
-    startTeamSubscription: ({ key, interval, currency, offer_revision, team_uuid, idempotencyKey, locale }) => {
-      if (!validToken(idempotencyKey) || !isTeamUuid(team_uuid) || !['month', 'year'].includes(interval)
-        || !Number.isSafeInteger(offer_revision) || offer_revision <= 0 || !['chf', 'eur'].includes(currency)
-        || !['de', 'en', 'fr'].includes(locale) || typeof key !== 'string' || !key.trim()) {
-        return Promise.reject(new TypeError('Invalid team subscription selection'));
-      }
-      return data(apiClient.post(urls.checkout, {
-        plan_key: key, term: interval, currency, offer_revision, team_uuid, idempotency_key: idempotencyKey, locale,
-      }));
-    },
     getMe: () => data(apiClient.get(urls.me)),
-    startCheckout: (planKey, options) => {
-      const published = ['offerRevision', 'term', 'currency', 'locale'].some((key) => Object.prototype.hasOwnProperty.call(options || {}, key));
-      const body = { plan_key: planKey };
-      if (published) {
-        if (typeof planKey !== 'string' || !planKey.trim() || !Number.isSafeInteger(options.offerRevision) || options.offerRevision <= 0 || !['month', 'year', 'once'].includes(options.term) || !['chf', 'eur'].includes(options.currency) || !['de', 'en', 'fr'].includes(options.locale)) return Promise.reject(new TypeError('A complete published offer selection is required.'));
-        Object.assign(body, { offer_revision: options.offerRevision, term: options.term, currency: options.currency, locale: options.locale });
-      }
-      if (options?.context === undefined || options?.context === null) return data(apiClient.post(urls.checkout, body));
-      if (!validToken(options?.idempotencyKey)) return Promise.reject(new TypeError('A valid idempotencyKey is required for contextual checkout.'));
-      return data(apiClient.post(urls.checkout, { ...body, context: options.context, idempotency_key: options.idempotencyKey }));
+    startCheckout: ({ productId, currency, locale } = {}) => {
+      if (!nonEmpty(productId) || !CURRENCIES.includes(currency)) return invalid('A product and a supported currency are required.');
+      const body = { product_id: productId, currency };
+      const language = checkoutLocale(locale);
+      if (language) body.locale = language;
+      return data(apiClient.post(urls.checkout, body));
     },
-    resolveCheckoutAttempt: (reference) => {
-      if (!validToken(reference)) return Promise.reject(new TypeError('A valid checkout attempt reference is required.'));
-      return data(apiClient.get(urls.checkoutAttempt(reference)));
+    resolveCheckoutAttempt: (reference) => (isAttemptReference(reference)
+      ? data(apiClient.get(urls.checkoutAttempt(reference)))
+      : invalid('A checkout attempt reference is required.')),
+    startTrial: () => data(apiClient.post(urls.trial)),
+    cancelPurchase: (id) => data(apiClient.post(urls.purchaseCancel(id))),
+    resumePurchase: (id) => data(apiClient.post(urls.purchaseResume(id))),
+    getTeam: () => data(apiClient.get(urls.team)),
+    invite: (email) => data(apiClient.post(urls.teamInvitations, { email })),
+    withdrawInvitation: (id) => data(apiClient.delete(urls.teamInvitation(id))),
+    acceptInvitation: (id) => data(apiClient.post(urls.teamInvitationAccept(id))),
+    declineInvitation: (id) => data(apiClient.post(urls.teamInvitationDecline(id))),
+    removeMember: (userId) => data(apiClient.delete(urls.teamMember(userId))),
+    leaveTeam: () => data(apiClient.post(urls.teamLeave)),
+    bindProject: (projectRef) => binding('put', projectRef),
+    unbindProject: (projectRef) => binding('delete', projectRef),
+    getTeamSources: (refs = []) => {
+      if (!Array.isArray(refs) || refs.length > MAX_SOURCE_REFS) return invalid(`At most ${MAX_SOURCE_REFS} project references are allowed.`);
+      if (refs.length === 0) return Promise.resolve({ sources: {} });
+      return data(apiClient.get(urls.teamSources, { params: { projects: refs.join(',') } }));
     },
-    openPortal: (contractReference) => contractReference === undefined ? data(apiClient.post(urls.portal)) : data(apiClient.post(urls.portal, { contract_reference: contractReference })),
-    listSeats: () => data(apiClient.get(urls.seats)),
-    addSeat: ({ userId, email } = {}) => data(apiClient.post(urls.seats, userId !== undefined ? { user_id: userId } : { email })),
-    removeSeat: ({ userId, email } = {}) => data(apiClient.delete(urls.seats, { data: userId !== undefined ? { user_id: userId } : { email } })),
-    listWithdrawals: () => data(apiClient.get(urls.withdrawals)),
-    previewWithdrawal: (id) => data(apiClient.get(urls.withdrawalPreview(id))),
-    confirmWithdrawal: (id) => data(apiClient.post(urls.withdrawalConfirm(id), { confirm: true })),
-    listContracts: () => data(apiClient.get(urls.contracts)),
-    cancelContract: (reference, body) => data(apiClient.post(urls.contractCancel(reference), body)),
-    withdrawContract: (reference) => data(apiClient.post(urls.contractWithdraw(reference), { confirm: true })),
-    primeDeclarationCsrf: () => data(apiClient.get(urls.declarationCsrf)),
-    submitDeclaration: (body) => data(apiClient.post(urls.declarations, body)),
-    confirmDeclaration: (token) => data(apiClient.post(urls.declarationConfirm, { token })),
     getOperatorOverview: ({ month } = {}) => data(month === undefined ? apiClient.get(urls.operatorOverview) : apiClient.get(urls.operatorOverview, { params: { month } })),
     listOperatorAccounts: ({ q, page, pageSize } = {}) => {
       const params = {};
@@ -67,27 +60,12 @@ export function createBillingApi(overrides = {}, { apiBase = '/api/billing/' } =
       if (pageSize !== undefined) params.page_size = pageSize;
       return data(apiClient.get(urls.operatorAccounts, { params }));
     },
-    grantFreeAccess: (userId, reason) => data(apiClient.post(urls.operatorFreeAccess(userId), { reason })),
-    revokeFreeAccess: (userId) => data(apiClient.delete(urls.operatorFreeAccess(userId))),
+    listGroups: () => data(apiClient.get(groupUrls.list)),
+    setGroup: (userId, group) => (ASSIGNABLE_GROUPS.includes(group)
+      ? data(apiClient.put(groupUrls.detail(userId), { group }))
+      : invalid('The group must be user or privileged.')),
   };
-  personalEndpoints.add(defaults.startCheckout);
-  personalEndpoints.add(defaults.openPortal);
-  personalEndpoints.add(defaults.listSeats);
-  personalEndpoints.add(defaults.addSeat);
-  personalEndpoints.add(defaults.removeSeat);
-  personalEndpoints.add(defaults.resolveCheckoutAttempt);
   return { ...defaults, ...overrides };
-}
-
-export function createCheckoutIdempotencyKey() {
-  const cryptoApi = globalThis.crypto;
-  if (typeof cryptoApi?.randomUUID === 'function') return cryptoApi.randomUUID().replace(/-/g, '_');
-  if (typeof cryptoApi?.getRandomValues === 'function') {
-    const bytes = new Uint8Array(24);
-    cryptoApi.getRandomValues(bytes);
-    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  }
-  throw new Error('A cryptographic random source is required to create a checkout key.');
 }
 
 export const defaultBillingApi = createBillingApi();

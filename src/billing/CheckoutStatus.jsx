@@ -2,19 +2,25 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Button, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
-import { checkoutCurrency } from './publishedOffers';
+export const ATTEMPT_KEY = 'ucm.billing.checkoutAttempt';
+const TERMINAL_STATUSES = ['paid', 'failed', 'expired', 'cancelled'];
+const STATUSES = ['open', ...TERMINAL_STATUSES];
 
-function fulfilled(me, attempt) {
-  const plan = me.plans?.find((row) => row.key === attempt.plan_key);
-  if (plan?.kind === 'subscription' || plan?.kind === 'object_subscription') {
-    return me.subscription?.plan_key === attempt.plan_key
-      && ['active', 'trialing'].includes(me.subscription.status) && me.access?.status === 'active';
+// Storage may be missing or blocked; the reference in the return URL still works then.
+function rememberedReference() {
+  try {
+    return window.sessionStorage.getItem(ATTEMPT_KEY);
+  } catch (_) {
+    return null;
   }
-  if (plan?.kind === 'team_package') return me.team?.plan_key === attempt.plan_key;
-  // The authenticated app commits package credit and paid status together. A user
-  // can already have spent the credit by the time the return is opened again.
-  return plan?.kind === 'token_package' || !me.plans?.some((row) => row.offer_revision != null)
-    || me.contract?.plan_key === attempt.plan_key;
+}
+
+function forgetReference() {
+  try {
+    window.sessionStorage.removeItem(ATTEMPT_KEY);
+  } catch (_) {
+    // Nothing was remembered.
+  }
 }
 
 function returnReference(checkoutAttempt) {
@@ -26,7 +32,9 @@ function returnReference(checkoutAttempt) {
 
 export function CheckoutStatus({ api, checkoutAttempt, onPaid }) {
   const { t } = useTranslation();
-  const reference = returnReference(checkoutAttempt);
+  // Read once: the key is removed when the attempt is over, and the result must stay visible.
+  const [remembered] = useState(rememberedReference);
+  const reference = returnReference(checkoutAttempt) || remembered;
   const [snapshot, setSnapshot] = useState(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -39,15 +47,14 @@ export function CheckoutStatus({ api, checkoutAttempt, onPaid }) {
         const result = await api.resolveCheckoutAttempt(reference);
         if (!live) return;
         const attempt = result?.attempt;
-        if (attempt?.reference !== reference || !['open', 'paid', 'failed', 'expired', 'cancelled'].includes(attempt.status)) throw new Error('invalid_attempt');
-        let state = attempt.status;
+        if (attempt?.reference !== reference || !STATUSES.includes(attempt.status)) throw new Error('invalid_attempt');
         if (attempt.status === 'paid') {
           const fresh = await onPaid?.();
           if (!live) return;
           if (!fresh) throw new Error('refresh_failed');
-          if (!fulfilled(fresh, attempt)) state = 'open';
         }
-        if (live) setSnapshot({ api, reference, onPaid, state, currency: checkoutCurrency(attempt) });
+        if (TERMINAL_STATUSES.includes(attempt.status)) forgetReference();
+        setSnapshot({ api, reference, onPaid, state: attempt.status });
       } catch (_) { if (live) setSnapshot({ api, reference, onPaid, state: 'unavailable' }); }
     })();
     return () => { live = false; };
@@ -63,7 +70,7 @@ export function CheckoutStatus({ api, checkoutAttempt, onPaid }) {
   };
   const severity = state === 'paid' ? 'success' : ['loading', 'open', 'cancelled'].includes(state) ? 'info' : 'warning';
   return <Stack spacing={1}>
-    <Alert severity={severity}>{t(labels[state])}{current && snapshot.currency && ` · ${snapshot.currency.toUpperCase()}`}</Alert>
+    <Alert severity={severity}>{t(labels[state])}</Alert>
     {state !== 'paid' && <Button disabled={state === 'loading'} onClick={() => setRetry((value) => value + 1)}>{t('Billing.RETRY')}</Button>}
   </Stack>;
 }

@@ -53,6 +53,19 @@ describe('receipt capture consent and file validation', () => {
     render(<ReceiptCaptureCard api={api} />); const toggle = await screen.findByRole('switch'); expect(screen.queryByRole('button', { name: 'Receipts.CAMERA' })).toBeNull();
     fireEvent.click(toggle); await waitFor(() => expect(api.setConsent).toHaveBeenCalledWith(true)); await screen.findByRole('button', { name: 'Receipts.CAMERA' });
   });
+  it.each([
+    ['monthly_cap_reached', 'Receipts.MONTHLY_CAP', undefined, null],
+    ['monthly_cap_reached', 'Receipts.MONTHLY_CAP', '/subscription', null],
+    ['insufficient_tokens', 'Receipts.INSUFFICIENT_TOKENS', undefined, null],
+    ['insufficient_tokens', 'Receipts.INSUFFICIENT_TOKENS', '/subscription', '/subscription'],
+  ])('shows the text of a 429 %s answer (%s, subscriptionHref %s)', async (detail, text, subscriptionHref, href) => {
+    const api = { getConsent: vi.fn().mockResolvedValue({ granted: true }), setConsent: vi.fn(), readReceipts: vi.fn().mockRejectedValue({ response: { status: 429, data: { detail } } }) };
+    render(<ReceiptCaptureCard api={api} subscriptionHref={subscriptionHref} />); await screen.findByRole('button', { name: 'Receipts.CAMERA' });
+    fireEvent.change(document.querySelector('input[type=file][accept*="application/pdf"]'), { target: { files: [new File(['x'], 'ok.pdf', { type: 'application/pdf' })] } });
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.queryByText('Receipts.UNAVAILABLE')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Receipts.INSUFFICIENT_TOKENS_LINK' })?.getAttribute('href') ?? null).toBe(href);
+  });
   it('shows coded and unknown recognition errors and never requests a bad file', async () => {
     const api = { getConsent: vi.fn().mockResolvedValue({ granted: true }), setConsent: vi.fn(), readReceipts: vi.fn().mockRejectedValueOnce({ response: { data: { code: 'nothing_recognised' } } }).mockRejectedValueOnce(new Error('offline')) };
     render(<ReceiptCaptureCard api={api} />); await screen.findByRole('button', { name: 'Receipts.CAMERA' }); const fileInput = document.querySelector('input[type=file][accept*="application/pdf"]');

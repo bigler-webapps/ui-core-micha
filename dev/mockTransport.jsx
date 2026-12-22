@@ -59,7 +59,7 @@ const setupTermsBody = () => ({
   accepted: Boolean(setupTermsAcceptedAt),
   accepted_at: setupTermsAcceptedAt,
 });
-// User rows for entries that render the user list (UCM-BILL-9 access column).
+// User rows for entries that render the user list (`billing-users`).
 let harnessUsers = [];
 export function setHarnessUsers(users) { harnessUsers = users; }
 

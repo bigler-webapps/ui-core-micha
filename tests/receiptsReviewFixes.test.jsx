@@ -60,7 +60,8 @@ describe('error states by code', () => {
     ['invalid_request', 'Receipts.FILE_PROBLEM'],
     ['nothing_recognised', 'Receipts.NOTHING_RECOGNISED'],
     ['provider_unavailable', 'Receipts.UNAVAILABLE'],
-    ['spend_cap_reached', 'Receipts.UNAVAILABLE'],
+    ['monthly_cap_reached', 'Receipts.MONTHLY_CAP'],
+    ['insufficient_tokens', 'Receipts.INSUFFICIENT_TOKENS'],
     ['count_limit_reached', 'Receipts.UNAVAILABLE'],
     ['authentication_required', 'Receipts.UNAVAILABLE'],
   ];

@@ -1,19 +1,14 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, renderHook } from '@testing-library/react';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key, values) => {
-  const names = { 'Billing.OP_OVERVIEW_TITLE':'Overview', 'Billing.OP_MONTH':'Month','Billing.OP_ACTIVE_ACCOUNTS':'Active accounts','Billing.OP_PLAN':'Subscription {{plan}}','Billing.OP_TEAM_SEAT':'Team seat','Billing.OP_FREE_ACCESS':'Free access','Billing.OP_FREE_ACCESS_SHORT':'Free access','Billing.OP_TEAM':'Team','Billing.OP_NEW_SUBSCRIPTIONS':'New subscriptions','Billing.OP_ENDED_SUBSCRIPTIONS':'Ended subscriptions','Billing.OP_PACKAGES_SOLD':'Packages sold','Billing.OP_TOKENS_GRANTED':'Tokens granted','Billing.OP_TOKENS_USED':'Tokens used','Billing.OP_TOKENS_EXPIRED':'Tokens expired','Billing.OP_AI_COST':'AI costs','Billing.OP_COST_PER_TOKEN':'Cost per token','Billing.OP_PROVIDER':'Provider','Billing.OP_MODEL':'Model','Billing.OP_CALLS':'Calls','Billing.OP_COST_USD':'Cost (USD)','Billing.OP_NO_AI_COST':'No AI calls this month.','Billing.OP_LOAD_ERROR':'Overview error','Billing.RETRY':'Retry','Billing.OP_REASON':'Reason','Billing.OP_CANCEL':'Cancel','Billing.OP_GRANT':'Grant','Billing.OP_REVOKE':'Revoke','Billing.OP_REVOKE_TITLE':'Revoke access?','Billing.OP_REVOKE_BODY':'Data stays; access becomes read-only.','Billing.OP_SAVE_ERROR':'Save error','Billing.OP_FORBIDDEN':'Forbidden','Billing.OP_ACCESS':'Access','Billing.OP_READ_ONLY':'Read-only','Billing.OP_UNTIL':'until {{date}}'};
+  const names = { 'Billing.OP_OVERVIEW_TITLE':'Overview', 'Billing.OP_MONTH':'Month','Billing.OP_ACTIVE_ACCOUNTS':'Active accounts','Billing.OP_PLAN':'Subscription {{plan}}','Billing.OP_TEAM_SEAT':'Team seat','Billing.OP_TEAM':'Team','Billing.OP_NEW_SUBSCRIPTIONS':'New subscriptions','Billing.OP_ENDED_SUBSCRIPTIONS':'Ended subscriptions','Billing.OP_PACKAGES_SOLD':'Packages sold','Billing.OP_TOKENS_GRANTED':'Tokens granted','Billing.OP_TOKENS_USED':'Tokens used','Billing.OP_TOKENS_EXPIRED':'Tokens expired','Billing.OP_AI_COST':'AI costs','Billing.OP_COST_PER_TOKEN':'Cost per token','Billing.OP_PROVIDER':'Provider','Billing.OP_MODEL':'Model','Billing.OP_CALLS':'Calls','Billing.OP_COST_USD':'Cost (USD)','Billing.OP_NO_AI_COST':'No AI calls this month.','Billing.OP_LOAD_ERROR':'Overview error','Billing.RETRY':'Retry'};
   return Object.entries(values || {}).reduce((out, [name, value]) => out.replaceAll(`{{${name}}}`, String(value)), names[key] || key);
 }, i18n:{language:'en'} }) }));
 import { OperatorOverview } from '../src/billing/OperatorOverview';
-import { FreeAccessSwitch } from '../src/billing/FreeAccessSwitch';
-import { BillingAccessCell, accountAccessText } from '../src/billing/BillingAccessCell';
 import { useOperatorAccounts } from '../src/billing/useOperatorAccounts';
-import { useBillingUsersColumn } from '../src/billing/useBillingUsersColumn';
-import { renderHook } from '@testing-library/react';
 afterEach(cleanup);
-const account = (extra={}) => ({ user_id: 5, access:{status:'active',source:'free',ends_at:null}, free_access:null, ...extra });
 describe('operator billing surfaces', () => {
   it('renders aggregate overview cards and model rows in server order, then hides on forbidden', async () => {
     const result={accounts:{active:8,by_source:{subscription:{pro:3},team_seat:2,free_access:1}},subscriptions:{new:4,ended:2},team:{packages_sold:2},token_packages:{sold:3,tokens:900},tokens:{granted:5000,used:3000,expired:100},ai_cost:{usd_micros:1250000,usd_micros_per_used_token:1,by_model:[{provider:'z',model:'second',calls:2,usd_micros:700000},{provider:'a',model:'first',calls:1,usd_micros:550000}]}};
@@ -46,52 +41,11 @@ describe('operator billing surfaces', () => {
       await waitFor(()=>expect(denied.getOperatorOverview).toHaveBeenCalledOnce()); await waitFor(()=>expect(deniedView.container.firstChild).toBeNull()); deniedView.unmount();
     }
   });
-  it('requires a grant reason and never flips state until a confirmed response', async () => {
-    const onChanged=vi.fn(); const api={grantFreeAccess:vi.fn().mockResolvedValue({free_access:{reason:'ok'},access:{status:'active',source:'free'}})};
-    render(<FreeAccessSwitch account={account()} api={api} onChanged={onChanged}/>);
-    fireEvent.click(screen.getByRole('switch',{name:/Free access/}));
-    const confirm=screen.getByRole('button',{name:'Grant'}); expect(confirm.disabled).toBe(true);
-    fireEvent.change(screen.getByRole('textbox',{name:'Reason'}),{target:{value:'  '} }); expect(confirm.disabled).toBe(true);
-    fireEvent.change(screen.getByRole('textbox',{name:'Reason'}),{target:{value:'x'.repeat(1001)} }); expect(confirm.disabled).toBe(true);
-    fireEvent.change(screen.getByRole('textbox',{name:'Reason'}),{target:{value:'  approved  '} }); expect(confirm.disabled).toBe(false);
-    fireEvent.click(confirm); fireEvent.click(confirm); await waitFor(()=>expect(api.grantFreeAccess).toHaveBeenCalledOnce());
-    expect(api.grantFreeAccess).toHaveBeenCalledWith(5,'approved'); expect(onChanged).toHaveBeenCalledOnce();
-  });
-  it('confirms revocation and keeps errors in the dialog with a forbidden message', async () => {
-    const current=account({free_access:{reason:'first'}}); const api={revokeFreeAccess:vi.fn().mockRejectedValue({response:{status:403}})};
-    render(<FreeAccessSwitch account={current} api={api}/>);
-    fireEvent.click(screen.getByRole('switch',{name:/Free access/})); expect(screen.getByText('Data stays; access becomes read-only.')).toBeTruthy();
-    expect(api.revokeFreeAccess).not.toHaveBeenCalled(); fireEvent.click(screen.getByRole('button',{name:'Revoke'}));
-    expect(await screen.findByText('Forbidden')).toBeTruthy(); expect(screen.getByRole('dialog')).toBeTruthy();
-  });
-  it('allows cancellation of a revocation without calling the API', async () => {
-    const api={revokeFreeAccess:vi.fn()}; render(<FreeAccessSwitch account={account({free_access:{reason:'old'}})} api={api}/>);
-    fireEvent.click(screen.getByRole('switch',{name:/Free access/})); fireEvent.click(screen.getByRole('button',{name:'Cancel'}));
-    expect(api.revokeFreeAccess).not.toHaveBeenCalled(); expect(document.body.querySelector('[role="switch"]').checked).toBe(true);
-  });
-  it('shows the save error and leaves a failed grant open', async () => {
-    const api={grantFreeAccess:vi.fn().mockRejectedValue(new Error('offline'))};
-    render(<FreeAccessSwitch account={account()} api={api}/>);
-    fireEvent.click(screen.getByRole('switch',{name:/Free access/}));
-    fireEvent.change(screen.getByRole('textbox',{name:'Reason'}),{target:{value:'reason'}});
-    fireEvent.click(screen.getByRole('button',{name:'Grant'}));
-    expect(await screen.findByText('Save error')).toBeTruthy(); expect(screen.getByRole('dialog')).toBeTruthy();
-    expect(document.body.querySelector('[role="switch"]').checked).toBe(false);
-  });
-  it('loads every account page, hides permission failures, and derives access from server rows', async () => {
+  it('loads every account page and hides permission failures', async () => {
     const api={listOperatorAccounts:vi.fn().mockResolvedValueOnce({count:101,results:Array.from({length:100},(_,i)=>({user_id:i}))}).mockResolvedValueOnce({count:101,results:[{user_id:100}]})};
     const hook=renderHook(()=>useOperatorAccounts(api)); await waitFor(()=>expect(hook.result.current.status).toBe('ready')); expect(api.listOperatorAccounts).toHaveBeenCalledTimes(2); expect(hook.result.current.accounts.size).toBe(101);
-    const t=(key,v={})=>Object.entries(v).reduce((s,[k,x])=>s.replace(`{{${k}}}`,x),key);
-    expect(accountAccessText(account({access:{source:'subscription',status:'active',ends_at:null},plan_key:'pro'}),t,'en')).toBe('Billing.OP_SUBSCRIPTION'); // UCM-BILL-9: neutral label, never the plan key
-    expect(accountAccessText(null,t,'en')).toBe('–');
-    render(<BillingAccessCell account={account({access:{source:'team',status:'active',ends_at:null}})}/>);
-    expect(screen.getByText('Team')).toBeTruthy(); // UCM-BILL-9: short status
     const hiddenApi={listOperatorAccounts:vi.fn().mockRejectedValue({response:{status:404}})};
     const hidden=renderHook(()=>useOperatorAccounts(hiddenApi)); await waitFor(()=>expect(hidden.result.current.status).toBe('hidden')); expect(hidden.result.current.accounts.size).toBe(0);
-    const readyApi={listOperatorAccounts:vi.fn().mockResolvedValue({count:1,results:[{user_id:7,access:{status:'active',source:'free',ends_at:null},free_access:null}]})};
-    const column=renderHook(()=>useBillingUsersColumn({api:readyApi})); await waitFor(()=>expect(column.result.current.status).toBe('ready'));
-    expect(column.result.current.extraColumns.map((item) => item.key)).toEqual(['billing-access', 'billing-free-access']); // UCM-BILL-9
-    expect(column.result.current.extraColumns[0].getSortValue({user:{id:7}})).toBe('Free access');
     const disabledApi={listOperatorAccounts:vi.fn()}; const disabled=renderHook(()=>useOperatorAccounts(disabledApi,{enabled:false}));
     expect(disabled.result.current.status).toBe('idle'); expect(disabledApi.listOperatorAccounts).not.toHaveBeenCalled();
   });

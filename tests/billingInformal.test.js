@@ -16,15 +16,12 @@ describe('billing informal German translations', () => {
     }
   });
 
-  it('uses the settled Platz wording and exposes the picker label in all five locales', () => {
-    expect(billingTranslations['Billing.SEATS_one'].de).toBe('{{count}} Platz');
-    expect(billingTranslations['Billing.SEATS_other'].de).toBe('{{count}} Plätze');
-    expect(billingTranslations['Billing.SEATS_ADD'].de).toBe('Platz vergeben');
-    expect(billingTranslations['Billing.ERROR_SEAT_LIMIT'].de).toBe('Alle Plätze sind belegt.');
-    expect(billingTranslations['Billing.TEAM_SEATS'].de).toBe('Plätze im Team-Paket');
-    expect(billingTranslations['Billing.SEAT_PICK']).toEqual({
-      de: 'Teammitglied wählen', de_informal: 'Teammitglied wählen', en: 'Choose a team member',
-      fr: 'Choisir un membre de l’équipe', sw: 'Chagua mwanatimu',
+  it('uses the settled Platz wording and exposes the group selector label in all five locales', () => {
+    expect(billingTranslations['Billing.TEAM_FULL'].de).toBe('Alle Plätze belegt');
+    expect(billingTranslations['Billing.INVITE_ERR_FULL'].de).toBe('Annehmen nicht möglich: alle Plätze im Team sind belegt');
+    expect(billingTranslations['Billing.GROUP_FOR']).toEqual({
+      de: 'Gruppe für {{name}}', de_informal: 'Gruppe für {{name}}', en: 'Group for {{name}}',
+      fr: 'Groupe de {{name}}', sw: 'Kikundi cha {{name}}',
     });
   });
 
@@ -36,7 +33,7 @@ describe('billing informal German translations', () => {
 
     const informal = createUiCoreTranslations({ germanVariant: 'informal' });
     const formal = createUiCoreTranslations();
-    for (const key of ['Billing.ERROR_CHECKOUT', 'Billing.WITHDRAWAL_REFUND', 'Billing.OP_PLAN']) {
+    for (const key of ['Billing.CHECKOUT_CONFIRMED', 'Billing.SUB_ERR_ALREADY', 'Billing.OP_PLAN']) {
       expect(informal[key].de).toBe(billingTranslations[key].de_informal);
       expect(formal[key].de).toBe(billingTranslations[key].de);
     }

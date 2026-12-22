@@ -45,6 +45,7 @@ function renderDeleteList(props = {}) {
   return render(
     <UserListComponent
       currentUser={currentUser}
+      groupColumn={false}
       showNewColumn={false}
       showSuccessfulLoginColumn={false}
       {...props}
@@ -100,6 +101,7 @@ function renderUserList() {
   return render(
     <UserListComponent
       currentUser={currentUser}
+      groupColumn={false}
       showNewColumn={false}
       showSuccessfulLoginColumn={false}
       showDeleteAction={false}
