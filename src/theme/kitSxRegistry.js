@@ -89,6 +89,7 @@ import {
   NOTIFICATION_SETTINGS_PUSH_CONTROL_SX,
   NOTIFICATION_SETTINGS_REACH_ALERT_SX,
 } from '../notifications/NotificationSettings';
+import { NOTIFICATION_ROWS_DIVIDER_SX, NOTIFICATION_ROWS_GROUP_SX } from '../notifications/NotificationSettingsRows';
 import { POPUP_SURFACE_DISMISS_BUTTON_SX } from '../notifications/PopupSurface';
 import { BROWSER_PUSH_FORM_CONTROL_LABEL_SX } from '../onboarding/steps/BrowserPushStep';
 import { ACCOUNT_PAGE_SECTION_PAPER_SX } from '../pages/AccountPage';
@@ -169,6 +170,8 @@ const SX_EXPORTS = {
   NOTIFICATION_SETTINGS_HINT_ALERT_SX,
   NOTIFICATION_SETTINGS_PUSH_CONTROL_SX,
   NOTIFICATION_SETTINGS_REACH_ALERT_SX,
+  NOTIFICATION_ROWS_DIVIDER_SX,
+  NOTIFICATION_ROWS_GROUP_SX,
   PAGE_LAYOUT_CONTAINER_SX,
   PASSKEYS_ALERT_SX,
   PASSKEYS_DIVIDER_SX,
@@ -320,6 +323,8 @@ export const KIT_COMPONENT_SX_REGISTRY = [
   entry('NotificationSettings.formControl', 'MuiFormControlLabel', NOTIFICATION_SETTINGS_FORM_CONTROL_SX),
   entry('NotificationSettings.pushControl', 'MuiFormControlLabel', NOTIFICATION_SETTINGS_PUSH_CONTROL_SX),
   entry('NotificationSettings.categoryControl', 'MuiFormControlLabel', NOTIFICATION_SETTINGS_CATEGORY_CONTROL_SX),
+  entry('NotificationSettingsRows.group', 'MuiPaper', NOTIFICATION_ROWS_GROUP_SX),
+  entry('NotificationSettingsRows.divider', 'MuiDivider', NOTIFICATION_ROWS_DIVIDER_SX),
   entry('PopupSurface.dismissAction', 'MuiButton', POPUP_SURFACE_DISMISS_BUTTON_SX),
   entry('BrowserPushStep.formControl', 'MuiFormControlLabel', BROWSER_PUSH_FORM_CONTROL_LABEL_SX),
   entry('AccountPage.sectionPaper', 'MuiPaper', ACCOUNT_PAGE_SECTION_PAPER_SX),

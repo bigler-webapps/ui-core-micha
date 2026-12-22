@@ -42,6 +42,11 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-22 | UCM-BILL-18 | src/billing/subscription/UsageSection.jsx | CapLine gives the meter an aria-label equal to the visible text next to it, so screen readers announce the figures twice (as before this WO). | nit |
 | 2026-12-22 | UCM-BILL-18 | src/chat/ChatWorkspace.jsx, src/chat/ModelPicker.jsx | The first-default-or-first choice with initialEffort exists twice (workspace legacy fallback and picker fallback); export one helper. | nit |
 | 2026-12-22 | UCM-BILL-18 | tests/billingPayingSource.test.jsx | No assertion that the badge and balances stay when the paying-source reload fails, or that the meter turns to the error colour at the cap. | nit |
+| 2026-12-22 | UCM-NOTIF-19 | src/notifications/NotificationSettings.jsx | The full page shows push as on from the device subscription alone, while the short rows also require the account to list that endpoint, and it keeps its own copy of the push and matrix handling. Let the full page use the shared hook. | defect |
+| 2026-12-22 | UCM-NOTIF-19 | src/notifications/pushDevice.js | When saving the subscription answers 409 (endpoint of another account), the browser keeps the subscription, so that account's messages can still reach this device while the page shows push off. Behaviour taken over from the full page. | defect |
+| 2026-12-22 | UCM-NOTIF-19 | tests/NotificationSettingsRows.test.jsx | The selection with only one of the two pairs is not checked for its option list, and these branches are untested: push enable failing without 409, content choice failing, the revert that fails itself, the reload after a failed save (the pending-save test never reaches the revert). | defect |
+| 2026-12-22 | UCM-NOTIF-19 | tests/NotificationBellGroups.test.jsx, src/notifications/feedEntryDates.js | No test pins the day count across a clock change or an impossible date, and the due date read from the entry content is not asserted. | defect |
+| 2026-12-22 | UCM-NOTIF-19 | src/notifications/NotificationBellPanel.jsx | The feed offers no first-load flag, so a bell opened before the first page arrives shows the up-to-date text for a moment. | nit |
 
 ## Resolved
 

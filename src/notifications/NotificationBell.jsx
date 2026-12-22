@@ -4,7 +4,6 @@ import NotificationsIcon from '@mui/icons-material/Notifications';
 import {
   Badge,
   Box,
-  Button,
   IconButton,
   List,
   ListItemButton,
@@ -14,16 +13,28 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
+import { NotificationBellPanel } from './NotificationBellPanel';
+import { FeedFooter, MarkReadButton } from './NotificationFeedControls';
 import { useNotifications } from './NotificationsProvider';
 
-export function NotificationBell({ resolveLink }) {
+/**
+ * Bell with unread badge and feed.
+ *
+ * `grouped` or `onOpenSettings` replace the plain menu by a panel with a close button.
+ *
+ * @param {object} props
+ * @param {(link: string) => void} [props.resolveLink] Navigates to the link of an entry.
+ * @param {boolean} [props.grouped] Shows reminders (category `todo`) under "To do" and
+ *   all other messages under "New".
+ * @param {() => void} [props.onOpenSettings] Adds a gear button that leads to the app's
+ *   notification settings.
+ */
+export function NotificationBell({ resolveLink, grouped = false, onOpenSettings }) {
   const { t } = useTranslation();
-  const { notifications, unreadCount, markSeen, markAllSeen, canMarkAll, marking, markError, loadMore, refresh, hasMore, loadingMore, feedError } = useNotifications();
+  const feed = useNotifications();
+  const { notifications, unreadCount, markSeen, markError } = feed;
   const [anchorEl, setAnchorEl] = useState(null);
   const open = Boolean(anchorEl);
-  const unreadIds = notifications
-    .filter((notification) => !notification.seen && !notification.dismissed && notification.id != null)
-    .map((notification) => notification.id);
 
   const handleItemClick = (notification) => {
     if (notification.id != null) Promise.resolve(markSeen([notification.id])).catch(() => {});
@@ -42,6 +53,16 @@ export function NotificationBell({ resolveLink }) {
           <NotificationsIcon />
         </Badge>
       </IconButton>
+      {grouped || onOpenSettings ? (
+        <NotificationBellPanel
+          anchorEl={anchorEl}
+          feed={feed}
+          grouped={grouped}
+          onClose={() => setAnchorEl(null)}
+          onOpenSettings={onOpenSettings}
+          onSelect={handleItemClick}
+        />
+      ) : (
       <Menu
         anchorEl={anchorEl}
         anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
@@ -52,11 +73,7 @@ export function NotificationBell({ resolveLink }) {
         <Box sx={{ width: 320, maxWidth: 'calc(100vw - 32px)' }}>
           <Box sx={{ alignItems: 'center', display: 'flex', justifyContent: 'space-between', px: 2, py: 1 }}>
             <Typography variant="subtitle1">{t('NotificationBell.TITLE')}</Typography>
-            {(canMarkAll ? unreadCount > 0 : unreadIds.length > 0) && (
-              <Button disabled={marking} onClick={() => canMarkAll ? markAllSeen() : Promise.resolve(markSeen(unreadIds)).catch(() => {})} size="small">
-                {t(canMarkAll ? 'NotificationBell.MARK_ALL' : 'NotificationBell.MARK_LOADED')}
-              </Button>
-            )}
+            <MarkReadButton feed={feed} />
           </Box>
           {markError && <Typography role="alert" sx={{ px: 2 }}>{t('NotificationBell.MARK_ERROR')}</Typography>}
           {notifications.length === 0 ? (
@@ -78,12 +95,10 @@ export function NotificationBell({ resolveLink }) {
               ))}
             </List>
           )}
-          {feedError && <Typography role="alert" sx={{ px: 2 }}>{t('NotificationBell.LOAD_ERROR')}</Typography>}
-          {feedError && !hasMore && <Button onClick={() => refresh().catch(() => {})}>{t('NotificationBell.RETRY')}</Button>}
-          {hasMore && <Button disabled={loadingMore} onClick={loadMore}>{t(loadingMore ? 'NotificationBell.LOADING' : feedError ? 'NotificationBell.RETRY' : 'NotificationBell.LOAD_MORE')}</Button>}
-          {!feedError && !hasMore && notifications.length > 0 && <Typography sx={{ px: 2, py: 1 }} variant="body2">{t('NotificationBell.END')}</Typography>}
+          <FeedFooter feed={feed} />
         </Box>
       </Menu>
+      )}
     </>
   );
 }

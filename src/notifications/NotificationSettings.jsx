@@ -18,13 +18,17 @@ import {
   getNotificationPreferences,
   getNotificationChannelMatrix,
   patchNotificationChannelChoice,
-  getVapidPublicKey,
   patchNotificationPreferences,
-  removePushSubscription,
-  savePushSubscription,
   setNotificationCategorySubscription,
-  urlBase64ToUint8Array,
 } from './api';
+import { NotificationSettingsRows } from './NotificationSettingsRows';
+import {
+  disablePushOnDevice,
+  enablePushOnDevice,
+  getDeviceSubscription,
+  getIosInstallState,
+  getPushSupport,
+} from './pushDevice';
 
 export const NOTIFICATION_SETTINGS_ALERT_SX = { mb: 2 };
 export const NOTIFICATION_SETTINGS_HINT_ALERT_SX = { mb: 1.5 };
@@ -55,24 +59,21 @@ function reachLabelKey(notificationType) {
   return 'NotificationSettings.REACH_PASSIVE';
 }
 
-function getPushSupport() {
-  return typeof navigator !== 'undefined'
-    && typeof window !== 'undefined'
-    && 'serviceWorker' in navigator
-    && 'PushManager' in window;
-}
-
-function getIosInstallState() {
-  if (typeof navigator === 'undefined' || typeof window === 'undefined') return false;
-  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
-  const standalone = window.matchMedia?.('(display-mode: standalone)').matches
-    || window.navigator.standalone === true;
-  return isIos && !standalone;
-}
-
-export function NotificationSettings() {
+/**
+ * Personal notification settings.
+ *
+ * Without props this is the full settings page. With `groups` it is a short list of
+ * rows, one box per group, without page heading and intro (the app draws those).
+ *
+ * @param {object} [props]
+ * @param {import('./NotificationSettingsRows').NotificationSettingsGroup[]} [props.groups]
+ */
+export function NotificationSettings({ groups } = {}) {
   const auth = useContext(AuthContext);
-  return <AccountNotificationSettings key={auth?.user?.id ?? 'anonymous'} />;
+  const accountKey = auth?.user?.id ?? 'anonymous';
+  return groups
+    ? <NotificationSettingsRows key={accountKey} groups={groups} />
+    : <AccountNotificationSettings key={accountKey} />;
 }
 
 function AccountNotificationSettings() {
@@ -156,8 +157,7 @@ function AccountNotificationSettings() {
     let cancelled = false;
     if (!pushSupported) return undefined;
 
-    navigator.serviceWorker.ready
-      .then((registration) => registration.pushManager.getSubscription())
+    getDeviceSubscription()
       .then((subscription) => {
         if (!cancelled) setPushSubscribed(Boolean(subscription));
       })
@@ -188,19 +188,11 @@ function AccountNotificationSettings() {
     setError('');
     setConflict('');
     try {
-      const permission = await Notification.requestPermission();
+      const { permission, preferences: updated } = await enablePushOnDevice();
       if (permission !== 'granted') {
         setError(t('NotificationSettings.PUSH_DENIED'));
         return;
       }
-      const vapidPublicKey = await getVapidPublicKey();
-      const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
-      });
-      await savePushSubscription(subscription.toJSON(), navigator.userAgent);
-      const updated = await patchNotificationPreferences({ push_opt_in: true });
       setPreferences(updated);
       if (active.current) refreshMatrix();
       setPushSubscribed(true);
@@ -257,13 +249,7 @@ function AccountNotificationSettings() {
     setError('');
     setConflict('');
     try {
-      const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.getSubscription();
-      if (subscription) {
-        const endpoint = subscription.endpoint;
-        await subscription.unsubscribe();
-        await removePushSubscription({ endpoint });
-      }
+      await disablePushOnDevice();
       setPushSubscribed(false);
     } catch {
       setError(t('NotificationSettings.PUSH_ERROR'));

@@ -1,5 +1,25 @@
 # Changelog
 
+## 5.2.0 (2026-12-22) - UCM-NOTIF-19
+
+Both features are opt-in; without the new props nothing changes.
+
+- New optional `NotificationSettings` prop `groups`: a short list of switch, selection and push rows, one box per group, without page heading. Each change is stored at once.
+- New optional `NotificationBell` prop `grouped`: reminders under "To do", other messages under "New", each with unread mark, context and due date or age.
+- New optional `NotificationBell` prop `onOpenSettings`: a gear button that leads to the app's settings. `grouped` and `onOpenSettings` both show the bell as a panel instead of the menu, with a close button and with unread mark, context and due date or age on each entry.
+- The due date and the context line need django-core-micha 5.2.0; without them an entry shows its age.
+
+```jsx
+<NotificationSettings groups={[
+  { rows: [
+    { type: 'switch', category: 'important', channel: 'email', label: t('...'), help: t('...') },
+    { type: 'push', label: t('...') },
+  ] },
+  { title: 'Chat', rows: [{ type: 'select', category: 'messaging', label: t('...') }] },
+]} />
+<NotificationBell grouped onOpenSettings={() => navigate('/account/notifications')} resolveLink={navigate} />
+```
+
 ## 5.1.0 (2026-12-22) - UCM-BILL-18
 
 - **Changed choice on a model switch.** The model picker now preselects a model's `default_effort` (served by django-core-micha 5.0.0) on the first choice and on every switch to another model, even if the new model also has the previous effort. A saved, valid selection stays. Without a released `default_effort` nothing changes.
