@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "wo": "UCM-BILL-18",
+  "criteria": [
+    {
+      "id": "UCM-BILL-18-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/chatPicker.test.jsx",
+        "tests/chatPickerLevels.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-BILL-18-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingPayingSource.test.jsx"
+      ]
+    }
+  ]
+}
