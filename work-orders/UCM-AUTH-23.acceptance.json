@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "wo": "UCM-AUTH-23",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": {
+    "user": {}
+  },
+  "criteria": [
+    {
+      "id": "UCM-AUTH-23-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/signInRules.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-23-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/accessCodesAndQr.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-23-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/supportRequests.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-23-T4",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/QrSignupManager.registrationContext.test.jsx",
+        "tests/QrSignupManagerInfoBox.test.jsx",
+        "tests/SupportRecoveryRequestsTab.test.jsx",
+        "tests/AccountPage.test.jsx"
+      ]
+    },
+    {
+      "id": "ACC-R01",
+      "type": "V",
+      "actor": "user",
+      "state": "rules, codes, QR code and open registration on",
+      "criterion": "One list with a switch per way of opening an account. Beneath the switched-on access codes stand single use and the button to the codes, beneath the QR code its button and validity. Open registration carries a warning. Two-step confirmation offers Freiwillig and Für alle Pflicht.",
+      "route": "/?fixture=regeln#account-rules",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#admin/regeln/maana"
+    },
+    {
+      "id": "ACC-R02",
+      "type": "V",
+      "actor": "user",
+      "state": "access codes",
+      "criterion": "A panel lists each code with an icon button for copying and one for deleting. Beneath the list a field for an own code and the filled button Code anlegen.",
+      "route": "/?fixture=codes#account-rules",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#admin/codes/maana"
+    },
+    {
+      "id": "ACC-R03",
+      "type": "V",
+      "actor": "user",
+      "state": "inviting by QR code",
+      "criterion": "The panel shows the QR code, the end of its validity and how often it was used, buttons for the link and the PDF, and a field with a button for a new code.",
+      "route": "/?fixture=qr#account-rules",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#admin/qr/maana"
+    },
+    {
+      "id": "ACC-R04",
+      "type": "V",
+      "actor": "user",
+      "state": "one open request",
+      "criterion": "The tab Support carries the number 1. The open request shows name, date and message. A switch leads to settled requests. Wer hilft lists a person with a removing button and a selection to add one.",
+      "route": "/?fixture=support#account-rules",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#admin/support/maana"
+    },
+    {
+      "id": "ACC-R05",
+      "type": "V",
+      "actor": "user",
+      "state": "a request opened",
+      "criterion": "The panel shows address, date and message, and a warning to check in another way that the request is genuine. The filled button accepts and sends the link, a red text button refuses.",
+      "route": "/?fixture=anfrage#account-rules",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#admin/anfrage/maana"
+    }
+  ]
+}

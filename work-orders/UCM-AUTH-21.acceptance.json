@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "wo": "UCM-AUTH-21",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": {
+    "user": {}
+  },
+  "criteria": [
+    {
+      "id": "UCM-AUTH-21-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/myAccountPage.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-21-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/myAccountSignIn.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-21-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/myAccountPrivacy.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-21-T4",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/accountLanguage.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-21-T5",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/AccountPage.test.jsx",
+        "tests/AccountPage.profileStatements.test.jsx",
+        "tests/AccountPagePrivacyMode.test.jsx",
+        "tests/accountPageGroups.test.jsx",
+        "tests/ProfileComponent.refresh.test.jsx",
+        "tests/NotificationSettings.test.jsx",
+        "tests/NotificationSettingsRows.test.jsx"
+      ]
+    },
+    {
+      "id": "ACC-K01",
+      "type": "V",
+      "actor": "user",
+      "state": "all rows closed",
+      "criterion": "The boxes Profil, Anmeldung, Einstellungen and one with the name of the app. Every row shows its topic and its present state in one line. At 1280 px two columns whose first boxes begin at the same height, at 375 px one column.",
+      "route": "/?fixture=start#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/start/jg"
+    },
+    {
+      "id": "ACC-K02",
+      "type": "V",
+      "actor": "user",
+      "state": "name opened",
+      "criterion": "In the box Profil the row is open and shows first name, last name and the filled button Speichern. The other rows are closed. The picture in the reference belongs to the app and is not compared.",
+      "route": "/?fixture=angaben#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/angaben/jg"
+    },
+    {
+      "id": "ACC-K03",
+      "type": "V",
+      "actor": "user",
+      "state": "second factor, setup",
+      "criterion": "The opened row shows a QR code, a field for the code, the text button Scannen geht nicht, and the buttons Einschalten and Abbrechen.",
+      "route": "/?fixture=einrichten#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/einrichten/jg"
+    },
+    {
+      "id": "ACC-K04",
+      "type": "V",
+      "actor": "user",
+      "state": "second factor, recovery codes",
+      "criterion": "A message says that the confirmation in two steps is on. Ten codes stand in a block with buttons for copying and downloading, and a filled button confirms that they are kept.",
+      "route": "/?fixture=codes#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/codes/jg"
+    },
+    {
+      "id": "ACC-K05",
+      "type": "V",
+      "actor": "user",
+      "state": "passkeys opened",
+      "criterion": "One sentence explains a passkey. The list shows a device with its last use and a removing icon button. A button adds a passkey.",
+      "route": "/?fixture=passkeys#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/passkeys/jg"
+    },
+    {
+      "id": "ACC-K06",
+      "type": "V",
+      "actor": "user",
+      "state": "Google connected, Microsoft not",
+      "criterion": "Google and Microsoft each in one line with their sign and state. Google offers Trennen, Microsoft offers Verbinden.",
+      "route": "/?fixture=verbunden#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/verbunden/jg"
+    },
+    {
+      "id": "ACC-K07",
+      "type": "V",
+      "actor": "user",
+      "state": "privacy opened",
+      "criterion": "Two choices, Nur notwendige Funktionen and Alle erlauben, one of them selected. Beneath Alle erlauben the optional purposes are named. A link leads to the privacy statement.",
+      "route": "/?fixture=datenschutz#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/datenschutz/jg"
+    },
+    {
+      "id": "ACC-K08",
+      "type": "V",
+      "actor": "user",
+      "state": "account without a password",
+      "criterion": "The password row shows the state Keines. Opened, it explains the sign-in with Google and holds one field for a new password with its conditions and the filled button Speichern.",
+      "route": "/?fixture=ohnepw#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/ohnepw/jg"
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "wo": "UCM-AUTH-20",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": {
+    "user": {}
+  },
+  "criteria": [
+    {
+      "id": "UCM-AUTH-20-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/authPagesSignIn.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-20-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/authPagesRegister.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-20-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/authPagesPassword.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-20-T4",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/authFormOfAddress.test.js",
+        "tests/authTranslations.test.js"
+      ]
+    },
+    {
+      "id": "UCM-AUTH-20-T5",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/LoginContent.continuation.test.jsx",
+        "tests/loginPageErrorResolution.test.jsx",
+        "tests/SignUpContent.test.jsx",
+        "tests/SignUpPage.test.jsx",
+        "tests/SignupConfirmContent.test.jsx",
+        "tests/PasswordInvitePage.test.jsx",
+        "tests/authPageWrappers.test.jsx",
+        "tests/ProfileStepContent.terms.test.jsx"
+      ]
+    },
+    {
+      "id": "ACC-S01",
+      "type": "V",
+      "actor": "user",
+      "state": "sign-in page",
+      "criterion": "Logo and the title Anmelden stand above the address field, the password field with Passwort vergessen, and the filled button Anmelden. Directly beneath that button stand Google, Microsoft and Passkey in one row. A line offers Registrieren. At 1280 px all of it stands in a centred card.",
+      "route": "/?fixture=login#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/login/maana"
+    },
+    {
+      "id": "ACC-S02",
+      "type": "V",
+      "actor": "user",
+      "state": "sign-in page after a wrong password",
+      "criterion": "One red message above the fields says that address or password is wrong. Both fields are marked in red and the address field still holds the address.",
+      "route": "/?fixture=fehler#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/fehler/maana"
+    },
+    {
+      "id": "ACC-S03",
+      "type": "V",
+      "actor": "user",
+      "state": "second step",
+      "criterion": "The title Code eingeben, one sentence, one field for the code and the filled button Bestätigen. The other ways (Passkey, Wiederherstellungscode, Hilfe) are text buttons. A way back to the sign-in is visible.",
+      "route": "/?fixture=code#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/code/maana"
+    },
+    {
+      "id": "ACC-S04",
+      "type": "V",
+      "actor": "user",
+      "state": "reset link requested",
+      "criterion": "The title Schau in dein Postfach and a sentence that names the address and says the link is on its way if there is an account. Two buttons: sending again and using another address.",
+      "route": "/?fixture=gesendet#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/gesendet/maana"
+    },
+    {
+      "id": "ACC-S05",
+      "type": "V",
+      "actor": "user",
+      "state": "expired link",
+      "criterion": "The title says that this link is no longer valid, one sentence says why. The page holds an address field and the filled button Neuen Link senden.",
+      "route": "/?fixture=abgelaufen#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/abgelaufen/maana"
+    },
+    {
+      "id": "ACC-S06",
+      "type": "V",
+      "actor": "user",
+      "state": "invitation",
+      "criterion": "The title welcomes the person and names the app. One password field with its conditions listed beneath it, and the filled button Konto eröffnen.",
+      "route": "/?fixture=einladung#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/einladung/maana"
+    },
+    {
+      "id": "ACC-S07",
+      "type": "V",
+      "actor": "user",
+      "state": "registration open, codes on",
+      "criterion": "The title Konto eröffnen, an address field, the filled button Weiter, the outlined button Mit Google eröffnen with the Google sign, and the text button Ich habe einen Zugangscode.",
+      "route": "/?fixture=registrieren#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/registrieren/maana"
+    },
+    {
+      "id": "ACC-S08",
+      "type": "V",
+      "actor": "user",
+      "state": "opening an account with Google",
+      "criterion": "The page names the address and says there is no account yet. The filled button Konto eröffnen and the text button Anders anmelden. It holds no input field.",
+      "route": "/?fixture=mitgoogle#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/mitgoogle/maana"
+    },
+    {
+      "id": "ACC-S09",
+      "type": "V",
+      "actor": "user",
+      "state": "Google, account only invited",
+      "criterion": "Above the sign-in fields one message says that an invitation is waiting and that the link in the invitation mail leads in. The sign-in fields and buttons stay usable.",
+      "route": "/?fixture=googleeingeladen#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/googleeingeladen/spesix"
+    }
+  ]
+}

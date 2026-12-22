@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "wo": "UCM-AUTH-22",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": {
+    "user": {}
+  },
+  "criteria": [
+    {
+      "id": "UCM-AUTH-22-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/peoplePage.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-22-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/peoplePerson.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-22-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/peopleInvite.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-22-T4",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/UserListComponent.test.jsx",
+        "tests/userGroupColumn.test.jsx",
+        "tests/AccountPage.test.jsx",
+        "tests/accountPageGroups.test.jsx"
+      ]
+    },
+    {
+      "id": "ACC-P01",
+      "type": "V",
+      "actor": "user",
+      "state": "list of people",
+      "criterion": "Search, filter and the filled button Einladen stand above the list. Each person has one row with name and address; people who never signed in carry the mark Eingeladen. At 1280 px role and last sign-in stand in columns.",
+      "route": "/?fixture=personen#account-people",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#admin/personen/maana"
+    },
+    {
+      "id": "ACC-P02",
+      "type": "V",
+      "actor": "user",
+      "state": "sixty people, first page",
+      "criterion": "The list shows the range and the total with buttons for the previous and the next page. At 1280 px the column headings sort and the number of rows per page can be chosen; at 375 px the sorting is a selection.",
+      "route": "/?fixture=viele#account-people",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#admin/viele/maana"
+    },
+    {
+      "id": "ACC-P03",
+      "type": "V",
+      "actor": "user",
+      "state": "a person opened",
+      "criterion": "A panel at the side, full width at 375 px, shows name, address, the role as a selection and the last sign-in. Person löschen is a red text button, Speichern the filled button.",
+      "route": "/?fixture=person#account-people",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#admin/person/maana"
+    },
+    {
+      "id": "ACC-P04",
+      "type": "V",
+      "actor": "user",
+      "state": "an invited person opened",
+      "criterion": "The panel says that the person never signed in and offers sending the invitation again and copying the link. The role can be chosen.",
+      "route": "/?fixture=eingeladen#account-people",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#admin/eingeladen/maana"
+    },
+    {
+      "id": "ACC-P05",
+      "type": "V",
+      "actor": "user",
+      "state": "inviting by e-mail",
+      "criterion": "A panel titled Einladen holds a field for several addresses with one short hint, a button for a CSV file and the filled button that sends.",
+      "route": "/?fixture=einladen#account-people",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#admin/einladen/spesix"
+    }
+  ]
+}
