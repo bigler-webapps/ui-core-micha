@@ -23,6 +23,7 @@ import {
   onboardingTranslations as publicOnboardingTranslations,
   privacyTranslations as publicPrivacyTranslations,
   externalAiTranslations as publicExternalAiTranslations,
+  signInAdminTranslations as publicSignInAdminTranslations,
   sectionNavTranslations as publicSectionNavTranslations,
   uiCoreTranslations,
   userMenuTranslations as publicUserMenuTranslations,
@@ -42,6 +43,7 @@ const PUBLIC_BUNDLES = {
   onboardingTranslations: publicOnboardingTranslations,
   privacyTranslations: publicPrivacyTranslations,
   externalAiTranslations: publicExternalAiTranslations,
+  signInAdminTranslations: publicSignInAdminTranslations,
   sectionNavTranslations: publicSectionNavTranslations,
   userMenuTranslations: publicUserMenuTranslations,
 };

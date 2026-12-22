@@ -71,7 +71,7 @@
       "type": "V",
       "actor": "user",
       "state": "inviting by QR code",
-      "criterion": "The panel shows the QR code, the end of its validity and how often it was used, buttons for the link and the PDF, and a field with a button for a new code.",
+      "criterion": "The panel shows the QR code, and the end of its validity, buttons for the link and the PDF, and a field with a button for a new code.",
       "route": "/?fixture=qr#account-rules",
       "widths": [
         375,

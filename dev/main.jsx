@@ -30,7 +30,7 @@ const bundles = {
 const translationsFor = (language) => Object.fromEntries(Object.entries(bundles).map(([key, value]) => [key, value[language] ?? value.en]));
 const translations = translationsFor('en');
 // The object-scope prototype scenes are drawn in German.
-const harnessLanguage = ['#chat-grants-propose', '#external-ai-consent-propose', '#external-ai-consent-read', '#billing-subscription', '#billing-team', '#billing-users', '#billing-operator', '#account-self', '#account-people'].includes(window.location.hash) ? 'de' : 'en';
+const harnessLanguage = ['#chat-grants-propose', '#external-ai-consent-propose', '#external-ai-consent-read', '#billing-subscription', '#billing-team', '#billing-users', '#billing-operator', '#account-self', '#account-people', '#account-rules'].includes(window.location.hash) ? 'de' : 'en';
 Object.assign(translations, {
   'harness.caseUpdated': 'Case updated',
   'harness.caseUpdatedBody': 'The case is ready for review.',

@@ -1,7 +1,7 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert, Box, Button, CircularProgress, FormControl, InputLabel, LinearProgress, List, ListItem, ListItemIcon, ListItemText,
-  MenuItem, Select, Stack, TextField, Typography,
+  MenuItem, Select, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
@@ -10,6 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { sendAdminInvite } from '../auth/authApi';
 import { looksLikeEmail, parseEmailsFromCsv, splitAddresses } from '../auth/inviteAddresses';
 import { resolveErrorText } from '../utils/resolveErrorText';
+import { AccessCodes } from './AccessCodes';
+import { SignupQr } from './SignupQr';
 import { PeopleSidePanel } from './PeopleSidePanel';
 
 const optionOf = (option) => (typeof option === 'object' ? option : { value: option, label: option });
@@ -22,9 +24,18 @@ const optionOf = (option) => (typeof option === 'object' ? option : { value: opt
  * app's own choices made once for the whole batch, `{ key, label, options: [string | { value, label }], required?,
  * defaultValue? }`, handed to `inviteFn` as `values`. `onInvited(results)` follows a send with at least one success.
  */
-export function InvitePanel({ open, onClose, onInvited, inviteFn, fields = [] }) {
+export function InvitePanel({
+  open, onClose, onInvited, inviteFn, fields = [], allowEmail = true, allowAccessCode = false,
+  allowQr = false, expiryDays, registrationContext, defaultQrMaxRedemptions, initialWay = 'email',
+}) {
   const { t, i18n } = useTranslation();
   const initialValues = () => Object.fromEntries(fields.map((field) => [field.key, field.defaultValue ?? '']));
+  const [selectedWay, setSelectedWay] = useState(initialWay);
+  const ways = [['email', 'EMAIL_WAY', allowEmail], ['code', 'CODE_WAY', allowAccessCode], ['qr', 'QR_WAY', allowQr]]
+    .filter(([, , allowed]) => allowed);
+  const way = ways.some(([id]) => id === selectedWay) ? selectedWay : ways[0]?.[0];
+  // The QR view creates a code when it mounts, so once opened it stays mounted until the panel closes.
+  const [qrOpened, setQrOpened] = useState(false);
   const [text, setText] = useState('');
   const [values, setValues] = useState(initialValues);
   const [sending, setSending] = useState(false);
@@ -39,6 +50,8 @@ export function InvitePanel({ open, onClose, onInvited, inviteFn, fields = [] })
 
   useLayoutEffect(() => {
     if (open) return () => { fileRead.current += 1; };
+    setSelectedWay(initialWay);
+    setQrOpened(false);
     sentAddresses.current.clear();
     setText('');
     setValues(initialValues());
@@ -46,6 +59,10 @@ export function InvitePanel({ open, onClose, onInvited, inviteFn, fields = [] })
     setFileError('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  useEffect(() => {
+    if (open && way === 'qr') setQrOpened(true);
+  }, [open, way]);
 
   const addresses = useMemo(() => splitAddresses(text), [text]);
   const valid = addresses.filter(looksLikeEmail);
@@ -127,8 +144,18 @@ export function InvitePanel({ open, onClose, onInvited, inviteFn, fields = [] })
   );
 
   return (
-    <PeopleSidePanel open={open} onClose={sending ? undefined : onClose} title={t('PeopleAdmin.INVITE_TITLE')} actions={actions}>
+    <PeopleSidePanel open={open} onClose={sending ? undefined : onClose} title={t('PeopleAdmin.INVITE_TITLE')} actions={way === 'email' ? actions : undefined}>
       <Stack spacing={2}>
+        {ways.length > 1 && <ToggleButtonGroup exclusive fullWidth size="small" value={way} disabled={sending}
+          aria-label={t('PeopleAdmin.INVITE_TITLE')} onChange={(_, value) => { if (value) setSelectedWay(value); }}>
+          {ways.map(([id, label]) => <ToggleButton key={id} value={id}>{t('Rules.' + label)}</ToggleButton>)}
+        </ToggleButtonGroup>}
+        {open && way === 'code' && <AccessCodes />}
+        {open && allowQr && (way === 'qr' || qrOpened) && <Box hidden={way !== 'qr'}>
+          <SignupQr expiryDays={expiryDays} registrationContext={registrationContext} defaultMaxRedemptions={defaultQrMaxRedemptions} />
+        </Box>}
+        {!way && <Alert severity="info">{t('Rules.NO_INVITE_WAYS')}</Alert>}
+        {way === 'email' && <>
         {fields.map((field) => (
           <FormControl key={field.key} size="small" fullWidth disabled={sending} required={Boolean(field.required)}>
             <InputLabel id={`invite-field-${field.key}`}>{field.label}</InputLabel>
@@ -189,6 +216,7 @@ export function InvitePanel({ open, onClose, onInvited, inviteFn, fields = [] })
             </List>
           </Box>
         )}
+        </>}
       </Stack>
     </PeopleSidePanel>
   );

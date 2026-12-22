@@ -112,6 +112,12 @@ export {
 } from './components/charts/formatters';
 
 // --- 7. Translations ---
+export { SignInRules } from './people/SignInRules';
+export { AccessCodes } from './people/AccessCodes';
+export { SignupQr } from './people/SignupQr';
+export { SupportRequests } from './people/SupportRequests';
+export { SupportHelpers } from './people/SupportHelpers';
+export { signInAdminTranslations } from './i18n/signInAdminTranslations';
 export { authTranslations } from './i18n/authTranslations';
 export { userMenuTranslations } from './i18n/userMenuTranslations';
 export { sectionNavTranslations } from './i18n/sectionNavTranslations';

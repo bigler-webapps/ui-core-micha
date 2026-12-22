@@ -75,6 +75,18 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-22 | UCM-AUTH-22 | src/people/PeopleList.jsx | The exported list always reads the app-wide user list; an app cannot hand it its own rows or loader for a team, course or Ressort. | nit |
 | 2026-12-22 | UCM-AUTH-22 | src/people/PeopleList.jsx | Columns added by an app cannot be sorted; the old list sorted them by getSortValue. | nit |
 | 2026-12-22 | UCM-AUTH-22 | src/people/PersonPanel.jsx | A row action of the app that calls reloadUsers closes the person panel, and the call returns before the list has been read again (the old list let the caller await it). | defect |
+| 2026-12-22 | UCM-AUTH-23 | tests/accessCodesAndQr.test.jsx | No test shows that qrRuleContent or supportedRegistrationRules restrict the ways in the invitation panel. | defect |
+| 2026-12-22 | UCM-AUTH-23 | tests/signInRules.test.jsx | No test shows that the rules and support tabs are absent without their rights, or that an extraTabs entry with one of those values is dropped. | defect |
+| 2026-12-22 | UCM-AUTH-23 | tests/supportRequests.test.jsx | The settled-meanwhile pre-check is exercised through approving only, not through refusing. | defect |
+| 2026-12-22 | UCM-AUTH-23 | tests/accessCodesAndQr.test.jsx, tests/supportRequests.test.jsx | Failed code create, delete or copy, a failed helper add or remove, and the double-submit guards (create, delete, compact QR) are untested. | nit |
+| 2026-12-22 | UCM-AUTH-23 | tests/accessCodesAndQr.test.jsx, tests/peoplePage.test.jsx | The QR reset on panel close is asserted without waiting; the policy warning for a user with only the code or QR right and the saved-rule update of the invite ways are untested. | nit |
+| 2026-12-22 | UCM-AUTH-23 | src/people/SupportHelpers.jsx | The standalone export reads no rights; an app that places it shows add and remove to anyone, and only the server refuses. | nit |
+| 2026-12-22 | UCM-AUTH-23 | src/people/SupportRequests.jsx | Every PeoplePage mount reads all requests, settled ones included, for the tab count; with the right, the Support tab also reads the whole user list on each mount. | nit |
+| 2026-12-22 | UCM-AUTH-23 | django-core-micha src/django_core_micha/auth/views.py, recovery.py (server) | Approve and reject do not check that the request is still pending and never answer 409, so a decided request can be decided again; the client re-read is the only guard (as before this WO). | defect |
+| 2026-12-22 | UCM-AUTH-23 | src/people/AccessCodes.jsx | The code generator duplicates the one in src/components/AccessCodeManager.jsx. | nit |
+| 2026-12-22 | UCM-AUTH-23 | src/components/QrSignupManager.jsx | About 450 lines with a second render branch for the compact view; move it into its own module. | nit |
+| 2026-12-22 | UCM-AUTH-23 | src/people/SignInRules.jsx | A switch or radio is disabled while its own save runs, so keyboard focus is lost. | nit |
+| 2026-12-22 | UCM-AUTH-23 | src/people/SupportRequests.jsx | Without the helper right the second column stays empty at desktop width. | nit |
 
 ## Resolved
 

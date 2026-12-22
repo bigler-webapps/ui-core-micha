@@ -16,6 +16,12 @@ export function peopleRights(user) {
     canViewUsers: flag('can_view_users'),
     canSendInvites: flag('can_send_invites'),
     canLoadPolicy,
+    canViewAuthPolicy: flag('can_view_auth_policy'),
+    canWriteAuthPolicy: flag('can_write_auth_policy'),
+    canManageAccessCodes: flag('can_manage_access_codes'),
+    canManageSignupQr: flag('can_manage_signup_qr'),
+    canViewSupport: flag('can_view_support'),
+    canManageHelpers: Boolean(isSuperUser || user?.can_manage_support_agents),
   };
 }
 

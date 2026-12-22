@@ -7,12 +7,13 @@ import { vi } from 'vitest';
 
 import { AuthContext } from '../src/auth/AuthContext';
 import { authTranslations } from '../src/i18n/authTranslations';
+import { signInAdminTranslations } from '../src/i18n/signInAdminTranslations';
 import { billingTranslations } from '../src/i18n/billingTranslations';
 
 // Real English texts, so the tests read like the page.
 export async function makePeopleI18n(language = 'en') {
   const i18n = createInstance();
-  const all = { ...authTranslations, ...billingTranslations };
+  const all = { ...authTranslations, ...billingTranslations, ...signInAdminTranslations };
   const resources = {};
   ['de', 'en', 'fr', 'sw'].forEach((locale) => {
     resources[locale] = { translation: Object.fromEntries(Object.entries(all).map(([key, value]) => [key, value[locale]])) };

@@ -3,6 +3,8 @@ import {
   Alert,
   Box,
   Button,
+  CircularProgress,
+  Divider,
   Stack,
   TextField,
   Typography,
@@ -42,14 +44,18 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+export const QR_NEW_BUTTON_SX = { flexShrink: 0 };
+
 export function QrSignupManager({
   enabled = false,
   expiryDays = DEFAULT_EXPIRY_DAYS,
   registrationContext = null,
   defaultMaxRedemptions = DEFAULT_MAX_REDEMPTIONS,
+  compact = false,
 }) {
   const { t, i18n } = useTranslation();
   const qrWrapperRef = useRef(null);
+  const compactRequest = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -99,6 +105,8 @@ export function QrSignupManager({
       setResult(null);
       return;
     }
+    if (compact && compactRequest.current) return;
+    if (compact) compactRequest.current = true;
     const nextDays = clampExpiryDays(daysOverride ?? expiryDays);
     const nextRedemptions = clampMaxRedemptions(maxRedemptions);
     setBusy(true);
@@ -115,6 +123,7 @@ export function QrSignupManager({
     } catch (err) {
       setError(resolveErrorText(i18n, err, 'Auth.SIGNUP_QR_CREATE_FAILED'));
     } finally {
+      if (compact) compactRequest.current = false;
       setBusy(false);
     }
   };
@@ -308,6 +317,37 @@ export function QrSignupManager({
 
   if (!enabled) {
     return null;
+  }
+
+  if (compact) {
+    return <Stack spacing={2}>
+      {busy && <CircularProgress size={24} aria-label={t('PeopleAdmin.LOADING')} />}
+      {error && <Alert severity="error">{error}</Alert>}
+      {copyState === 'copied' && <Alert severity="success">{t('Auth.SIGNUP_QR_LINK_COPIED')}</Alert>}
+      {copyState === 'error' && <Alert severity="error">{t('Rules.COPY_FAILED')}</Alert>}
+      {result?.signup_url && <>
+        <Stack direction={{ xs: 'column', sm: 'row' }} alignItems="flex-start" spacing={2}>
+          <Box ref={qrWrapperRef} sx={{ bgcolor: 'common.white', display: 'inline-flex' }}>
+            <QRCodeSVG value={result.signup_url} size={140} includeMargin role="img" aria-label={t('Rules.QR_WAY')} />
+          </Box>
+          <Stack spacing={1}>
+            <Box><Typography variant="caption">{t('Auth.SIGNUP_QR_VALID_UNTIL')}</Typography>
+              <Typography>{new Date(result.expires_at).toLocaleDateString(i18n.language)}</Typography></Box>
+          </Stack>
+        </Stack>
+        <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
+          <Button variant="outlined" size="small" onClick={handleCopyLink}>{t('Auth.SIGNUP_QR_COPY_BUTTON')}</Button>
+          <Button variant="outlined" size="small" onClick={handleSavePdf}>{t('Auth.SIGNUP_QR_PDF_BUTTON')}</Button>
+        </Stack>
+        <Divider />
+      </>}
+      <Stack component="form" direction={{ xs: 'column', sm: 'row' }} spacing={1} onSubmit={(event) => { event.preventDefault(); generate(); }}>
+        <TextField fullWidth label={t('Rules.QR_MAX')} type="number" required size="small" value={maxRedemptions}
+          onChange={(event) => setMaxRedemptions(event.target.value)}
+          slotProps={{ htmlInput: { min: 1, step: 1 } }} disabled={busy} />
+        <Button type="submit" sx={QR_NEW_BUTTON_SX} variant="outlined" disabled={busy}>{t('Auth.SIGNUP_QR_NEW_BUTTON')}</Button>
+      </Stack>
+    </Stack>;
   }
 
   return (

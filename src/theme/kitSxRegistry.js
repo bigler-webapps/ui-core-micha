@@ -121,12 +121,19 @@ import { RECEIPT_REVIEW_ACTIONS_SX, RECEIPT_REVIEW_ACTION_BUTTON_SX, RECEIPT_REV
 import { PEOPLE_LIST_ERROR_SX, PEOPLE_SEARCH_SX } from '../people/PeopleList';
 import { PEOPLE_PAGE_NOTICE_SX } from '../people/PeoplePage';
 import { PEOPLE_DELETE_BUTTON_SX } from '../people/PersonPanel';
+import { ACCESS_CODE_CREATE_SX } from '../people/AccessCodes';
+import { RULE_SWITCH_LABEL_SX, TWO_STEP_CARD_SX } from '../people/SignInRules';
+import { QR_NEW_BUTTON_SX } from '../components/QrSignupManager';
 
 const SX_EXPORTS = {
   PEOPLE_DELETE_BUTTON_SX,
   PEOPLE_LIST_ERROR_SX,
   PEOPLE_PAGE_NOTICE_SX,
   PEOPLE_SEARCH_SX,
+  ACCESS_CODE_CREATE_SX,
+  RULE_SWITCH_LABEL_SX,
+  TWO_STEP_CARD_SX,
+  QR_NEW_BUTTON_SX,
   PRIVACY_BANNER_CLOSE_SX,
   PRIVACY_BANNER_PAPER_SX,
   PUBLIC_FOOTER_ROOT_SX,
@@ -366,4 +373,8 @@ export const KIT_COMPONENT_SX_REGISTRY = [
   entry('PeopleList.errorAlert', 'MuiAlert', PEOPLE_LIST_ERROR_SX),
   entry('PeoplePage.notice', 'MuiAlert', PEOPLE_PAGE_NOTICE_SX),
   entry('PersonPanel.deleteButton', 'MuiButton', PEOPLE_DELETE_BUTTON_SX),
+  entry('AccessCodes.create', 'MuiButton', ACCESS_CODE_CREATE_SX),
+  entry('SignInRules.switchLabel', 'MuiFormControlLabel', RULE_SWITCH_LABEL_SX),
+  entry('SignInRules.twoStepCard', 'MuiPaper', TWO_STEP_CARD_SX),
+  entry('QrSignupManager.newCode', 'MuiButton', QR_NEW_BUTTON_SX),
 ];

@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.5.0 (2026-12-22) - UCM-AUTH-23
+
+- Added Sign-in rules and Support tabs to `PeoplePage` for users with the corresponding rights. The Support tab shows the open request count. The rules tab shows read-only states for viewers and lets editors manage registration methods and two-step verification.
+- Added `SignInRules`, `AccessCodes`, `SignupQr`, `SupportRequests` and `SupportHelpers` as standalone exports. `SignInRules` and `SupportRequests` take the rights of the signed-in user. Pass `qrRuleContent` to replace the QR controls in the rules tab, `supportedRegistrationRules` to restrict the rules shown and the ways of inviting, and `registrationContext` to pass app context when creating a QR code.
+- The invitation panel offers email, access codes and QR codes as allowed by the app's policy and the user's rights.
+- Requiring the second step for everyone also raises the administrators' requirement; the rules tab never lowers that one.
+- New texts `Rules.*` in de, en, fr and sw (German says du, French tu; there is no formal variant), as the bundle `signInAdminTranslations` (part of `uiCoreTranslations`; an app that composes single bundles has to add it).
+- `rules` and `support` are now tab values of `PeoplePage`; an `extraTabs` entry with one of them is dropped for users with that right.
+- Added the `account-rules` preview entry with fixtures `regeln`, `codes`, `code`, `qr`, `support` and `anfrage`.
+
 ## 5.4.0 (2026-12-22) - UCM-AUTH-22
 
 A new page "Verwaltung" for the people of an app and their invitations, and the same list, person and invitation as parts for an app's own areas (teams, courses, Ressorts). It is opt-in: `AccountPage` and `UserListComponent` are unchanged, and an app that does not use the new exports sees no difference. No server change is needed.

@@ -8,6 +8,7 @@ import { ReceiptCaptureCard } from '../src/receipts/ReceiptCaptureCard';
 import { billingEntries } from './billingEntries';
 import AccountSelfEntry from './accountEntry';
 import AccountPeopleEntry from './peopleEntry';
+import AccountRulesEntry from './accountRulesEntry';
 import i18next from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { createUiCoreTranslations } from '../src/i18n/uiCoreTranslations';
@@ -1079,6 +1080,7 @@ export const entries = [
   { id: 'receipts-capture', label: 'Receipts / Capture card', Component: ReceiptsEntry },
   { id: 'setup-wizard', label: 'Auth / Setup wizard', Component: SetupWizardEntry, fullViewport: true },
   { id: 'account-self', label: 'Auth / My account', Component: AccountSelfEntry, fullViewport: true },
+  { id: 'account-rules', label: 'Auth / Sign-in rules and support', Component: AccountRulesEntry, fullViewport: true },
   { id: 'account-people', label: 'Auth / Verwaltung (people)', Component: AccountPeopleEntry, fullViewport: true },
   { id: 'privacy', label: 'Privacy / Shared choices', Component: PrivacyEntry, fullViewport: true },
   { id: 'public-footer', label: 'Privacy / Public footer + menu', Component: PublicFooterEntry, fullViewport: true },

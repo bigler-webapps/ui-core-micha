@@ -1,4 +1,5 @@
 import { externalAiTranslations } from './externalAiTranslations';
+import { signInAdminTranslations } from './signInAdminTranslations';
 import { authTranslations } from './authTranslations';
 import { billingTranslations } from './billingTranslations';
 import { chartsTranslations } from './chartsTranslations';
@@ -13,6 +14,7 @@ import { userMenuTranslations } from './userMenuTranslations';
 
 export const uiCoreTranslations = {
   ...authTranslations,
+  ...signInAdminTranslations,
   ...billingTranslations,
   ...chartsTranslations,
   ...chatTranslations,
