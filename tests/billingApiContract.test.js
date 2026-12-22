@@ -21,6 +21,8 @@ describe('billing API contract', () => {
     ['cancelPurchase', [11], ['post', '/api/billing/purchases/11/cancel/']],
     ['resumePurchase', [11], ['post', '/api/billing/purchases/11/resume/']],
     ['getTeam', [], ['get', '/api/billing/team/']],
+    ['renameTeam', ['Forschung Nord'], ['post', '/api/billing/team/name/', { name: 'Forschung Nord' }]],
+    ['renameTeam', [''], ['post', '/api/billing/team/name/', { name: '' }]],
     ['invite', ['lea@example.test'], ['post', '/api/billing/team/invitations/', { email: 'lea@example.test' }]],
     ['withdrawInvitation', [31], ['delete', '/api/billing/team/invitations/31/']],
     ['acceptInvitation', [41], ['post', '/api/billing/team/invitations/41/accept/']],

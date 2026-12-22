@@ -44,7 +44,14 @@ const CATALOGUE = [
   offer('tokens-500', 'token_package', '500 Token', price(8, 10, 8.5), 500),
   offer('tokens-2500', 'token_package', '2500 Token', price(32, 40, 34), 2500),
 ];
-const PRICE_LABELS = { 'text-standard': 'Assistent, Standard', 'text-small': 'Assistent, klein' };
+const PRICE_LABELS = {
+  'text-standard': 'Assistent, Standard', 'text-small': 'Assistent, klein', speechmatics: 'Speechmatics', elevenlabs: 'ElevenLabs',
+};
+// 60 and 90 tokens for 30 minutes.
+const PRICE_CARD_AUDIO = {
+  speechmatics: { usd_per_audio_second: 0.0000667, tokens_per_audio_second: 60 / 1800 },
+  elevenlabs: { usd_per_audio_second: 0.0001, tokens_per_audio_second: 90 / 1800 },
+};
 const PRICE_CARD = {
   'text-standard': { usd_per_million_input: 3, usd_per_million_output: 15, tokens_per_million_input: 300, tokens_per_million_output: 1500 },
   'text-small': { usd_per_million_input: 0.25, usd_per_million_output: 1.25, tokens_per_million_input: 25, tokens_per_million_output: 125 },
@@ -90,7 +97,8 @@ const teamMember = (id) => {
   return { user_id: userId, name: `${firstName} ${lastName}`, email };
 };
 const payerTeam = (overrides) => ({
-  role: 'payer', name: 'Forschung Nord', payer_name: 'Maria Muster', pool_balance: 1140, max_members: 5,
+  role: 'payer', name: 'Forschung Nord', own_name: 'Forschung Nord', period_end: PERIOD_END,
+  payer_name: 'Maria Muster', pool_balance: 1140, max_members: 5,
   members: [teamMember(3)], invitations: [{ id: 31, email: 'lea.probe@example.org', created_at: '2026-12-20T09:00:00Z' }],
   projects: ['project/1'], ...overrides,
 });
@@ -131,6 +139,7 @@ function createWorld({ rolle, zustand, fehler }) {
   const sells = zustand !== 'keine-angebote';
   const purchase = (id, kind, status = 'active') => ({
     id, kind, status, period_end: PERIOD_END, product_id: kind === 'team_monthly' ? 'team-monthly' : 'personal-monthly',
+    currency: 'chf', amount_minor: kind === 'team_monthly' ? 3900 : 900, refunded_at: null,
   });
   let sequence = 100;
   let trial = rolle === 'neu' ? { state: 'available' } : { state: 'used' };
@@ -150,7 +159,10 @@ function createWorld({ rolle, zustand, fehler }) {
   if (zustand === 'gekuendigt') purchases = purchases.map((row) => ({ ...row, status: 'cancel_scheduled' }));
   if (zustand === 'beendet' || zustand === 'erstattet') {
     const status = zustand === 'beendet' ? 'ended' : 'refunded';
-    purchases = purchases.map((row) => ({ ...row, status, period_end: zustand === 'beendet' ? PAST_PERIOD_END : REFUNDED_ON }));
+    purchases = purchases.map((row) => ({
+      ...row, status, period_end: zustand === 'beendet' ? PAST_PERIOD_END : REFUNDED_ON,
+      refunded_at: zustand === 'erstattet' ? REFUNDED_ON : null,
+    }));
     grants = zustand === 'beendet' ? [{ remaining: 12, expires_at: null }] : [];
   }
   if (zustand === 'aufgebraucht') grants = [];
@@ -168,7 +180,7 @@ function createWorld({ rolle, zustand, fehler }) {
       team = payerTeam({ name: 'Team Lea', payer_name: 'Lea Probe', pool_balance: 2000, members: [], invitations: [], projects: [] });
       purchases = [purchase(11, 'team_monthly')];
     }
-    invitations = [{ id: 41, team_name: 'Forschung Nord', payer_name: 'Maria Muster', can_accept: !team }];
+    invitations = [{ id: 41, team_name: 'Forschung Nord', payer_name: 'Maria Muster', period_end: PERIOD_END, can_accept: !team }];
   }
 
   const me = () => {
@@ -180,6 +192,7 @@ function createWorld({ rolle, zustand, fehler }) {
       trial,
       catalogue: sells ? CATALOGUE : [],
       price_card: PRICE_CARD,
+      price_card_audio: PRICE_CARD_AUDIO,
       tokens: { balance, grants },
     };
   };
@@ -213,6 +226,11 @@ function createWorld({ rolle, zustand, fehler }) {
       return structuredClone(me());
     },
     getTeam: async () => structuredClone({ team, invitations }),
+    renameTeam: async (name) => {
+      guard('umbenennen');
+      team = { ...team, own_name: name || null, name: name || 'Monatsabo Team' };
+      return { name: team.name };
+    },
     startTrial: async () => {
       guard('testphase');
       trial = { state: 'active', ends_at: TRIAL_END, tokens_remaining: 30 };

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { TeamManagement } from '../src/billing/TeamManagement';
+import { formatCount } from '../src/billing/format';
 import { httpError, makeApi, memberTeamFixture, meFixture, PERIOD_END, teamBodyFixture } from './billingTestKit';
 
 vi.mock('react-i18next', async () => (await import('./billingTestKit')).reactI18nextMock);
@@ -285,13 +286,48 @@ describe('TeamManagement states', () => {
     expect(screen.queryByRole('region')).toBeNull();
   });
 
-  it('shows no pool expiry line: the core reports none for the team pool', async () => {
-    await open(teamApi([teamBodyFixture()]));
-    expect(screen.queryByText(/^davon/)).toBeNull();
+  it.each([
+    ['a balance', { period_end: PERIOD_END }, `davon ${formatCount(1450, 'de-CH')} Token verfallen am 3. Januar 2099`],
+    ['an empty pool', { period_end: PERIOD_END, pool_balance: 0 }, null],
+    ['no period end', {}, null],
+  ])('shows the pool expiry for %s', async (label, fields, line) => {
+    await open(teamApi([teamBodyFixture(fields)]));
+    expect(screen.queryByText(/^davon/)?.textContent ?? null).toBe(line);
+  });
+
+  it('moves the focus to the members heading after a removal', async () => {
+    const api = teamApi([teamBodyFixture(), teamBodyFixture({ members: [] })], { removeMember: vi.fn().mockResolvedValue({}) });
+    await open(api);
+
+    fireEvent.click(button('Jonas Beispiel entfernen'));
+
+    await waitFor(() => expect(document.activeElement.textContent).toBe('Mitglieder'));
+    expect(screen.queryByRole('button', { name: 'Jonas Beispiel entfernen' })).toBeNull();
+  });
+
+  it('leaves the focus where the user moved it while a removal was pending', async () => {
+    let finish;
+    const removeMember = vi.fn(() => new Promise((resolve) => { finish = resolve; }));
+    await open(teamApi([teamBodyFixture(), teamBodyFixture({ members: [] })], { removeMember }));
+
+    button('Jonas Beispiel entfernen').focus();
+    fireEvent.click(button('Jonas Beispiel entfernen'));
+    emailField().focus();
+    await act(async () => { finish({}); });
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Jonas Beispiel entfernen' })).toBeNull());
+    expect(document.activeElement).toBe(emailField());
   });
 
   const teamPlanMe = (status) => meFixture({
     purchases: [{ id: 12, kind: 'team_monthly', status, period_end: PERIOD_END, product_id: 'team-monthly' }],
+  });
+
+  it.each(['ended', 'refunded'])('shows neither the plan nor a renewal for a team purchase that is %s', async (status) => {
+    await open(teamApi([teamBodyFixture()]), { me: teamPlanMe(status) });
+    const pool = section('Teampool');
+    expect(pool.queryByText('Monatsabo Team')).toBeNull();
+    expect(pool.queryByText('Verlängert am')).toBeNull();
   });
 
   it('names the team plan and its renewal in the pool card from me/, and the payer address when given', async () => {

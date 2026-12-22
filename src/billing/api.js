@@ -39,6 +39,8 @@ export function createBillingApi(overrides = {}, { apiBase = '/api/billing/', gr
     cancelPurchase: (id) => data(apiClient.post(urls.purchaseCancel(id))),
     resumePurchase: (id) => data(apiClient.post(urls.purchaseResume(id))),
     getTeam: () => data(apiClient.get(urls.team)),
+    // An empty name returns the team to the product name.
+    renameTeam: (name) => data(apiClient.post(urls.teamName, { name })),
     invite: (email) => data(apiClient.post(urls.teamInvitations, { email })),
     withdrawInvitation: (id) => data(apiClient.delete(urls.teamInvitation(id))),
     acceptInvitation: (id) => data(apiClient.post(urls.teamInvitationAccept(id))),

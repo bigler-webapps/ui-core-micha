@@ -1,11 +1,14 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, Button, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { defaultBillingApi } from './api';
 import { BillingNotice } from './BillingCard';
-import { groupOf, hasOffers, offersOf, paysWithTokens, subscriptionBlocksPurchase, subscriptionOf, trialOf } from './billingState';
+import {
+  groupOf, hasOffers, offersOf, paysWithTokens, soleTeamProductName, subscriptionBlocksPurchase, subscriptionOf, trialOf,
+} from './billingState';
 import { CheckoutStatus } from './CheckoutStatus';
 import { errorCode, errorStatus } from './errors';
+import { focusIfLost } from './focus';
 import { formatDate } from './format';
 import { InvitationSection } from './InvitationSection';
 import { BalanceSection } from './subscription/BalanceSection';
@@ -51,6 +54,17 @@ export function SubscriptionPage({
   const pageSx = [PAGE_SX, ...(Array.isArray(sx) ? sx : [sx])];
   const onChangedRef = useRef(onChanged);
   onChangedRef.current = onChanged;
+  const headingRef = useRef(null);
+  const subscriptionRef = useRef(null);
+  const [focusRequest, setFocusRequest] = useState(null);
+
+  // In an effect, so that it runs after a closing dialog has handed the focus back to its opener.
+  useEffect(() => {
+    if (!focusRequest) return;
+    if (focusRequest === 'cancelled') (subscriptionRef.current ?? headingRef.current)?.focus();
+    else focusIfLost(headingRef.current);
+    setFocusRequest(null);
+  }, [focusRequest]);
 
   // Resolves once both reloads have settled, with the fresh `me/` answer or null.
   const changed = useCallback(async () => {
@@ -105,8 +119,11 @@ export function SubscriptionPage({
 
   const confirmCancel = async () => {
     await api.cancelPurchase(subscription.id);
+    // The dialog stays busy until the page shows the result. The cancellation succeeded, so a failing host
+    // callback must not reach the dialog as a refusal.
+    await changed().catch(() => {});
     setCancelling(false);
-    void changed();
+    setFocusRequest('cancelled');
   };
 
   const refuseCheckout = (key) => {
@@ -117,7 +134,7 @@ export function SubscriptionPage({
 
   return (
     <Box sx={pageSx}>
-      <Typography variant="h4" component="h1">{t(tokens && offers ? 'Billing.PAGE_TITLE' : 'Billing.USAGE_TITLE')}</Typography>
+      <Typography ref={headingRef} tabIndex={-1} variant="h4" component="h1">{t(tokens && offers ? 'Billing.PAGE_TITLE' : 'Billing.USAGE_TITLE')}</Typography>
       <Stack sx={SECTIONS_SX} spacing={{ xs: 1.5, sm: 2 }}>
         {notice ? <BillingNotice severity={notice.severity}>{t(notice.key, notice.values)}</BillingNotice> : null}
         {stale ? (
@@ -136,10 +153,12 @@ export function SubscriptionPage({
             api={api}
             invitations={invitations}
             team={team}
+            teamProductName={soleTeamProductName(me)}
             onChanged={() => {
               setNotice(null);
               return changed();
             }}
+            onAnswered={() => setFocusRequest('answered')}
           />
         ) : null}
         {isUser && tokens ? <BalanceSection me={me} /> : <UsageSection me={me} />}
@@ -159,6 +178,7 @@ export function SubscriptionPage({
           <SubscriptionCard
             subscription={subscription}
             team={team}
+            titleRef={subscriptionRef}
             resuming={busy === 'resume'}
             onManageTeam={onManageTeam}
             onCancel={() => {

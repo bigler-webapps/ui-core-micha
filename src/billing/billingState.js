@@ -31,6 +31,12 @@ export function offersOf(me) {
   };
 }
 
+/** The name of the team product, only when the catalogue holds exactly one. */
+export function soleTeamProductName(me) {
+  const products = catalogueOf(me).filter((row) => row.kind === PURCHASE_KINDS.TEAM);
+  return products.length === 1 ? products[0].name || null : null;
+}
+
 export function priceOf(row, currency) {
   const price = row?.prices?.[currency];
   return Number.isFinite(price) ? price : null;
@@ -47,6 +53,9 @@ export function subscriptionOf(me) {
     kind: purchase.kind,
     status: purchase.status,
     periodEnd: purchase.period_end ?? null,
+    refundedAt: purchase.refunded_at ?? null,
+    currency: purchase.currency ?? null,
+    amountMinor: purchase.amount_minor ?? null,
     productId: purchase.product_id ?? null,
     product: catalogueOf(me).find((row) => row.id === purchase.product_id) ?? null,
   };
@@ -87,6 +96,15 @@ export function usageOf(me) {
 }
 
 export const monthResetDate = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+
+const SPEECH_PRICE_SECONDS = 30 * 60;
+
+/** The speech routes with their price for 30 minutes of audio; none from a core without speech prices. */
+export function speechPriceRows(me) {
+  return Object.entries(me?.price_card_audio ?? {})
+    .filter(([, price]) => Number.isFinite(price?.tokens_per_audio_second))
+    .map(([route, price]) => ({ route, tokens: price.tokens_per_audio_second * SPEECH_PRICE_SECONDS }));
+}
 
 export function priceCardRows(me) {
   return Object.entries(me?.price_card ?? {})

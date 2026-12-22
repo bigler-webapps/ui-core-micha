@@ -121,12 +121,15 @@ enforces all permissions.
 signed-in user, or the monthly usage for users who do not pay with tokens. All props are optional: `api`,
 `defaultCurrency` (`'chf' | 'usd' | 'eur'`), `legal` (`{ seller, termsHref, privacyHref }`), `featureLabels` and
 `tokenPriceLabels` (key to label), `projectLabel(ref)`, `onManageTeam()`, `onChanged()`, `navigate(url)` (default
-`window.location.assign`) and `sx`.
+`window.location.assign`) and `sx`. `tokenPriceLabels` also names the speech routes, which are priced for 30 minutes.
+The paid price, the refund date and the end of an inviting team's period appear when the core delivers them.
 
 **Team management.** `<TeamManagement projects={[{ ref, name }]} />` is the payer's view of the pool, members,
 invitations and project bindings. Optional: `api`, `payerName`, `payerEmail` (the signed-in payer's address), `me` (the
-`me/` answer: adds the team plan name and renewal date to the pool card), `onChanged`, `onOpenProject`, `sx`. `TeamSection` and
-`InvitationSection` are already part of `SubscriptionPage`.
+`me/` answer: adds the team plan name and renewal date to the pool card), `onChanged`, `onOpenProject`, `sx`. The pool
+card shows when the pool expires, and "Umbenennen" renames the team, when the core delivers these fields. `TeamSection` and
+`InvitationSection` are already part of `SubscriptionPage`; used on its own, `InvitationSection` takes `teamProductName`
+and `onAnswered()` (place the focus after accept or decline).
 
 **Paying source of a project.** `PayingSourceBadge` belongs in a project list, `ProjectBillingSection` on a project
 screen (`canBind` offers the team payer the binding). `useProjectSource(api, ref)` serves an app's own layout.
@@ -145,7 +148,7 @@ function Projects({ projects, selected }) {
 
 **API client.** `createBillingApi(overrides, { apiBase, groupsBase })` and `defaultBillingApi`: `getMe`,
 `startCheckout({ productId, currency, locale })`, `resolveCheckoutAttempt(reference)`, `startTrial`,
-`cancelPurchase(id)`, `resumePurchase(id)`, `getTeam`, `invite(email)`, `withdrawInvitation(id)`,
+`cancelPurchase(id)`, `resumePurchase(id)`, `getTeam`, `renameTeam(name)`, `invite(email)`, `withdrawInvitation(id)`,
 `acceptInvitation(id)`, `declineInvitation(id)`, `removeMember(userId)`, `leaveTeam`, `bindProject(ref)`,
 `unbindProject(ref)`, `getTeamSources(refs)` (at most 100), `getOperatorOverview`, `listOperatorAccounts`,
 `listGroups`, `setGroup(userId, group)`. A component that takes `api` needs an object with a stable identity.

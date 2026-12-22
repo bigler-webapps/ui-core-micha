@@ -2,7 +2,7 @@ import React from 'react';
 import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { BillingCard, BillingLine } from '../BillingCard';
-import { priceCardRows } from '../billingState';
+import { priceCardRows, speechPriceRows } from '../billingState';
 import { formatCount } from '../format';
 
 const prettified = (modelId) => {
@@ -14,16 +14,26 @@ const prettified = (modelId) => {
 export function TokenPricesSection({ me, labels = {}, sx }) {
   const { t, i18n } = useTranslation();
   const rows = priceCardRows(me);
-  if (rows.length === 0) return null;
+  const speechRows = speechPriceRows(me);
+  if (rows.length === 0 && speechRows.length === 0) return null;
   const count = (value) => formatCount(value, i18n.language);
+  const name = (key) => labels[key] ?? prettified(key);
 
   return (
-    <BillingCard title={t('Billing.PRICES_TITLE')} status={t('Billing.PRICES_PER_ACTION')} sx={sx}>
+    // The card status names the unit of the model prices; a speech row names its own.
+    <BillingCard title={t('Billing.PRICES_TITLE')} status={rows.length ? t('Billing.PRICES_PER_ACTION') : undefined} sx={sx}>
       <Box>
+        {speechRows.map((row) => (
+          <BillingLine
+            key={`speech:${row.route}`}
+            label={t('Billing.PRICE_AUDIO_LABEL', { route: name(row.route) })}
+            value={t('Billing.COST', { tokens: count(row.tokens) })}
+          />
+        ))}
         {rows.map((row) => (
           <BillingLine
             key={row.modelId}
-            label={labels[row.modelId] ?? prettified(row.modelId)}
+            label={name(row.modelId)}
             value={t('Billing.PRICE_ROW', {
               input: count(row.tokensPerMillionInput),
               output: count(row.tokensPerMillionOutput),

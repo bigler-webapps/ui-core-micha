@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   expiringOf, groupOf, hasOffers, monthResetDate, offersOf, paysWithTokens, priceCardRows, priceOf,
-  subscriptionBlocksPurchase, subscriptionOf, trialOf, usageOf,
+  soleTeamProductName, speechPriceRows, subscriptionBlocksPurchase, subscriptionOf, trialOf, usageOf,
 } from '../src/billing/billingState';
 import { errorCode, errorStatus } from '../src/billing/errors';
 import { formatCount, formatDate, formatMoney } from '../src/billing/format';
@@ -93,6 +93,27 @@ describe('billing state selectors', () => {
       { modelId: 'text-standard', tokensPerMillionInput: 300, tokensPerMillionOutput: 1500 },
       { modelId: 'text-small', tokensPerMillionInput: 25, tokensPerMillionOutput: 125 },
     ]);
+  });
+
+  it('reads the paid amount and the refund date, and null from a core without them', () => {
+    const [row] = refundedMe().purchases;
+    const paid = { ...row, currency: 'chf', amount_minor: 900, refunded_at: '2026-12-05T00:00:00Z' };
+    expect(subscriptionOf(refundedMe({ purchases: [paid] }))).toMatchObject({
+      currency: 'chf', amountMinor: 900, refundedAt: '2026-12-05T00:00:00Z',
+    });
+    expect(subscriptionOf(refundedMe())).toMatchObject({ currency: null, amountMinor: null, refundedAt: null });
+  });
+
+  it('prices speech for 30 minutes and names a team product only when it is the only one', () => {
+    const price_card_audio = { speechmatics: { tokens_per_audio_second: 0.05 }, unpriced: null };
+    const [speech, ...rest] = speechPriceRows({ price_card_audio });
+    expect(speech.route).toBe('speechmatics');
+    expect(speech.tokens).toBeCloseTo(90);
+    expect(rest).toEqual([]);
+    expect(speechPriceRows(meFixture())).toEqual([]);
+    expect(speechPriceRows({ price_card_audio: {} })).toEqual([]);
+    expect(soleTeamProductName(meFixture())).toBe('Monatsabo Team');
+    expect(soleTeamProductName(noOffersMe())).toBeNull();
   });
 });
 

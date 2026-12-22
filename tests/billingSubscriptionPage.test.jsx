@@ -2,6 +2,7 @@
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { InvitationSection } from '../src/billing/InvitationSection';
 import { SubscriptionPage } from '../src/billing/SubscriptionPage';
 import { formatCount } from '../src/billing/format';
 import {
@@ -100,6 +101,99 @@ describe('cancelling and resuming', () => {
     expect(await screen.findByText('Verlängert am')).toBeTruthy();
     expect(resumePurchase).toHaveBeenLastCalledWith(11);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('focus after an action', () => {
+  it('moves to the subscription heading once the cancelled subscription is shown', async () => {
+    const cancelPurchase = vi.fn().mockResolvedValue({});
+    setup({ api: { getMe: me(personalSubscriptionMe(), cancelScheduledMe()), cancelPurchase } });
+    fireEvent.click(button('Abo kündigen', await findRegion('Abo')));
+
+    fireEvent.click(button('Abo kündigen', screen.getByRole('dialog')));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByText('Gekündigt per')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement.textContent).toBe('Monatsabo'));
+  });
+
+  it('closes the dialog without a refusal when the host callback fails after a cancellation', async () => {
+    const cancelPurchase = vi.fn().mockResolvedValue({});
+    // Thrown synchronously: the page does not await a promise returned by the host.
+    const onChanged = vi.fn(() => { throw new Error('host failed'); });
+    setup({ api: { getMe: me(personalSubscriptionMe(), cancelScheduledMe()), cancelPurchase }, onChanged });
+    fireEvent.click(button('Abo kündigen', await findRegion('Abo')));
+
+    fireEvent.click(button('Abo kündigen', screen.getByRole('dialog')));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+    await waitFor(() => expect(document.activeElement.textContent).toBe('Monatsabo'));
+  });
+
+  it('keeps the cancel dialog open until the reload of me has resolved', async () => {
+    let arrive;
+    const getMe = vi.fn()
+      .mockResolvedValueOnce(personalSubscriptionMe())
+      .mockReturnValue(new Promise((resolve) => { arrive = resolve; }));
+    setup({ api: { getMe, cancelPurchase: vi.fn().mockResolvedValue({}) } });
+    fireEvent.click(button('Abo kündigen', await findRegion('Abo')));
+
+    fireEvent.click(button('Abo kündigen', screen.getByRole('dialog')));
+    await waitFor(() => expect(getMe).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(screen.getByRole('dialog', { name: 'Abo kündigen?' })).toBeTruthy();
+
+    await act(async () => { arrive(cancelScheduledMe()); });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByText('Gekündigt per')).toBeTruthy();
+  });
+
+  // Against the section itself: the click handler passes the rejection on, so the test has to receive it.
+  it.each([
+    ['Annehmen', 'acceptInvitation'],
+    ['Ablehnen', 'declineInvitation'],
+  ])('reports %s as answered although the reload rejects', async (name, method) => {
+    const failure = new Error('reload failed');
+    const onAnswered = vi.fn();
+    const rejections = [];
+    const listeners = process.listeners('unhandledRejection');
+    process.removeAllListeners('unhandledRejection');
+    process.on('unhandledRejection', (reason) => rejections.push(reason));
+    try {
+      render(
+        <InvitationSection
+          api={makeApi({ [method]: vi.fn().mockResolvedValue({}) })}
+          invitations={[receivedInvitationFixture()]}
+          onChanged={() => Promise.reject(failure)}
+          onAnswered={onAnswered}
+        />,
+      );
+      fireEvent.click(button(name));
+
+      await waitFor(() => expect(rejections).toEqual([failure]));
+      expect(onAnswered).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(button(name).disabled).toBe(false));
+    } finally {
+      process.removeAllListeners('unhandledRejection');
+      listeners.forEach((listener) => process.on('unhandledRejection', listener));
+    }
+  });
+
+  it.each([
+    ['Annehmen', 'acceptInvitation'],
+    ['Ablehnen', 'declineInvitation'],
+  ])('moves to the page heading after %s', async (name, method) => {
+    const getTeam = vi.fn()
+      .mockResolvedValueOnce({ team: null, invitations: [receivedInvitationFixture()] })
+      .mockResolvedValue({ team: null, invitations: [] });
+    setup({ api: { getTeam, [method]: vi.fn().mockResolvedValue({}) } });
+
+    fireEvent.click(await screen.findByRole('button', { name }));
+
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 })));
+    noRegion('Einladung');
   });
 });
 

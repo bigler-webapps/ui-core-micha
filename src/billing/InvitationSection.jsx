@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { defaultBillingApi } from './api';
 import { BillingCard, BillingLine, BillingNotice } from './BillingCard';
 import { errorCode, errorStatus } from './errors';
+import { formatDate } from './format';
 
 const NO_INVITATIONS = [];
 const IN_TEAM = 'Billing.INVITE_ERR_IN_TEAM';
@@ -26,9 +27,14 @@ const hintKey = (team) => {
   return 'Billing.INVITE_HINT_BLOCKED';
 };
 
-/** The invitations the user received; `team` is the user's own team and only explains a blocked "Annehmen". */
-export function InvitationSection({ api = defaultBillingApi, invitations = NO_INVITATIONS, team = null, onChanged, sx }) {
-  const { t } = useTranslation();
+/**
+ * The invitations the user received; `team` is the user's own team and only explains a blocked "Annehmen".
+ * `onAnswered` follows a successful accept or decline once the reload has settled, so that the host can place the focus.
+ */
+export function InvitationSection({
+  api = defaultBillingApi, invitations = NO_INVITATIONS, team = null, teamProductName = null, onChanged, onAnswered, sx,
+}) {
+  const { t, i18n } = useTranslation();
   const [pending, setPending] = useState(() => new Map());
   const [errors, setErrors] = useState(() => new Map());
   // Refused with `already_in_team` before the reloaded answer says so through `can_accept`.
@@ -68,7 +74,11 @@ export function InvitationSection({ api = defaultBillingApi, invitations = NO_IN
         }
         return;
       }
-      await onChanged?.();
+      try {
+        await onChanged?.();
+      } finally {
+        onAnswered?.();
+      }
     } finally {
       setPending((current) => without(current, id));
     }
@@ -77,6 +87,13 @@ export function InvitationSection({ api = defaultBillingApi, invitations = NO_IN
   const close = (id) => {
     setClosed((current) => withEntry(current, id, true));
     onChanged?.();
+  };
+
+  // The team, followed by the end of its running period where the core reports one.
+  const teamLine = ({ team_name: name, period_end: periodEnd }) => {
+    const date = formatDate(periodEnd, i18n.language);
+    const until = date && t(teamProductName ? 'Billing.INVITE_PRODUCT_UNTIL' : 'Billing.INVITE_UNTIL', { product: teamProductName, date });
+    return [t('Billing.INVITE_TEAM', { team: name }), until].filter(Boolean).join(' · ');
   };
 
   return (
@@ -105,7 +122,7 @@ export function InvitationSection({ api = defaultBillingApi, invitations = NO_IN
                   <>
                     <Typography variant="body2" component="div" sx={PAYER_SX}>{invitation.payer_name}</Typography>
                     <Typography variant="body2" component="div" color="text.secondary">
-                      {t('Billing.INVITE_TEAM', { team: invitation.team_name })}
+                      {teamLine(invitation)}
                     </Typography>
                   </>
                 )}

@@ -23,6 +23,7 @@ export const billingApiUrls = (base = '/api/billing/') => {
     purchaseCancel: (id) => root + `purchases/${segment(id)}/cancel/`,
     purchaseResume: (id) => root + `purchases/${segment(id)}/resume/`,
     team: root + 'team/',
+    teamName: root + 'team/name/',
     teamInvitations: root + 'team/invitations/',
     teamInvitation: (id) => root + `team/invitations/${segment(id)}/`,
     teamInvitationAccept: (id) => root + `team/invitations/${segment(id)}/accept/`,

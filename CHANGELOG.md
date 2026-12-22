@@ -1,6 +1,16 @@
 # Changelog
 
-## 5.0.0 (unreleased) - UCM-BILL-15
+## 5.0.0 (unreleased) - UCM-BILL-15, UCM-BILL-16
+
+**Billing details and team name (UCM-BILL-16).** Each new field is optional; without it the page is unchanged.
+
+- The subscription card shows the paid price per month and, for a refunded subscription, the refund date.
+- A received invitation shows the end of the team's period, with the product name when the catalogue holds one team product.
+- The team page shows when the pool tokens expire, and the payer can rename the team (API client method `renameTeam(name)`).
+- "Tokenpreise" lists the speech routes with their price for 30 minutes.
+- Fixed: after cancel, accept, decline, remove or rename the keyboard focus is no longer lost, and the cancel dialog stays until the reload has finished.
+- New optional `InvitationSection` props `teamProductName` and `onAnswered`.
+- The new details require django-core-micha with DCM-BILL-33.
 
 **Breaking**
 

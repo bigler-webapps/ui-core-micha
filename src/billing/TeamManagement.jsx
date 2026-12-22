@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { Box, Button, Chip, Link, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import SoftChip from '../components/SoftChip';
@@ -6,8 +6,10 @@ import { defaultBillingApi } from './api';
 import { BillingCard, BillingLine, BillingNotice } from './BillingCard';
 import { errorCode, errorStatus } from './errors';
 import { subscriptionOf } from './billingState';
+import { focusIfLost } from './focus';
 import { formatCount, formatDate } from './format';
 import { subscriptionName } from './subscription/SubscriptionCard';
+import { TeamNameHeading } from './TeamNameHeading';
 import { PURCHASE_KINDS, PURCHASE_STATUSES } from './wire';
 import { isFull, isValidEmail, occupiedSeats } from './teamHints';
 import { useTeamData } from './useBilling';
@@ -37,6 +39,7 @@ export function TeamManagement({ api = defaultBillingApi, me, projects = NO_PROJ
   const [serverFull, setServerFull] = useState(false);
   const [notice, setNotice] = useState(null);
   const [pending, setPending] = useState(() => new Set());
+  const membersRef = useRef(null);
 
   const count = (value) => formatCount(value, i18n.language);
 
@@ -91,6 +94,11 @@ export function TeamManagement({ api = defaultBillingApi, me, projects = NO_PROJ
     if (sent) setEmail((current) => (current.trim() === address ? '' : current));
   };
 
+  const remove = async (userId, control) => {
+    const removed = await run(`remove:${userId}`, 'Billing.TEAM_ERR_REMOVE', () => api.removeMember(userId));
+    if (removed) focusIfLost(membersRef.current, control);
+  };
+
   const retry = <Button color="inherit" size="small" onClick={() => void reload()}>{t('Billing.RETRY')}</Button>;
   const noticeNode = (
     <>
@@ -132,25 +140,36 @@ export function TeamManagement({ api = defaultBillingApi, me, projects = NO_PROJ
   const subscription = subscriptionOf(me);
   const plan = subscription?.kind === PURCHASE_KINDS.TEAM && subscription.status !== PURCHASE_STATUSES.ENDED
     && subscription.status !== PURCHASE_STATUSES.REFUNDED ? subscription : null;
+  // The whole pool expires with the team's running period.
+  const poolExpiry = formatDate(team.period_end, i18n.language);
 
   return (
     <Stack sx={sx} spacing={2}>
-      <Typography variant="h5" component="h1">{team.name}</Typography>
+      <TeamNameHeading
+        name={team.name}
+        ownName={Object.hasOwn(team, 'own_name') ? team.own_name : undefined}
+        busy={pending.has('rename')}
+        onRename={(name, onFailure) => run('rename', 'Billing.TEAM_ERR_RENAME', () => api.renameTeam(name), onFailure)}
+      />
       {noticeNode}
 
       <BillingCard title={t('Billing.TEAM_POOL')}>
         {plan ? <BillingLine label={t('Billing.SUB_CARD')} value={subscriptionName(t, plan)} /> : null}
         {plan?.periodEnd ? (
           <BillingLine
-            label={t(plan.status === 'cancel_scheduled' ? 'Billing.SUB_CANCELLED_AT' : 'Billing.SUB_RENEWS')}
+            label={t(plan.status === PURCHASE_STATUSES.CANCEL_SCHEDULED ? 'Billing.SUB_CANCELLED_AT' : 'Billing.SUB_RENEWS')}
             value={formatDate(plan.periodEnd, i18n.language)}
           />
         ) : null}
         <BillingLine label={t('Billing.TEAM_BALANCE')} value={t('Billing.TEAM_TOKENS', { tokens: count(team.pool_balance) })} />
+        {team.pool_balance > 0 && poolExpiry ? (
+          <BillingLine muted label={t('Billing.BALANCE_EXPIRING', { tokens: count(team.pool_balance), date: poolExpiry })} />
+        ) : null}
       </BillingCard>
 
       <BillingCard
-        title={t('Billing.TEAM_MEMBERS')}
+        title={<span ref={membersRef} tabIndex={-1}>{t('Billing.TEAM_MEMBERS')}</span>}
+        label={t('Billing.TEAM_MEMBERS')}
         status={typeof team.max_members === 'number'
           ? t('Billing.TEAM_MEMBERS_OF', { used: count(occupied), max: count(team.max_members) })
           : count(occupied)}
@@ -165,7 +184,7 @@ export function TeamManagement({ api = defaultBillingApi, me, projects = NO_PROJ
               variant="outlined"
               disabled={pending.has(`remove:${member.user_id}`)}
               aria-label={t('Billing.TEAM_REMOVE_NAMED', { name: member.name })}
-              onClick={() => run(`remove:${member.user_id}`, 'Billing.TEAM_ERR_REMOVE', () => api.removeMember(member.user_id))}
+              onClick={(event) => remove(member.user_id, event.currentTarget)}
             >
               {t('Billing.TEAM_REMOVE')}
             </Button>

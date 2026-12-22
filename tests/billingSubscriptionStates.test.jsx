@@ -152,6 +152,57 @@ describe('subscription card', () => {
   });
 });
 
+describe('billing details of the core', () => {
+  const withPurchase = (answer, fields) => ({ ...answer, purchases: [{ ...answer.purchases[0], ...fields }] });
+
+  it('shows the paid price per month, not the catalogue price', async () => {
+    setup({ me: withPurchase(personalSubscriptionMe(), { currency: 'eur', amount_minor: 750 }) });
+    const card = await findRegion('Abo');
+    expect(content(card)).toContain('PreisEUR 7.50 / Monat');
+  });
+
+  it('dates a refunded subscription with the refund date', async () => {
+    const fields = { currency: 'chf', amount_minor: 900, refunded_at: '2026-12-05T00:00:00Z' };
+    setup({ me: withPurchase(refundedMe(), fields) });
+    const card = await findRegion('Abo');
+    expect(content(card)).toContain('Erstattet am5. Dezember 2026');
+    expect(within(card).queryByRole('button')).toBeNull();
+  });
+
+  it.each([
+    ['active', personalSubscriptionMe()],
+    ['refunded', refundedMe()],
+  ])('adds no line to an %s subscription without the fields', async (status, answer) => {
+    setup({ me: answer });
+    const card = await findRegion('Abo');
+    expect(content(card)).not.toMatch(/Preis|Erstattet am|Invalid Date/);
+  });
+
+  it('prices a speech route for 30 minutes of audio', async () => {
+    const price_card_audio = { speechmatics: { usd_per_audio_second: 0.0000667, tokens_per_audio_second: 60 / 1800 } };
+    setup({ me: meFixture({ price_card_audio }), tokenPriceLabels: { speechmatics: 'Speechmatics' } });
+    const prices = await findRegion('Tokenpreise');
+    expect(content(prices)).toContain('Transkription 30 Minuten Speechmatics60 Token');
+  });
+
+  const oneTeamProduct = meFixture();
+  const noTeamProduct = meFixture({ catalogue: oneTeamProduct.catalogue.filter((row) => row.kind !== 'team_monthly') });
+  const twoTeamProducts = meFixture({
+    catalogue: [...oneTeamProduct.catalogue, { id: 'team-large', kind: 'team_monthly', name: 'Monatsabo Gross', prices: {} }],
+  });
+
+  it.each([
+    ['no team product', noTeamProduct, PERIOD_END, 'Team Forschung Nord · bis 3. Januar 2099'],
+    ['one team product', oneTeamProduct, PERIOD_END, 'Team Forschung Nord · Monatsabo Team bis 3. Januar 2099'],
+    ['two team products', twoTeamProducts, PERIOD_END, 'Team Forschung Nord · bis 3. Januar 2099'],
+    ['no period end', oneTeamProduct, undefined, 'Team Forschung Nord'],
+  ])('shows the invitation line with %s', async (label, answer, periodEnd, line) => {
+    setup({ me: answer, invitations: [receivedInvitationFixture({ team_name: 'Forschung Nord', period_end: periodEnd })] });
+    const section = await findRegion('Einladung');
+    expect(within(section).getByText(/^Team Forschung Nord/).textContent).toBe(line);
+  });
+});
+
 describe('member', () => {
   it('SUB-V14 / SUB-V21 / SUB-V30 shows the membership, leaving it and the blocked team offer', async () => {
     setup({ me: memberMe(), team: memberTeamFixture({ name: 'Forschung Nord' }), projectLabel: () => 'Projekt Imara' });
