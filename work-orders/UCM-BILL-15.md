@@ -103,6 +103,8 @@ Release gate: ucm major 5.0.0 approved by the operator 2026-12-22 (BCO Expertenc
 
 Acceptance rows narrowed by the operator 2026-12-22 (BCO Expertenchat, answer "Auf Abo-Tests eingrenzen (Empfohlen)"): each of the 23 T rows runs only the test files that prove it (`select` in `UCM-BILL-15.acceptance.json`) instead of the whole frontend scope; the criteria are unchanged.
 
+Acceptance rerun released by the operator 2026-12-22 after three consecutive red runs (BCO Expertenchat, answer "Neulauf freigeben (Empfohlen)"): the cause is removed by the narrowed rows (flake UCM-TEST-3) and the fixed SUB-T1 timing. The release covers one rerun.
+
 ## Completion
 
 

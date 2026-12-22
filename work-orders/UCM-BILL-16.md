@@ -88,4 +88,6 @@ Register through `wo.py`; land on ucm `main`. No version bump in this WO: ucm 5.
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-22 (BCO Expertenchat, answer "Freigeben, starten (Empfohlen)" to the handover question for UCM-BILL-16; start after the acceptance of UCM-BILL-15)
+
 ## Completion
