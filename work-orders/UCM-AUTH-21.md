@@ -95,4 +95,6 @@ Row UCM-AUTH-21. The push to `main` publishes the next minor version (normal flo
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-22 (handover table in the coordinating session local_06532bbc-1b03-477d-b91a-1787f8fdbf74, "Kannst du diese koordinieren?", this order listed as "hier, sofort, gleichzeitig mit DCM-AUTH-17"); implemented on this computer, in parallel with DCM-AUTH-17.
+
 ## Completion
