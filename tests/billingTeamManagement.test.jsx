@@ -3,7 +3,7 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { TeamManagement } from '../src/billing/TeamManagement';
-import { httpError, makeApi, memberTeamFixture, teamBodyFixture } from './billingTestKit';
+import { httpError, makeApi, memberTeamFixture, meFixture, PERIOD_END, teamBodyFixture } from './billingTestKit';
 
 vi.mock('react-i18next', async () => (await import('./billingTestKit')).reactI18nextMock);
 afterEach(cleanup);
@@ -288,5 +288,28 @@ describe('TeamManagement states', () => {
   it('shows no pool expiry line: the core reports none for the team pool', async () => {
     await open(teamApi([teamBodyFixture()]));
     expect(screen.queryByText(/^davon/)).toBeNull();
+  });
+
+  const teamPlanMe = (status) => meFixture({
+    purchases: [{ id: 12, kind: 'team_monthly', status, period_end: PERIOD_END, product_id: 'team-monthly' }],
+  });
+
+  it('names the team plan and its renewal in the pool card from me/, and the payer address when given', async () => {
+    await open(teamApi([teamBodyFixture()]), { me: teamPlanMe('active'), payerEmail: 'maria@example.test' });
+    const pool = section('Teampool');
+    expect(pool.getByText('Monatsabo Team')).toBeTruthy();
+    expect(pool.getByText('Verlängert am')).toBeTruthy();
+    expect(pool.getByText('3. Januar 2099')).toBeTruthy();
+    expect(screen.getByText('maria@example.test')).toBeTruthy();
+  });
+
+  it('reads Gekündigt per for a scheduled cancellation and shows the pool balance only without me/', async () => {
+    const view = await open(teamApi([teamBodyFixture()]), { me: teamPlanMe('cancel_scheduled') });
+    expect(section('Teampool').getByText('Gekündigt per')).toBeTruthy();
+    view.unmount();
+
+    await open(teamApi([teamBodyFixture()]));
+    expect(section('Teampool').queryByText('Monatsabo Team')).toBeNull();
+    expect(section('Teampool').queryByText('Verlängert am')).toBeNull();
   });
 });

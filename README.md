@@ -124,7 +124,8 @@ signed-in user, or the monthly usage for users who do not pay with tokens. All p
 `window.location.assign`) and `sx`.
 
 **Team management.** `<TeamManagement projects={[{ ref, name }]} />` is the payer's view of the pool, members,
-invitations and project bindings. Optional: `api`, `payerName`, `onChanged`, `onOpenProject`, `sx`. `TeamSection` and
+invitations and project bindings. Optional: `api`, `payerName`, `payerEmail` (the signed-in payer's address), `me` (the
+`me/` answer: adds the team plan name and renewal date to the pool card), `onChanged`, `onOpenProject`, `sx`. `TeamSection` and
 `InvitationSection` are already part of `SubscriptionPage`.
 
 **Paying source of a project.** `PayingSourceBadge` belongs in a project list, `ProjectBillingSection` on a project

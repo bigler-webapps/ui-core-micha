@@ -18,7 +18,7 @@
 
 **Added**
 
-- The optional `subscriptionHref` prop of `ReceiptCaptureCard` and the optional `allowedHosts` prop of `SubscriptionPage`.
+- The optional `subscriptionHref` prop of `ReceiptCaptureCard` and the optional `allowedHosts` prop of `SubscriptionPage`, and the optional props `me` (team plan name and renewal date in the pool card) and `payerEmail` of `TeamManagement`.
 
 - `SubscriptionPage`, `TeamManagement`, `TeamSection`, `InvitationSection`, `PayingSourceBadge`, `ProjectBillingSection`, `useProjectSource`, `useTeam`, `useTeamSources`, `CheckoutStatus`.
 - `UserGroupSelect` and `useUserGroups`.

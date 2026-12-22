@@ -5,7 +5,10 @@ import SoftChip from '../components/SoftChip';
 import { defaultBillingApi } from './api';
 import { BillingCard, BillingLine, BillingNotice } from './BillingCard';
 import { errorCode, errorStatus } from './errors';
-import { formatCount } from './format';
+import { subscriptionOf } from './billingState';
+import { formatCount, formatDate } from './format';
+import { subscriptionName } from './subscription/SubscriptionCard';
+import { PURCHASE_KINDS, PURCHASE_STATUSES } from './wire';
 import { isFull, isValidEmail, occupiedSeats } from './teamHints';
 import { useTeamData } from './useBilling';
 
@@ -25,7 +28,7 @@ function Person({ name, email }) {
 }
 
 /** The payer's team page: pool, members, invitations and project bindings. */
-export function TeamManagement({ api = defaultBillingApi, projects = NO_PROJECTS, payerName, onChanged, onOpenProject, sx }) {
+export function TeamManagement({ api = defaultBillingApi, me, projects = NO_PROJECTS, payerName, payerEmail, onChanged, onOpenProject, sx }) {
   const { t, i18n } = useTranslation();
   const { state, team, reload, error } = useTeamData(api);
   const fieldId = useId();
@@ -125,6 +128,10 @@ export function TeamManagement({ api = defaultBillingApi, projects = NO_PROJECTS
   const boundCount = projects.filter(({ ref }) => boundRefs.includes(String(ref))).length;
   const full = isFull(team);
   const occupied = occupiedSeats(team);
+  // The running team plan of the payer; without `me` the card shows the pool balance only.
+  const subscription = subscriptionOf(me);
+  const plan = subscription?.kind === PURCHASE_KINDS.TEAM && subscription.status !== PURCHASE_STATUSES.ENDED
+    && subscription.status !== PURCHASE_STATUSES.REFUNDED ? subscription : null;
 
   return (
     <Stack sx={sx} spacing={2}>
@@ -132,6 +139,13 @@ export function TeamManagement({ api = defaultBillingApi, projects = NO_PROJECTS
       {noticeNode}
 
       <BillingCard title={t('Billing.TEAM_POOL')}>
+        {plan ? <BillingLine label={t('Billing.SUB_CARD')} value={subscriptionName(t, plan)} /> : null}
+        {plan?.periodEnd ? (
+          <BillingLine
+            label={t(plan.status === 'cancel_scheduled' ? 'Billing.SUB_CANCELLED_AT' : 'Billing.SUB_RENEWS')}
+            value={formatDate(plan.periodEnd, i18n.language)}
+          />
+        ) : null}
         <BillingLine label={t('Billing.TEAM_BALANCE')} value={t('Billing.TEAM_TOKENS', { tokens: count(team.pool_balance) })} />
       </BillingCard>
 
@@ -141,7 +155,7 @@ export function TeamManagement({ api = defaultBillingApi, projects = NO_PROJECTS
           ? t('Billing.TEAM_MEMBERS_OF', { used: count(occupied), max: count(team.max_members) })
           : count(occupied)}
       >
-        <BillingLine label={<Person name={payerName || team.payer_name} />}>
+        <BillingLine label={<Person name={payerName || team.payer_name} email={payerEmail} />}>
           <SoftChip tone="primary" icon={false} label={t('Billing.TEAM_PAYER')} />
         </BillingLine>
         {members.map((member) => (

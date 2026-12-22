@@ -415,8 +415,14 @@ function SubscriptionEntry() {
 function TeamEntry() {
   const [query] = useState(readQuery);
   const [api] = useState(() => createWorld({ ...query, rolle: 'zahler' }));
+  const [me, setMe] = useState(null);
+  useEffect(() => { void api.getMe().then(setMe, () => {}); }, [api]);
   useSteps(useMemo(() => teamSteps(query), [query]));
-  return <Maana><TeamManagement api={api} projects={PROJECTS} onOpenProject={() => {}} sx={PAGE_SX} /></Maana>;
+  return (
+    <Maana>
+      <TeamManagement api={api} me={me} payerEmail="nora.demo@example.test" projects={PROJECTS} onOpenProject={() => {}} sx={PAGE_SX} />
+    </Maana>
+  );
 }
 
 function createGroupApi(fehler) {
