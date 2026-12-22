@@ -118,8 +118,15 @@ import { RECEIPT_CONSENT_ALERT_SX, RECEIPT_CONSENT_CONTROL_SX } from '../receipt
 import { RECEIPT_CAPTURE_ACTION_SX, RECEIPT_CAPTURE_ALERT_SX, RECEIPT_CAPTURE_CARD_SX, RECEIPT_CAPTURE_PROGRESS_SX } from '../receipts/ReceiptCaptureCard';
 import { RECEIPT_PICKER_ACTION_SX, RECEIPT_PICKER_CARD_SX } from '../receipts/ReceiptPicker';
 import { RECEIPT_REVIEW_ACTIONS_SX, RECEIPT_REVIEW_ACTION_BUTTON_SX, RECEIPT_REVIEW_CHIP_SX, RECEIPT_REVIEW_DIALOG_PAPER_SX, RECEIPT_REVIEW_SHEET_PAPER_SX } from '../receipts/ReceiptReviewDialog';
+import { PEOPLE_LIST_ERROR_SX, PEOPLE_SEARCH_SX } from '../people/PeopleList';
+import { PEOPLE_PAGE_NOTICE_SX } from '../people/PeoplePage';
+import { PEOPLE_DELETE_BUTTON_SX } from '../people/PersonPanel';
 
 const SX_EXPORTS = {
+  PEOPLE_DELETE_BUTTON_SX,
+  PEOPLE_LIST_ERROR_SX,
+  PEOPLE_PAGE_NOTICE_SX,
+  PEOPLE_SEARCH_SX,
   PRIVACY_BANNER_CLOSE_SX,
   PRIVACY_BANNER_PAPER_SX,
   PUBLIC_FOOTER_ROOT_SX,
@@ -355,4 +362,8 @@ export const KIT_COMPONENT_SX_REGISTRY = [
   entry('ReceiptReviewDialog.sheetPaper', 'MuiPaper', RECEIPT_REVIEW_SHEET_PAPER_SX),
   entry('ReceiptReviewDialog.action', 'MuiButton', RECEIPT_REVIEW_ACTION_BUTTON_SX),
   entry('ReceiptReviewDialog.uncertainChip', 'MuiChip', RECEIPT_REVIEW_CHIP_SX),
+  entry('PeopleList.search', 'MuiTextField', PEOPLE_SEARCH_SX),
+  entry('PeopleList.errorAlert', 'MuiAlert', PEOPLE_LIST_ERROR_SX),
+  entry('PeoplePage.notice', 'MuiAlert', PEOPLE_PAGE_NOTICE_SX),
+  entry('PersonPanel.deleteButton', 'MuiButton', PEOPLE_DELETE_BUTTON_SX),
 ];

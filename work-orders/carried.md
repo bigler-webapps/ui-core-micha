@@ -69,6 +69,12 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-22 | UCM-AUTH-21 | src/account/MyAccountPage.jsx | At 375 px a long e-mail address or name in the profile header is cut off and cannot be read anywhere on the page. | nit |
 | 2026-12-22 | UCM-AUTH-21 | src/account/AccountPasswordSettings.jsx | The show/hide password icon buttons have an accessible name but no tooltip. | nit |
 | 2026-12-22 | UCM-AUTH-21 | src/account/AccountPrivacySettings.jsx | Arrow keys with Alt or Meta are swallowed while a privacy radio has focus, so Alt+Left does not go back there. | nit |
+| 2026-12-22 | UCM-AUTH-22 | src/auth/inviteAddresses.js | A CSV file whose first line contains "email" (for example inside an address) is read as having a header, so a headerless first row is dropped. Unchanged behaviour of the old bulk tab, which shares the parser. | nit |
+| 2026-12-22 | UCM-AUTH-22 | src/people/PeopleList.jsx | The desktop rows are a grid without a programmatic link between column headings and row cells. | nit |
+| 2026-12-22 | UCM-AUTH-22 | src/people/PeopleList.jsx | Column layout follows the viewport and uses fixed widths; the exported list in a narrow container on a wide screen is clipped. | nit |
+| 2026-12-22 | UCM-AUTH-22 | src/people/PeopleList.jsx | The exported list always reads the app-wide user list; an app cannot hand it its own rows or loader for a team, course or Ressort. | nit |
+| 2026-12-22 | UCM-AUTH-22 | src/people/PeopleList.jsx | Columns added by an app cannot be sorted; the old list sorted them by getSortValue. | nit |
+| 2026-12-22 | UCM-AUTH-22 | src/people/PersonPanel.jsx | A row action of the app that calls reloadUsers closes the person panel, and the call returns before the list has been read again (the old list let the caller await it). | defect |
 
 ## Resolved
 

@@ -3,6 +3,7 @@ import { createContext, useContext, useMemo, useRef } from 'react';
 import apiClient from '../src/auth/apiClient';
 import { RealtimeContext } from '../src/notifications/realtime';
 import { accountResponse } from './accountMock';
+import { peopleResponse } from './peopleMock';
 import { notificationFixtures, privacyManifestFixture } from './fixtures';
 
 const MockTransportContext = createContext(null);
@@ -153,6 +154,11 @@ export function createMockTransport({ notifications = notificationFixtures } = {
       if (accountData !== null) {
         if (typeof accountData.then === 'function') return accountData;
         return { config, data: accountData, headers: {}, status: 200, statusText: 'OK' };
+      }
+      const peopleData = peopleResponse(method, url, config);
+      if (peopleData !== null) {
+        if (typeof peopleData.then === 'function') return peopleData;
+        return { config, data: peopleData, headers: {}, status: 200, statusText: 'OK' };
       }
       const privacyData = privacyResponse(method, url, config);
       if (privacyData !== null) {

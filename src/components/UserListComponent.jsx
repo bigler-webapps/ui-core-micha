@@ -35,6 +35,16 @@ import { defaultBillingApi } from '../billing/api';
 import { useUserGroups } from '../billing/useUserGroups';
 import { BILLING_GROUPS } from '../billing/wire';
 import { UserGroupSelect } from './UserGroupSelect';
+import {
+  extraColumnSearchValue,
+  extraColumnSortValue,
+  isOwnUser,
+  resolveCanDelete,
+  resolveCanEdit,
+  toSearchText,
+  userDeleteName,
+  userDisplayName,
+} from './userListRules';
 
 const GROUP_LABEL_KEYS = {
   [BILLING_GROUPS.USER]: 'Billing.GROUP_USER',
@@ -163,40 +173,13 @@ export function UserListComponent({
     }
   };
 
-  const defaultCanEdit = (targetUser) => {
-      if (!currentUser) return false;
-      if (currentUser.is_superuser) return true;
+  const canEdit = (targetUser) => resolveCanEdit({ canEditUser, targetUser, currentUser, extraContext });
 
-      const myRole = currentUser.role || 'none';
-      const targetRole = targetUser.role || 'none';
+  const canDelete = (targetUser) => resolveCanDelete({
+    canDeleteUser, canEditUser, targetUser, currentUser, extraContext,
+  });
 
-      if (myRole === 'admin') return true;
-
-      if (myRole === 'teacher') {
-          if (targetUser.id === currentUser.id) return false;
-          if (['teacher', 'admin', 'supervisor'].includes(targetRole)) return false;
-          return true;
-      }
-      return false;
-  };
-  const canEdit = (targetUser) => {
-    if (typeof canEditUser === 'function') {
-      return Boolean(canEditUser({ targetUser, currentUser, extraContext }));
-    }
-    return defaultCanEdit(targetUser);
-  };
-
-  const canDelete = (targetUser) => {
-    if (typeof canDeleteUser === 'function') {
-      return Boolean(canDeleteUser({ targetUser, currentUser, extraContext }));
-    }
-    return canEdit(targetUser);
-  };
-
-  const isOwnRow = (targetUser) => {
-    if (currentUser?.id == null || targetUser?.id == null) return false;
-    return String(targetUser.id) === String(currentUser.id);
-  };
+  const isOwnRow = (targetUser) => isOwnUser(targetUser, currentUser);
 
   const listContext = useMemo(() => ({
     currentUser,
@@ -221,14 +204,9 @@ export function UserListComponent({
     [extraRowActions, listContext],
   );
 
-  const getUserDisplayName = (user) => {
-    if (user?.first_name || user?.last_name) {
-      return `${user.first_name || ''} ${user.last_name || ''}`.trim();
-    }
-    return user?.username || '';
-  };
+  const getUserDisplayName = userDisplayName;
 
-  const getUserDeleteName = (user) => getUserDisplayName(user) || user?.email || user?.username || '';
+  const getUserDeleteName = userDeleteName;
 
   const renderBooleanStatusIcon = (value, positiveLabel, negativeLabel) => (
     <Tooltip title={value ? positiveLabel : negativeLabel}>
@@ -242,42 +220,13 @@ export function UserListComponent({
     </Tooltip>
   );
 
-  const getExtraColumnSortValue = (column, user) => {
-    const valueContext = { user, currentUser, extraContext, t };
+  const getExtraColumnSortValue = (column, user) => (
+    extraColumnSortValue(column, { user, currentUser, extraContext, t })
+  );
 
-    if (typeof column.getSortValue === 'function') {
-      return column.getSortValue(valueContext);
-    }
-
-    if (typeof column.sortValue === 'function') {
-      return column.sortValue(valueContext);
-    }
-
-    if (typeof column.getSearchValue === 'function') {
-      return column.getSearchValue(valueContext);
-    }
-
-    if (user?.[column.key] !== undefined) return user[column.key];
-    if (user?.profile?.[column.key] !== undefined) return user.profile[column.key];
-    return '';
-  };
-
-  const getExtraColumnSearchValue = (column, user) => {
-    const valueContext = { user, currentUser, extraContext, t };
-
-    if (typeof column.getSearchValue === 'function') {
-      return column.getSearchValue(valueContext);
-    }
-
-    return getExtraColumnSortValue(column, user);
-  };
-
-  const toSearchText = (value) => {
-    if (value === null || value === undefined) return '';
-    if (Array.isArray(value)) return value.map((item) => toSearchText(item)).join(' ');
-    if (typeof value === 'object') return Object.values(value).map((item) => toSearchText(item)).join(' ');
-    return String(value).toLocaleLowerCase();
-  };
+  const getExtraColumnSearchValue = (column, user) => (
+    extraColumnSearchValue(column, { user, currentUser, extraContext, t })
+  );
 
   const getSearchBucketForUser = (user) => {
     const hasSuccessfulLogin = Boolean(user?.successful_login ?? user?.last_login);

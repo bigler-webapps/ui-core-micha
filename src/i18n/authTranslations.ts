@@ -3569,5 +3569,159 @@ export const authTranslations = {
     "fr": "Il manque une deuxième étape à ton compte. Configure un passkey.",
     "en": "Your account is missing a second step. Set up a passkey.",
     "sw": "Akaunti yako inakosa hatua ya pili. Sanidi passkey."
+  },
+
+  // "Verwaltung" (UCM-AUTH-22): people and invitations, addressing the person with du / tu.
+  "Auth.INVITE_LINK_FAILED": {
+    "de": "Der Einladungslink konnte nicht abgerufen werden.",
+    "fr": "Le lien d’invitation n’a pas pu être récupéré.",
+    "en": "The invitation link could not be fetched.",
+    "sw": "Kiungo cha mwaliko hakikuweza kupatikana."
+  },
+  "Auth.USE_PASSWORD_RESET": {
+    "de": "Die Person hat sich schon angemeldet. Das Passwort lässt sich über «Passwort vergessen» zurücksetzen.",
+    "fr": "Cette personne s’est déjà connectée. Elle peut réinitialiser son mot de passe via « Mot de passe oublié ».",
+    "en": "This person has already signed in. They can reset their password with “Forgot password”.",
+    "sw": "Mtu huyu tayari ameingia. Anaweza kuweka upya nenosiri lake kupitia «Umesahau nenosiri»."
+  },
+  "Auth.RANK_INSUFFICIENT": {
+    "de": "Dafür reicht deine Rolle nicht aus.",
+    "fr": "Ton rôle ne suffit pas pour cela.",
+    "en": "Your role is not high enough for this.",
+    "sw": "Jukumu lako halitoshi kwa hili."
+  },
+  "PeopleAdmin.TITLE": { "de": "Verwaltung", "fr": "Administration", "en": "Administration", "sw": "Usimamizi" },
+  "PeopleAdmin.TAB_PEOPLE": { "de": "Personen", "fr": "Personnes", "en": "People", "sw": "Watu" },
+  "PeopleAdmin.NOT_SIGNED_IN": {
+    "de": "Du bist nicht angemeldet.",
+    "fr": "Tu n’es pas connecté.",
+    "en": "You are not signed in.",
+    "sw": "Hujaingia."
+  },
+  "PeopleAdmin.NO_RIGHT": {
+    "de": "Du hast kein Recht, hier etwas zu verwalten.",
+    "fr": "Tu n’as aucun droit de gérer quoi que ce soit ici.",
+    "en": "You have no right to manage anything here.",
+    "sw": "Huna haki ya kusimamia chochote hapa."
+  },
+  "PeopleAdmin.LOADING": { "de": "Wird geladen", "fr": "Chargement", "en": "Loading", "sw": "Inapakia" },
+  "PeopleAdmin.RETRY": { "de": "Erneut versuchen", "fr": "Réessayer", "en": "Try again", "sw": "Jaribu tena" },
+  "PeopleAdmin.CLOSE": { "de": "Schliessen", "fr": "Fermer", "en": "Close", "sw": "Funga" },
+  "PeopleAdmin.INVITE_UNAVAILABLE": {
+    "de": "Ob Einladen möglich ist, konnte nicht geprüft werden.",
+    "fr": "Impossible de vérifier si l’invitation est possible.",
+    "en": "Whether inviting is possible could not be checked.",
+    "sw": "Haikuweza kukaguliwa kama kualika kunawezekana."
+  },
+  "PeopleAdmin.SEARCH_LABEL": { "de": "Person suchen", "fr": "Chercher une personne", "en": "Search people", "sw": "Tafuta mtu" },
+  "PeopleAdmin.SEARCH_PLACEHOLDER": { "de": "Name oder E-Mail", "fr": "Nom ou e-mail", "en": "Name or email", "sw": "Jina au barua pepe" },
+  "PeopleAdmin.FILTER_LABEL": { "de": "Personen filtern", "fr": "Filtrer les personnes", "en": "Filter people", "sw": "Chuja watu" },
+  "PeopleAdmin.FILTER_ALL": { "de": "Alle Personen", "fr": "Toutes les personnes", "en": "Everybody", "sw": "Wote" },
+  "PeopleAdmin.FILTER_NEVER_SIGNED_IN": {
+    "de": "Noch nie angemeldet", "fr": "Jamais connecté", "en": "Never signed in", "sw": "Hawajawahi kuingia"
+  },
+  "PeopleAdmin.SORT_LABEL": { "de": "Sortieren", "fr": "Trier", "en": "Sort", "sw": "Panga" },
+  "PeopleAdmin.SORT_BY": {
+    "de": "Nach {{label}} sortieren", "fr": "Trier par {{label}}", "en": "Sort by {{label}}", "sw": "Panga kwa {{label}}"
+  },
+  "PeopleAdmin.COL_NAME": { "de": "Name", "fr": "Nom", "en": "Name", "sw": "Jina" },
+  "PeopleAdmin.COL_ROLE": { "de": "Rolle", "fr": "Rôle", "en": "Role", "sw": "Jukumu" },
+  "PeopleAdmin.COL_LAST_SIGN_IN": {
+    "de": "Zuletzt angemeldet", "fr": "Dernière connexion", "en": "Last signed in", "sw": "Alingia mara ya mwisho"
+  },
+  "PeopleAdmin.INVITE_BUTTON": { "de": "Einladen", "fr": "Inviter", "en": "Invite", "sw": "Alika" },
+  "PeopleAdmin.INVITED": { "de": "Eingeladen", "fr": "Invité", "en": "Invited", "sw": "Amealikwa" },
+  "PeopleAdmin.NONE_FOUND": {
+    "de": "Keine Person gefunden.", "fr": "Aucune personne trouvée.", "en": "No person found.", "sw": "Hakuna mtu aliyepatikana."
+  },
+  "PeopleAdmin.NO_PEOPLE": {
+    "de": "Noch keine Personen.", "fr": "Aucune personne pour l’instant.", "en": "No people yet.", "sw": "Bado hakuna watu."
+  },
+  "PeopleAdmin.PER_PAGE": { "de": "Pro Seite", "fr": "Par page", "en": "Per page", "sw": "Kwa ukurasa" },
+  "PeopleAdmin.PER_PAGE_LABEL": {
+    "de": "Personen pro Seite", "fr": "Personnes par page", "en": "People per page", "sw": "Watu kwa ukurasa"
+  },
+  "PeopleAdmin.RANGE": {
+    "de": "{{from}} bis {{to}} von {{total}}",
+    "fr": "{{from}} à {{to}} sur {{total}}",
+    "en": "{{from}} to {{to}} of {{total}}",
+    "sw": "{{from}} hadi {{to}} kati ya {{total}}"
+  },
+  "PeopleAdmin.PREVIOUS_PAGE": {
+    "de": "Vorherige Seite", "fr": "Page précédente", "en": "Previous page", "sw": "Ukurasa uliopita"
+  },
+  "PeopleAdmin.NEXT_PAGE": { "de": "Nächste Seite", "fr": "Page suivante", "en": "Next page", "sw": "Ukurasa unaofuata" },
+  "PeopleAdmin.NEVER_SIGNED_IN": {
+    "de": "Noch nie angemeldet", "fr": "Jamais connecté", "en": "Never signed in", "sw": "Hajawahi kuingia"
+  },
+  "PeopleAdmin.RESEND_INVITE": {
+    "de": "Einladung erneut senden", "fr": "Renvoyer l’invitation", "en": "Send invitation again", "sw": "Tuma mwaliko tena"
+  },
+  "PeopleAdmin.COPY_LINK": { "de": "Link kopieren", "fr": "Copier le lien", "en": "Copy link", "sw": "Nakili kiungo" },
+  "PeopleAdmin.INVITE_RESENT": {
+    "de": "Einladung gesendet.", "fr": "Invitation envoyée.", "en": "Invitation sent.", "sw": "Mwaliko umetumwa."
+  },
+  "PeopleAdmin.LINK_COPIED": {
+    "de": "Einladungslink kopiert.", "fr": "Lien d’invitation copié.", "en": "Invitation link copied.", "sw": "Kiungo cha mwaliko kimenakiliwa."
+  },
+  "PeopleAdmin.LINK_NOT_COPIED": {
+    "de": "Der Link konnte nicht kopiert werden.",
+    "fr": "Le lien n’a pas pu être copié.",
+    "en": "The link could not be copied.",
+    "sw": "Kiungo hakikuweza kunakiliwa."
+  },
+  "PeopleAdmin.DELETE_PERSON": {
+    "de": "Person löschen", "fr": "Supprimer la personne", "en": "Delete person", "sw": "Futa mtu"
+  },
+  "PeopleAdmin.DELETE_CONFIRM": {
+    "de": "Möchtest du {{name}} wirklich löschen?",
+    "fr": "Veux-tu vraiment supprimer {{name}} ?",
+    "en": "Do you really want to delete {{name}}?",
+    "sw": "Je, unataka kumfuta {{name}} kweli?"
+  },
+  "PeopleAdmin.INVITE_TITLE": { "de": "Einladen", "fr": "Inviter", "en": "Invite", "sw": "Alika" },
+  "PeopleAdmin.ADDRESSES_LABEL": {
+    "de": "E-Mail-Adressen", "fr": "Adresses e-mail", "en": "Email addresses", "sw": "Anwani za barua pepe"
+  },
+  "PeopleAdmin.ADDRESSES_HINT": {
+    "de": "Mehrere mit Komma oder neuer Zeile trennen.",
+    "fr": "Sépare plusieurs adresses par une virgule ou un retour à la ligne.",
+    "en": "Separate several with a comma or a new line.",
+    "sw": "Tenganisha nyingi kwa koma au mstari mpya."
+  },
+  "PeopleAdmin.LOAD_CSV": {
+    "de": "Aus CSV-Datei laden", "fr": "Charger depuis un fichier CSV", "en": "Load from CSV file", "sw": "Pakia kutoka faili ya CSV"
+  },
+  "PeopleAdmin.ALREADY_INVITED": {
+    "de": "Alle Adressen in der Datei wurden bereits eingeladen.",
+    "fr": "Toutes les adresses du fichier ont déjà reçu une invitation.",
+    "en": "All addresses in this file have already been invited.",
+    "sw": "Anwani zote kwenye faili hili tayari zimepokea mwaliko."
+  },
+  "PeopleAdmin.SEND_ONE": {
+    "de": "Einladung senden", "fr": "Envoyer l’invitation", "en": "Send invitation", "sw": "Tuma mwaliko"
+  },
+  "PeopleAdmin.SEND_MANY": {
+    "de": "{{count}} Einladungen senden",
+    "fr": "Envoyer {{count}} invitations",
+    "en": "Send {{count}} invitations",
+    "sw": "Tuma mialiko {{count}}"
+  },
+  "PeopleAdmin.SENDING": { "de": "Wird gesendet", "fr": "Envoi en cours", "en": "Sending", "sw": "Inatuma" },
+  "PeopleAdmin.SEND_PROGRESS": {
+    "de": "Fortschritt beim Senden", "fr": "Progression de l’envoi", "en": "Sending progress", "sw": "Maendeleo ya kutuma"
+  },
+  "PeopleAdmin.SAVING": { "de": "Wird gespeichert", "fr": "Enregistrement en cours", "en": "Saving", "sw": "Inahifadhi" },
+  "PeopleAdmin.PROGRESS": {
+    "de": "{{done}} von {{total}}", "fr": "{{done}} sur {{total}}", "en": "{{done}} of {{total}}", "sw": "{{done}} kati ya {{total}}"
+  },
+  "PeopleAdmin.RESULT_SUMMARY": {
+    "de": "{{ok}} von {{total}} gesendet",
+    "fr": "{{ok}} sur {{total}} envoyées",
+    "en": "{{ok}} of {{total}} sent",
+    "sw": "{{ok}} kati ya {{total}} imetumwa"
+  },
+  "PeopleAdmin.NOT_AN_ADDRESS": {
+    "de": "Keine gültige Adresse.", "fr": "Adresse non valide.", "en": "Not a valid address.", "sw": "Anwani si sahihi."
   }
 };

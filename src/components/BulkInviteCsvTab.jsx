@@ -15,6 +15,7 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { sendAdminInvite } from '../auth/authApi';
+import { parseEmailsFromCsv } from '../auth/inviteAddresses';
 import { resolveErrorText } from '../utils/resolveErrorText';
 
 export const BULK_INVITE_ACTION_SX = {
@@ -23,30 +24,6 @@ export const BULK_INVITE_ACTION_SX = {
   whiteSpace: 'nowrap',
 };
 export const BULK_INVITE_ALERT_SX = { mb: 2 };
-
-function parseEmailsFromCsv(text) {
-  if (!text) return [];
-
-  const lines = text
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-
-  if (lines.length === 0) return [];
-
-  const first = lines[0].toLowerCase();
-  const hasHeader = first.includes('email');
-  const dataLines = hasHeader ? lines.slice(1) : lines;
-  const emails = [];
-
-  dataLines.forEach((line) => {
-    const cols = line.split(/[;,|\t]/).map((part) => part.trim());
-    const email = cols.find((part) => part.includes('@'));
-    if (email) emails.push(email);
-  });
-
-  return Array.from(new Set(emails.map((e) => e.toLowerCase())));
-}
 
 export function BulkInviteCsvTab({
   inviteFn = (email) => sendAdminInvite(email),

@@ -409,6 +409,22 @@ export async function sendAdminInvite(email) {
   }
 }
 
+/**
+ * The invitation link of a person who never signed in; it leads into their account, so fetch it on demand and do not keep it.
+ * Backend: GET /api/users/{id}/invite-link/ answers `{ invite_link }`; 409 `Auth.USE_PASSWORD_RESET` after a first
+ * sign-in, 403 `Auth.RANK_INSUFFICIENT` by rank.
+ */
+export async function fetchInviteLink(userId) {
+  try {
+    const res = await apiClient.get(`${USERS_BASE}/${userId}/invite-link/`);
+    const link = res.data?.invite_link;
+    if (typeof link !== 'string' || !link.trim()) throw new Error('Missing invitation link');
+    return link;
+  } catch (error) {
+    throw normaliseApiError(error, 'Auth.INVITE_LINK_FAILED');
+  }
+}
+
 export async function submitRegistrationRequest({
   email,
   mode,

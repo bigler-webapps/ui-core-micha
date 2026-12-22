@@ -1,5 +1,41 @@
 # Changelog
 
+## 5.4.0 (2026-12-22) - UCM-AUTH-22
+
+A new page "Verwaltung" for the people of an app and their invitations, and the same list, person and invitation as parts for an app's own areas (teams, courses, Ressorts). It is opt-in: `AccountPage` and `UserListComponent` are unchanged, and an app that does not use the new exports sees no difference. No server change is needed.
+
+- New page `PeoplePage` with the tab Personen. A person sees the page and each tab only with the right for it (`can_view_users`; inviting needs `can_send_invites` and the rule `allow_admin_invite`); without any right the page says so. An app adds tabs with `extraTabs`. The tabs Anmelderegeln and Support follow later.
+- New part `PeopleList`: search by name or address, the filter "Noch nie angemeldet", sorting by name, role and last sign-in (people who never signed in stay last when sorting by last sign-in), 25, 50 or 100 per page with range and total. It reads the whole list at once, as the old list does.
+- New part `PersonPanel`: a person at the side with role, what the app adds, Speichern and deleting after a question; for somebody who never signed in, sending the invitation again and copying its link.
+- New part `InvitePanel`: one or several addresses (comma or line break) or a CSV file; the button says how many go out; the result stands per address and failed addresses stay for a second try. A second click or a repeated address sends nothing twice.
+- New call `fetchInviteLink(userId)` (`GET users/<id>/invite-link/`). The link is fetched on the click, handed to the clipboard and not kept.
+- The old list and the bulk tab now take their conditions (`canEditUser`, `canDeleteUser`, own-row rule, extra column values) and the CSV reading from shared modules; their behaviour, inputs and look are unchanged.
+- New texts `PeopleAdmin.*`, `Auth.INVITE_LINK_FAILED`, `Auth.USE_PASSWORD_RESET` and `Auth.RANK_INSUFFICIENT` in de, en, fr and sw, with du and tu.
+- Preview page: entry `account-people` with `?fixture=personen|viele|person|eingeladen|einladen`.
+
+### Moving an app over
+
+1. Route the page, and take the same conditions as for the old list.
+
+```jsx
+<Route path="/admin" element={(
+  <PeoplePage
+    extraColumns={columns}
+    extraRowActions={actions}
+    canEditUser={canEditUser}
+    canDeleteUser={canDeleteUser}
+    inviteFields={[{ key: 'team', label: t('...'), options: teams, required: true }]}
+    inviteFn={(email, { team }) => inviteToTeam(email, team)}
+    extraTabs={[{ value: 'teams', label: t('...'), visible: ({ perms }) => perms.can_view_teams, render: () => <TeamsAdmin /> }]}
+  />
+)} />
+```
+
+Sending an invitation again uses `resendInvite(user)` if the page gets one; else `inviteFn(email, {})`, only when `inviteFn` is given and the app declares no `inviteFields`; else the server's invitation. An app with `inviteFields` passes `resendInvite` for its own way of sending again.
+
+2. In an area of its own, place the parts: `<PeopleList onOpenPerson={setPerson} onInvite={() => setInviting(true)} currentUser={user} />`, `<PersonPanel user={person} currentUser={user} canInvite={...} onClose={...} onChanged={...} />`, `<InvitePanel open={inviting} onClose={...} />`. The parts work without the page. `PersonPanel` offers the link with the right to invite of `currentUser`, and sending again only when `canInvite` (default `true`; pass the rule `allow_admin_invite`) is not `false`.
+3. Remove the tabs Benutzer and Einladen of `AccountPage` from the navigation once the page is in place. In the new page the role is changed in the person's panel, not inside the list. Inviting sits on the list, so somebody who may invite but not see people keeps the old tab or gets `InvitePanel` placed by the app.
+
 ## 5.3.0 (2026-12-22) - UCM-AUTH-21
 
 A new page "My account" for everything a person sets for themself. It is opt-in: `AccountPage` is unchanged, and an app that does not use the new exports sees no difference. No server change is needed.

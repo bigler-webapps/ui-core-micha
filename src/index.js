@@ -166,6 +166,13 @@ export { AccountConnectionSettings } from './account/AccountConnectionSettings';
 export { AccountPrivacySettings } from './account/AccountPrivacySettings';
 export { useAccountLanguage } from './account/useAccountLanguage';
 
+// --- 9.2 "Verwaltung": people and invitations as a page, and as parts for the apps' own areas ---
+// (`fetchInviteLink` comes with the auth API above.)
+export { PeoplePage, peopleRights } from './people/PeoplePage';
+export { PeopleList } from './people/PeopleList';
+export { PersonPanel } from './people/PersonPanel';
+export { InvitePanel } from './people/InvitePanel';
+
 // --- 10. Translations ---
 export { notificationsTranslations } from './i18n/notificationsTranslations';
 export { onboardingTranslations } from './i18n/onboardingTranslations';
