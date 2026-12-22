@@ -20,16 +20,20 @@ WO-Format: 2
 - Replaces / removes, in the new page only: the tabs Benutzer and Einladen, separate cards for one address and for a CSV file, selections for the role inside the list.
 - Deliberately keeps (not drawn): extra columns and actions of an app, the group column with its states, marks for operators and privileged accounts, the limits of who may act on whom, progress while many invitations go out, loading, empty and error states.
 - Explicit non-goals / do-not-touch: the old `AccountPage` and `UserListComponent` with their inputs and look; rules, access codes, QR code and support (UCM-AUTH-23); the rights on the server; searching on the server; adoption in any app.
-- Carried: 04e5f8ca (UCM-AUTH-22), fd7ff7ed (UCM-AUTH-22)
+- Carried: 74e77a8b (UCM-AUTH-22), 6c78083a (UCM-AUTH-22), b5c8aad2 (UCM-AUTH-22), c58d4863 (UCM-AUTH-22), 04e5f8ca (UCM-AUTH-22), fd7ff7ed (UCM-AUTH-22)
 
 ### Correction after acceptance (operator, 2026-12-22)
-Found when the landed pages were compared with the wide scenes of the prototype. Delivered as a patch release; everything above has landed with 5.4.0 and stays as it is.
+Found when the landed pages were compared with the wide scenes of the prototype. Delivered as a minor release (it adds inputs for apps); what has landed with 5.4.0 otherwise stays as it is.
 - **Role names.** The list and the person show the name of a role in the language of the page, not its code. The package names the usual codes; in German `admin` Administration, `supervisor` Leitung, `collaborator`, `member` and `user` Mitglied, `participant` Teilnehmer/in, `team` Team, `teacher` Lehrperson, `student` Student/in, `none` Keine Rolle. An app can name its roles itself and its name wins. A code nobody named is shown as it is. Sorting by role follows the name shown. The server still gets the code.
 - **Initials.** At desktop width each row of the list begins with a circle with the initials of the person, as in the prototype, decorative and not read out. On a phone there is none.
 - **Columns of an app** can be sorted by their heading as in the old list. On a phone they are not shown, so the selection there stays as it is.
 - **Recovery codes** in «Mein Konto» (UCM-AUTH-21): no frame around the block when it appears. The reading position still moves there for keyboard and screen reader, and the buttons keep their visible focus.
 - **An action of the app** in the person panel that reads the list again leaves the panel open and can wait for the new list (`fd7ff7ed`).
-- Not part of it: own rows or an own loader for the exported list (`c58d4863`), the old `UserListComponent`, the test gaps of UCM-AUTH-21 and UCM-AUTH-23.
+- **Own people for the list** (`c58d4863`). An app can hand the exported list its own loader (a team, a course, a Ressort) and a key that names the selection; another key starts anew. Without a loader the list reads the app-wide list as today. Who may see whom stays the server's decision.
+- **Narrow places.** In a narrow container on a wide screen the list takes its narrow form instead of clipping.
+- **Screen readers** can tell which column a value of a wide row belongs to.
+- **CSV without a header.** A first line that is an address is never read as a header because it contains "email". The parser is shared, so the old bulk tab gets the same fix.
+- Not part of it: the old `UserListComponent`, the test gaps of UCM-AUTH-21 and UCM-AUTH-23.
 
 ## Tier · precondition / gate
 - Tier: 2 (new logic and a new page behind an additive minor release; the server decides who sees and changes whom).
@@ -55,7 +59,7 @@ Token deltas: none; colours come from the theme of the app.
 - T3 `tests/peopleInvite.test.jsx`: several addresses, doubles, a CSV file, results per address and a second try, fields and sending of the app, use without the page.
 - T4 `tests/UserListComponent.test.jsx`, `tests/userGroupColumn.test.jsx` and the tests of `AccountPage` stay green without changes to their assertions.
 - V rows ACC-P01 to ACC-P05 at 375 and 1280 px in the preview page of the package.
-- Correction: T1 also covers role names (known, named by the app, unknown), sorting by the name shown, sorting by a column of the app and the initials; T2 the role names in the panel and an action of the app that reads the list again; T5 `tests/myAccountSignIn.test.jsx` that the reading position still moves to the recovery codes. V rows ACC-P01, ACC-P02, ACC-P03 and ACC-K04 again at both widths; the others keep their evidence.
+- Correction: T1 also covers role names (known, named by the app, unknown), sorting by the name shown, sorting by a column of the app and the initials; T2 the role names in the panel and an action of the app that reads the list again; T5 `tests/myAccountSignIn.test.jsx` that the reading position still moves to the recovery codes. V rows ACC-P01, ACC-P02, ACC-P03 and ACC-K04 again at both widths; the others keep their evidence. The later additions: T1 also covers an own loader with a changing key, the narrow form by container width and the column link of a wide row; T3 a CSV file without a header whose first address contains "email".
 
 ---
 
@@ -76,6 +80,7 @@ Token deltas: none; colours come from the theme of the app.
 - Correction, sorting: old rule in `src/components/userListRules.js` (`getSortValue`, `sortable`); new headings and phone selection in `src/people/PeopleList.jsx`.
 - Correction, frame: `src/account/RecoveryCodes.jsx`, the block that receives the focus.
 - Correction, `fd7ff7ed`: `reloadUsers` in `src/people/PersonPanel.jsx` and `PeoplePage.jsx`, `reload` in `src/people/usePeopleUsers.js`.
+- Correction, own people and narrow places: `src/people/usePeopleUsers.js`, `PeopleList.jsx` (`compact`, grid template), `PeopleRow.jsx`; CSV header: `src/auth/inviteAddresses.js`.
 
 ---
 
@@ -109,6 +114,8 @@ Row UCM-AUTH-22. The push to `main` publishes the next minor version (normal flo
 Gate #1 approved by the operator 2026-12-22 (handover table in the coordinating session local_06532bbc-1b03-477d-b91a-1787f8fdbf74, "Kannst du diese koordinieren?", this order listed as "hier, nach UCM-AUTH-21"); implemented on this computer, after UCM-AUTH-21 has landed.
 
 2026-12-22 · Operator · Correct the four deviations of the landed pages after UCM-AUTH-23: role codes, missing initials, columns of an app that cannot be sorted, the frame around the recovery codes of UCM-AUTH-21. Part A gains "Correction after acceptance"; the carried defect in the same panel (`fd7ff7ed`) is adopted by the rule for carried rows. (source: message "Korrigieren lassen" in the coordinating session local_06532bbc-1b03-477d-b91a-1787f8fdbf74, in answer to the question whether to have these deviations corrected)
+
+2026-12-22 · Operator · The correction takes everything still open for UCM-AUTH-22: in addition own people for the exported list, the narrow container, the screen reader link of the columns and the CSV header; delivered as a minor release. (source: answer "Alles zu UCM-AUTH-22" in the Orchestrator session local_eba1a8cf-9901-45e7-ae01-3f14bd8cd3ae to the question which scope the correction should have)
 
 ## Completion
 
