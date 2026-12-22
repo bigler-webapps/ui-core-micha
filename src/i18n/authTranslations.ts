@@ -2810,5 +2810,764 @@ export const authTranslations = {
     "fr": "Les conditions d’utilisation ont été mises à jour. Veuillez accepter la version actuelle.",
     "en": "The terms of use have been updated. Please accept the current version.",
     "sw": "Masharti ya matumizi yamesasishwa. Tafadhali kubali toleo la sasa."
+  },
+
+  "Auth.CONNECTIONS_LIST_FAILED": {
+    "de": "Die verbundenen Konten konnten nicht geladen werden.",
+    "fr": "Les comptes liés n’ont pas pu être chargés.",
+    "en": "The connected accounts could not be loaded.",
+    "sw": "Akaunti zilizounganishwa hazikuweza kupakiwa."
+  },
+  "Auth.SOCIAL_DISCONNECT_FAILED": {
+    "de": "Die Verbindung konnte nicht getrennt werden.",
+    "fr": "La connexion n’a pas pu être retirée.",
+    "en": "The connection could not be removed.",
+    "sw": "Muunganisho haukuweza kuondolewa."
+  },
+
+  // The "My account" page (UCM-AUTH-21): its own texts, addressing the person with du / tu.
+  "MyAccount.TITLE": {
+    "de": "Mein Konto",
+    "fr": "Mon compte",
+    "en": "My account",
+    "sw": "Akaunti yangu"
+  },
+  "MyAccount.NOT_SIGNED_IN": {
+    "de": "Du bist nicht angemeldet.",
+    "fr": "Tu n’es pas connecté.",
+    "en": "You are not signed in.",
+    "sw": "Hujaingia."
+  },
+  "MyAccount.GROUP_PROFILE": {
+    "de": "Profil",
+    "fr": "Profil",
+    "en": "Profile",
+    "sw": "Wasifu"
+  },
+  "MyAccount.GROUP_SIGN_IN": {
+    "de": "Anmeldung",
+    "fr": "Connexion",
+    "en": "Sign-in",
+    "sw": "Kuingia"
+  },
+  "MyAccount.GROUP_SETTINGS": {
+    "de": "Einstellungen",
+    "fr": "Réglages",
+    "en": "Settings",
+    "sw": "Mipangilio"
+  },
+  "MyAccount.GROUP_APP": {
+    "de": "Weiteres",
+    "fr": "Autres",
+    "en": "More",
+    "sw": "Zaidi"
+  },
+  "MyAccount.ROW_PASSWORD": {
+    "de": "Passwort",
+    "fr": "Mot de passe",
+    "en": "Password",
+    "sw": "Nenosiri"
+  },
+  "MyAccount.ROW_TWO_FACTOR": {
+    "de": "Bestätigung in zwei Schritten",
+    "fr": "Validation en deux étapes",
+    "en": "Two-step confirmation",
+    "sw": "Uthibitisho wa hatua mbili"
+  },
+  "MyAccount.ROW_PASSKEYS": {
+    "de": "Passkeys",
+    "fr": "Passkeys",
+    "en": "Passkeys",
+    "sw": "Passkeys"
+  },
+  "MyAccount.ROW_NOTIFICATIONS": {
+    "de": "Benachrichtigungen",
+    "fr": "Notifications",
+    "en": "Notifications",
+    "sw": "Arifa"
+  },
+  "MyAccount.ROW_PRIVACY": {
+    "de": "Datenschutz",
+    "fr": "Protection des données",
+    "en": "Privacy",
+    "sw": "Faragha"
+  },
+  "MyAccount.LIST_AND": {
+    "de": "und",
+    "fr": "et",
+    "en": "and",
+    "sw": "na"
+  },
+  "MyAccount.STATE_LOADING": {
+    "de": "Wird geladen…",
+    "fr": "Chargement…",
+    "en": "Loading…",
+    "sw": "Inapakia…"
+  },
+  "MyAccount.STATE_UNAVAILABLE": {
+    "de": "Nicht geladen",
+    "fr": "Non chargé",
+    "en": "Not loaded",
+    "sw": "Haijapakiwa"
+  },
+  "MyAccount.LOAD_FAILED": {
+    "de": "Das konnte nicht geladen werden.",
+    "fr": "Le chargement a échoué.",
+    "en": "This could not be loaded.",
+    "sw": "Haikuweza kupakiwa."
+  },
+  "MyAccount.RETRY": {
+    "de": "Nochmals versuchen",
+    "fr": "Réessayer",
+    "en": "Try again",
+    "sw": "Jaribu tena"
+  },
+  "MyAccount.CANCEL": {
+    "de": "Abbrechen",
+    "fr": "Annuler",
+    "en": "Cancel",
+    "sw": "Ghairi"
+  },
+  "MyAccount.CLOSE": {
+    "de": "Schliessen",
+    "fr": "Fermer",
+    "en": "Close",
+    "sw": "Funga"
+  },
+  "MyAccount.SAVE": {
+    "de": "Speichern",
+    "fr": "Enregistrer",
+    "en": "Save",
+    "sw": "Hifadhi"
+  },
+  "MyAccount.SAVED": {
+    "de": "Gespeichert",
+    "fr": "Enregistré",
+    "en": "Saved",
+    "sw": "Imehifadhiwa"
+  },
+  "MyAccount.FIRST_NAME": {
+    "de": "Vorname",
+    "fr": "Prénom",
+    "en": "First name",
+    "sw": "Jina la kwanza"
+  },
+  "MyAccount.LAST_NAME": {
+    "de": "Nachname",
+    "fr": "Nom",
+    "en": "Last name",
+    "sw": "Jina la ukoo"
+  },
+  "MyAccount.PASSWORD_CURRENT": {
+    "de": "Aktuelles Passwort",
+    "fr": "Mot de passe actuel",
+    "en": "Current password",
+    "sw": "Nenosiri la sasa"
+  },
+  "MyAccount.PASSWORD_NEW": {
+    "de": "Neues Passwort",
+    "fr": "Nouveau mot de passe",
+    "en": "New password",
+    "sw": "Nenosiri jipya"
+  },
+  "MyAccount.PASSWORD_SHOW": {
+    "de": "Passwort anzeigen",
+    "fr": "Afficher le mot de passe",
+    "en": "Show password",
+    "sw": "Onyesha nenosiri"
+  },
+  "MyAccount.PASSWORD_HIDE": {
+    "de": "Passwort verbergen",
+    "fr": "Masquer le mot de passe",
+    "en": "Hide password",
+    "sw": "Ficha nenosiri"
+  },
+  "MyAccount.PASSWORD_RULE_LENGTH": {
+    "de": "Mindestens 8 Zeichen",
+    "fr": "Au moins 8 caractères",
+    "en": "At least 8 characters",
+    "sw": "Angalau herufi 8"
+  },
+  "MyAccount.PASSWORD_RULE_DIGITS": {
+    "de": "Nicht nur Zahlen",
+    "fr": "Pas seulement des chiffres",
+    "en": "Not only digits",
+    "sw": "Si tarakimu tu"
+  },
+  "MyAccount.PASSWORD_CURRENT_MISSING": {
+    "de": "Gib dein aktuelles Passwort ein.",
+    "fr": "Saisis ton mot de passe actuel.",
+    "en": "Enter your current password.",
+    "sw": "Weka nenosiri lako la sasa."
+  },
+  "MyAccount.PASSWORD_RULE_MET": {
+    "de": "erfüllt",
+    "fr": "respectée",
+    "en": "met",
+    "sw": "imetimizwa"
+  },
+  "MyAccount.PASSWORD_RULE_UNMET": {
+    "de": "noch nicht erfüllt",
+    "fr": "pas encore respectée",
+    "en": "not met yet",
+    "sw": "bado haijatimizwa"
+  },
+  "MyAccount.PASSWORD_CHANGE_FAILED": {
+    "de": "Dein Passwort konnte nicht geändert werden. Prüfe deine Eingaben und versuche es noch einmal.",
+    "fr": "Ton mot de passe n’a pas pu être modifié. Vérifie ta saisie et réessaie.",
+    "en": "Your password could not be changed. Check your entries and try again.",
+    "sw": "Nenosiri lako halikuweza kubadilishwa. Kagua ulichoandika na ujaribu tena."
+  },
+  "MyAccount.NAME_SAVE_FAILED": {
+    "de": "Dein Name konnte nicht gespeichert werden. Versuche es noch einmal.",
+    "fr": "Ton nom n’a pas pu être enregistré. Réessaie.",
+    "en": "Your name could not be saved. Try again.",
+    "sw": "Jina lako halikuweza kuhifadhiwa. Jaribu tena."
+  },
+  "MyAccount.PASSWORD_CHANGED": {
+    "de": "Passwort geändert",
+    "fr": "Mot de passe modifié",
+    "en": "Password changed",
+    "sw": "Nenosiri limebadilishwa"
+  },
+  "MyAccount.FACTOR_ON": {
+    "de": "An",
+    "fr": "Activée",
+    "en": "On",
+    "sw": "Imewashwa"
+  },
+  "MyAccount.FACTOR_OFF": {
+    "de": "Aus",
+    "fr": "Désactivée",
+    "en": "Off",
+    "sw": "Imezimwa"
+  },
+  "MyAccount.FACTOR_BY_PASSKEY": {
+    "de": "Nach dem Passwort bestätigst du die Anmeldung mit deinem Passkey. Zusätzlich kannst du eine App einrichten.",
+    "fr": "Après le mot de passe, tu confirmes la connexion avec ton passkey. Tu peux configurer une application en plus.",
+    "en": "After your password, you confirm the sign-in with your passkey. You can also set up an app.",
+    "sw": "Baada ya nenosiri, unathibitisha kuingia kwa passkey yako. Unaweza pia kusanidi programu."
+  },
+  "MyAccount.FACTOR_WITH_PASSKEY": {
+    "de": "Passkey",
+    "fr": "Passkey",
+    "en": "Passkey",
+    "sw": "Passkey"
+  },
+  "MyAccount.FACTOR_BY_PASSKEY_ONLY": {
+    "de": "Nach dem Passwort bestätigst du die Anmeldung mit deinem Passkey.",
+    "fr": "Après le mot de passe, tu confirmes la connexion avec ton passkey.",
+    "en": "After your password, you confirm the sign-in with your passkey.",
+    "sw": "Baada ya nenosiri, unathibitisha kuingia kwa passkey yako."
+  },
+  "MyAccount.FACTOR_PASSKEY_HINT": {
+    "de": "Als zweiten Schritt kannst du einen Passkey hinzufügen.",
+    "fr": "Tu peux ajouter un passkey comme deuxième étape.",
+    "en": "You can add a passkey as your second step.",
+    "sw": "Unaweza kuongeza passkey kama hatua ya pili."
+  },
+  "MyAccount.FACTOR_UNAVAILABLE": {
+    "de": "Hier kann zurzeit kein zweiter Schritt eingerichtet werden.",
+    "fr": "Aucune deuxième étape ne peut être configurée ici pour le moment.",
+    "en": "No second step can be set up here at the moment.",
+    "sw": "Kwa sasa hakuna hatua ya pili inayoweza kusanidiwa hapa."
+  },
+  "MyAccount.FACTOR_ENABLE_FAILED": {
+    "de": "Die Bestätigung konnte nicht eingeschaltet werden. Prüfe den Code aus der App und versuche es noch einmal.",
+    "fr": "La validation n’a pas pu être activée. Vérifie le code de l’application et réessaie.",
+    "en": "The confirmation could not be switched on. Check the code from the app and try again.",
+    "sw": "Uthibitisho haukuweza kuwashwa. Kagua msimbo kutoka kwa programu na ujaribu tena."
+  },
+  "MyAccount.FACTOR_DISABLE_FAILED": {
+    "de": "Die Bestätigung konnte nicht ausgeschaltet werden. Versuche es noch einmal.",
+    "fr": "La validation n’a pas pu être désactivée. Réessaie.",
+    "en": "The confirmation could not be switched off. Try again.",
+    "sw": "Uthibitisho haukuweza kuzimwa. Jaribu tena."
+  },
+  "MyAccount.CODES_LOAD_FAILED": {
+    "de": "Deine Wiederherstellungscodes konnten nicht geladen werden.",
+    "fr": "Tes codes de récupération n’ont pas pu être chargés.",
+    "en": "Your recovery codes could not be loaded.",
+    "sw": "Misimbo yako ya urejeshaji haikuweza kupakiwa."
+  },
+  "MyAccount.CODES_NEW_FAILED": {
+    "de": "Neue Codes konnten nicht erstellt werden. Versuche es noch einmal.",
+    "fr": "Les nouveaux codes n’ont pas pu être créés. Réessaie.",
+    "en": "New codes could not be created. Try again.",
+    "sw": "Misimbo mipya haikuweza kuundwa. Jaribu tena."
+  },
+  "MyAccount.FACTOR_INTRO": {
+    "de": "Beim Anmelden gibst du zusätzlich einen Code ein, den dir eine App auf dem Handy zeigt.",
+    "fr": "À la connexion, tu saisis en plus un code affiché par une application sur ton téléphone.",
+    "en": "When you sign in, you also enter a code shown by an app on your phone.",
+    "sw": "Unapoingia, unaweka pia msimbo unaoonyeshwa na programu kwenye simu yako."
+  },
+  "MyAccount.FACTOR_SETUP": {
+    "de": "Einrichten",
+    "fr": "Configurer",
+    "en": "Set up",
+    "sw": "Sanidi"
+  },
+  "MyAccount.FACTOR_SETUP_FAILED": {
+    "de": "Die Einrichtung konnte nicht gestartet werden.",
+    "fr": "La configuration n’a pas pu être démarrée.",
+    "en": "The setup could not be started.",
+    "sw": "Usanidi haukuweza kuanzishwa."
+  },
+  "MyAccount.FACTOR_SCAN": {
+    "de": "Scanne den Code mit einer Authenticator-App, zum Beispiel von Google oder Microsoft.",
+    "fr": "Scanne le code avec une application d’authentification, par exemple de Google ou de Microsoft.",
+    "en": "Scan the code with an authenticator app, for example from Google or Microsoft.",
+    "sw": "Changanua msimbo kwa programu ya uthibitishaji, kwa mfano ya Google au Microsoft."
+  },
+  "MyAccount.FACTOR_QR_LABEL": {
+    "de": "QR-Code",
+    "fr": "Code QR",
+    "en": "QR code",
+    "sw": "Msimbo wa QR"
+  },
+  "MyAccount.FACTOR_CODE": {
+    "de": "Code aus der App",
+    "fr": "Code de l’application",
+    "en": "Code from the app",
+    "sw": "Msimbo kutoka kwa programu"
+  },
+  "MyAccount.FACTOR_NO_SCAN": {
+    "de": "Scannen geht nicht",
+    "fr": "Impossible de scanner",
+    "en": "I cannot scan",
+    "sw": "Siwezi kuchanganua"
+  },
+  "MyAccount.FACTOR_KEY": {
+    "de": "Schlüssel",
+    "fr": "Clé",
+    "en": "Key",
+    "sw": "Ufunguo"
+  },
+  "MyAccount.FACTOR_ENABLE": {
+    "de": "Einschalten",
+    "fr": "Activer",
+    "en": "Switch on",
+    "sw": "Washa"
+  },
+  "MyAccount.FACTOR_ENABLED": {
+    "de": "Die Bestätigung in zwei Schritten ist an.",
+    "fr": "La validation en deux étapes est activée.",
+    "en": "Two-step confirmation is on.",
+    "sw": "Uthibitisho wa hatua mbili umewashwa."
+  },
+  "MyAccount.FACTOR_ACTIVE": {
+    "de": "Du meldest dich mit Passwort und Code aus der App an.",
+    "fr": "Tu te connectes avec ton mot de passe et le code de l’application.",
+    "en": "You sign in with your password and the code from the app.",
+    "sw": "Unaingia kwa nenosiri na msimbo kutoka kwa programu."
+  },
+  "MyAccount.FACTOR_DISABLE": {
+    "de": "Ausschalten",
+    "fr": "Désactiver",
+    "en": "Switch off",
+    "sw": "Zima"
+  },
+  "MyAccount.FACTOR_DISABLE_TITLE": {
+    "de": "Bestätigung ausschalten?",
+    "fr": "Désactiver la validation ?",
+    "en": "Switch off the confirmation?",
+    "sw": "Zima uthibitisho?"
+  },
+  "MyAccount.FACTOR_DISABLE_TEXT": {
+    "de": "Danach reicht dein Passwort zum Anmelden. Die Wiederherstellungscodes verfallen.",
+    "fr": "Ensuite, ton mot de passe suffit pour te connecter. Les codes de récupération ne sont plus valables.",
+    "en": "Afterwards your password is enough to sign in. The recovery codes expire.",
+    "sw": "Baada ya hapo nenosiri lako linatosha kuingia. Misimbo ya urejeshaji itaisha."
+  },
+  "MyAccount.FACTOR_DISABLE_TEXT_PASSKEY": {
+    "de": "Danach gilt der Code aus der App nicht mehr. Deinen zweiten Schritt bestätigst du dann mit einem Passkey.",
+    "fr": "Ensuite, le code de l’application n’est plus valable. Tu confirmes la deuxième étape avec un passkey.",
+    "en": "Afterwards the code from the app no longer works. You confirm the second step with a passkey.",
+    "sw": "Baada ya hapo msimbo wa programu hautafanya kazi. Utathibitisha hatua ya pili kwa passkey."
+  },
+  "MyAccount.FACTOR_REQUIRED": {
+    "de": "Für dein Konto ist ein zweiter Schritt vorgeschrieben. Ausschalten kannst du ihn erst, wenn du einen Passkey hinzugefügt hast.",
+    "fr": "Une deuxième étape est obligatoire pour ton compte. Tu ne peux la désactiver qu’après avoir ajouté un passkey.",
+    "en": "Your account requires a second step. You can switch this off only after adding a passkey.",
+    "sw": "Akaunti yako inahitaji hatua ya pili. Unaweza kuizima tu baada ya kuongeza passkey."
+  },
+  "MyAccount.FACTOR_REQUIRED_ONLY": {
+    "de": "Für dein Konto ist ein zweiter Schritt vorgeschrieben. Du kannst ihn nicht ausschalten.",
+    "fr": "Une deuxième étape est obligatoire pour ton compte. Tu ne peux pas la désactiver.",
+    "en": "Your account requires a second step. You cannot switch it off.",
+    "sw": "Akaunti yako inahitaji hatua ya pili. Huwezi kuizima."
+  },
+  "MyAccount.CODES_TITLE": {
+    "de": "Wiederherstellungscodes",
+    "fr": "Codes de récupération",
+    "en": "Recovery codes",
+    "sw": "Misimbo ya urejeshaji"
+  },
+  "MyAccount.CODES_REMAINING": {
+    "de": "{{unused}} von {{total}} übrig",
+    "fr": "{{unused}} sur {{total}} restants",
+    "en": "{{unused}} of {{total}} left",
+    "sw": "{{unused}} kati ya {{total}} zimebaki"
+  },
+  "MyAccount.CODES_NEW": {
+    "de": "Neue erstellen",
+    "fr": "En créer de nouveaux",
+    "en": "Create new ones",
+    "sw": "Unda mpya"
+  },
+  "MyAccount.CODES_NEW_TITLE": {
+    "de": "Neue Codes erstellen?",
+    "fr": "Créer de nouveaux codes ?",
+    "en": "Create new codes?",
+    "sw": "Unda misimbo mipya?"
+  },
+  "MyAccount.CODES_NEW_TEXT": {
+    "de": "Die bisherigen Codes gelten dann nicht mehr.",
+    "fr": "Les codes actuels ne seront plus valables.",
+    "en": "The previous codes will no longer work.",
+    "sw": "Misimbo ya awali haitafanya kazi tena."
+  },
+  "MyAccount.CODES_NEW_CONFIRM": {
+    "de": "Erstellen",
+    "fr": "Créer",
+    "en": "Create",
+    "sw": "Unda"
+  },
+  "MyAccount.CODES_INTRO": {
+    "de": "Bewahre diese Codes sicher auf. Mit ihnen kommst du ins Konto, wenn dein Handy weg ist. Jeder gilt einmal.",
+    "fr": "Conserve ces codes en lieu sûr. Ils te donnent accès à ton compte si tu n’as plus ton téléphone. Chacun ne sert qu’une fois.",
+    "en": "Keep these codes somewhere safe. They get you into your account if your phone is gone. Each one works once.",
+    "sw": "Hifadhi misimbo hii mahali salama. Inakuwezesha kuingia kwenye akaunti ukipoteza simu. Kila mmoja unatumika mara moja."
+  },
+  "MyAccount.CODES_COPY": {
+    "de": "Alle kopieren",
+    "fr": "Tout copier",
+    "en": "Copy all",
+    "sw": "Nakili yote"
+  },
+  "MyAccount.CODES_COPIED": {
+    "de": "Codes kopiert",
+    "fr": "Codes copiés",
+    "en": "Codes copied",
+    "sw": "Misimbo imenakiliwa"
+  },
+  "MyAccount.CODES_COPY_FAILED": {
+    "de": "Kopieren hat nicht geklappt. Lade die Codes herunter oder schreibe sie ab.",
+    "fr": "La copie a échoué. Télécharge les codes ou recopie-les.",
+    "en": "Copying did not work. Download the codes or write them down.",
+    "sw": "Kunakili hakukufaulu. Pakua misimbo au iandike."
+  },
+  "MyAccount.CODES_DOWNLOAD": {
+    "de": "Herunterladen",
+    "fr": "Télécharger",
+    "en": "Download",
+    "sw": "Pakua"
+  },
+  "MyAccount.CODES_KEPT": {
+    "de": "Codes sind gespeichert",
+    "fr": "Les codes sont enregistrés",
+    "en": "I have saved the codes",
+    "sw": "Nimehifadhi misimbo"
+  },
+  "MyAccount.PASSKEYS_NONE": {
+    "de": "Keine",
+    "fr": "Aucun",
+    "en": "None",
+    "sw": "Hakuna"
+  },
+  "MyAccount.PASSKEYS_ONE": {
+    "de": "1 Gerät",
+    "fr": "1 appareil",
+    "en": "1 device",
+    "sw": "Kifaa 1"
+  },
+  "MyAccount.PASSKEYS_MANY": {
+    "de": "{{number}} Geräte",
+    "fr": "{{number}} appareils",
+    "en": "{{number}} devices",
+    "sw": "Vifaa {{number}}"
+  },
+  "MyAccount.PASSKEYS_INTRO": {
+    "de": "Damit meldest du dich ohne Passwort an, mit Fingerabdruck, Gesicht oder PIN.",
+    "fr": "Tu te connectes ainsi sans mot de passe, avec ton empreinte, ton visage ou un code PIN.",
+    "en": "Sign in without a password, with your fingerprint, face or PIN.",
+    "sw": "Ingia bila nenosiri, kwa alama ya kidole, uso au PIN."
+  },
+  "MyAccount.PASSKEY_UNNAMED": {
+    "de": "Passkey",
+    "fr": "Passkey",
+    "en": "Passkey",
+    "sw": "Passkey"
+  },
+  "MyAccount.PASSKEY_ADD": {
+    "de": "Passkey hinzufügen",
+    "fr": "Ajouter un passkey",
+    "en": "Add passkey",
+    "sw": "Ongeza passkey"
+  },
+  "MyAccount.PASSKEY_ADDED": {
+    "de": "Passkey hinzugefügt",
+    "fr": "Passkey ajouté",
+    "en": "Passkey added",
+    "sw": "Passkey imeongezwa"
+  },
+  "MyAccount.PASSKEY_CANCELLED": {
+    "de": "Du hast den Vorgang abgebrochen.",
+    "fr": "Tu as annulé l’opération.",
+    "en": "You cancelled the operation.",
+    "sw": "Umeghairi operesheni."
+  },
+  "MyAccount.PASSKEY_UNSUPPORTED": {
+    "de": "Dieser Browser unterstützt keine Passkeys.",
+    "fr": "Ce navigateur ne prend pas en charge les passkeys.",
+    "en": "This browser does not support passkeys.",
+    "sw": "Kivinjari hiki hakitumii passkeys."
+  },
+  "MyAccount.PASSKEY_LAST_USED": {
+    "de": "Zuletzt benutzt am {{date}}",
+    "fr": "Dernière utilisation le {{date}}",
+    "en": "Last used on {{date}}",
+    "sw": "Ilitumika mara ya mwisho tarehe {{date}}"
+  },
+  "MyAccount.PASSKEY_ADDED_ON": {
+    "de": "Hinzugefügt am {{date}}",
+    "fr": "Ajouté le {{date}}",
+    "en": "Added on {{date}}",
+    "sw": "Iliongezwa tarehe {{date}}"
+  },
+  "MyAccount.PASSKEY_REMOVE_LABEL": {
+    "de": "{{name}} entfernen",
+    "fr": "Retirer {{name}}",
+    "en": "Remove {{name}}",
+    "sw": "Ondoa {{name}}"
+  },
+  "MyAccount.PASSKEY_REMOVE_TITLE": {
+    "de": "Passkey entfernen?",
+    "fr": "Retirer le passkey ?",
+    "en": "Remove passkey?",
+    "sw": "Ondoa passkey?"
+  },
+  "MyAccount.PASSKEY_REMOVE_TEXT": {
+    "de": "Mit diesem Passkey kannst du dich danach nicht mehr anmelden.",
+    "fr": "Tu ne pourras plus te connecter avec ce passkey.",
+    "en": "You can no longer sign in with this passkey afterwards.",
+    "sw": "Hutaweza tena kuingia kwa passkey hii."
+  },
+  "MyAccount.PASSKEY_REMOVE_TEXT_LAST": {
+    "de": "Mit diesem Passkey kannst du dich danach nicht mehr anmelden. Die Bestätigung in zwei Schritten ist dann aus: Dein Passwort allein reicht zum Anmelden.",
+    "fr": "Tu ne pourras plus te connecter avec ce passkey. La validation en deux étapes sera alors désactivée : ton mot de passe seul suffira pour te connecter.",
+    "en": "You can no longer sign in with this passkey afterwards. Two-step confirmation is then off: your password alone signs you in.",
+    "sw": "Hutaweza tena kuingia kwa passkey hii. Uthibitisho wa hatua mbili utazimwa: nenosiri lako pekee litatosha kuingia."
+  },
+  "MyAccount.PASSKEY_ADD_FAILED": {
+    "de": "Der Passkey konnte nicht hinzugefügt werden. Versuche es noch einmal.",
+    "fr": "Le passkey n’a pas pu être ajouté. Réessaie.",
+    "en": "The passkey could not be added. Try again.",
+    "sw": "Passkey haikuweza kuongezwa. Jaribu tena."
+  },
+  "MyAccount.PASSKEY_REMOVE_FAILED": {
+    "de": "Der Passkey konnte nicht entfernt werden. Versuche es noch einmal.",
+    "fr": "Le passkey n’a pas pu être retiré. Réessaie.",
+    "en": "The passkey could not be removed. Try again.",
+    "sw": "Passkey haikuweza kuondolewa. Jaribu tena."
+  },
+  "MyAccount.PASSKEY_REMOVE_CONFIRM": {
+    "de": "Entfernen",
+    "fr": "Retirer",
+    "en": "Remove",
+    "sw": "Ondoa"
+  },
+  "MyAccount.PASSKEY_REMOVED": {
+    "de": "Passkey entfernt",
+    "fr": "Passkey retiré",
+    "en": "Passkey removed",
+    "sw": "Passkey imeondolewa"
+  },
+  "MyAccount.PASSKEY_REQUIRED": {
+    "de": "Für dein Konto ist ein zweiter Schritt vorgeschrieben. Entfernen kannst du diesen Passkey erst, wenn du einen weiteren zweiten Schritt eingerichtet hast.",
+    "fr": "Une deuxième étape est obligatoire pour ton compte. Tu ne peux retirer ce passkey qu’après avoir configuré une autre deuxième étape.",
+    "en": "Your account requires a second step. You can remove this passkey only after setting up another second step.",
+    "sw": "Akaunti yako inahitaji hatua ya pili. Unaweza kuondoa passkey hii tu baada ya kusanidi hatua nyingine ya pili."
+  },
+  "MyAccount.CONNECTED": {
+    "de": "Verbunden",
+    "fr": "Lié",
+    "en": "Connected",
+    "sw": "Imeunganishwa"
+  },
+  "MyAccount.NOT_CONNECTED": {
+    "de": "Nicht verbunden",
+    "fr": "Non lié",
+    "en": "Not connected",
+    "sw": "Haijaunganishwa"
+  },
+  "MyAccount.CONNECT": {
+    "de": "Verbinden",
+    "fr": "Lier",
+    "en": "Connect",
+    "sw": "Unganisha"
+  },
+  "MyAccount.CONNECT_FAILED": {
+    "de": "Das Verbinden hat nicht geklappt. Versuche es noch einmal.",
+    "fr": "La liaison a échoué. Réessaie.",
+    "en": "Connecting did not work. Try again.",
+    "sw": "Kuunganisha hakukufaulu. Jaribu tena."
+  },
+  "MyAccount.DISCONNECT": {
+    "de": "Trennen",
+    "fr": "Délier",
+    "en": "Disconnect",
+    "sw": "Tenganisha"
+  },
+  "MyAccount.DISCONNECT_TITLE": {
+    "de": "Verbindung trennen?",
+    "fr": "Délier le compte ?",
+    "en": "Disconnect?",
+    "sw": "Tenganisha?"
+  },
+  "MyAccount.DISCONNECT_TEXT": {
+    "de": "Danach kannst du dich nicht mehr mit {{provider}} anmelden.",
+    "fr": "Tu ne pourras plus te connecter avec {{provider}}.",
+    "en": "Afterwards you can no longer sign in with {{provider}}.",
+    "sw": "Baada ya hapo hutaweza tena kuingia kwa {{provider}}."
+  },
+  "MyAccount.DISCONNECT_TEXT_ONE_OF": {
+    "de": "Das {{provider}}-Konto {{account}} wird getrennt. Mit einem anderen verbundenen {{provider}}-Konto kannst du dich weiterhin anmelden.",
+    "fr": "Le compte {{provider}} {{account}} sera délié. Tu pourras toujours te connecter avec un autre compte {{provider}} lié.",
+    "en": "The {{provider}} account {{account}} is disconnected. You can still sign in with another connected {{provider}} account.",
+    "sw": "Akaunti ya {{provider}} {{account}} itatenganishwa. Bado unaweza kuingia kwa akaunti nyingine ya {{provider}} iliyounganishwa."
+  },
+  "MyAccount.DISCONNECT_FAILED": {
+    "de": "Die Verbindung konnte nicht getrennt werden. Versuche es noch einmal.",
+    "fr": "La liaison n’a pas pu être retirée. Réessaie.",
+    "en": "The account could not be disconnected. Try again.",
+    "sw": "Muunganisho haukuweza kutenganishwa. Jaribu tena."
+  },
+  "MyAccount.DISCONNECT_LAST": {
+    "de": "Ohne {{provider}} kämst du nicht mehr ins Konto. Die Verbindung bleibt bestehen.",
+    "fr": "Sans {{provider}}, tu n’aurais plus accès à ton compte. La liaison est conservée.",
+    "en": "Without {{provider}} you could no longer get into your account. The connection is kept.",
+    "sw": "Bila {{provider}} hutaweza tena kuingia kwenye akaunti. Muunganisho unabaki."
+  },
+  "MyAccount.PRIVACY_UNSET": {
+    "de": "Nicht gewählt",
+    "fr": "Pas encore choisi",
+    "en": "Not chosen",
+    "sw": "Haijachaguliwa"
+  },
+  "MyAccount.PRIVACY_NECESSARY": {
+    "de": "Nur notwendige",
+    "fr": "Nécessaires seulement",
+    "en": "Only necessary",
+    "sw": "Muhimu tu"
+  },
+  "MyAccount.PRIVACY_PARTLY": {
+    "de": "Teilweise erlaubt",
+    "fr": "Partiellement autorisé",
+    "en": "Partly allowed",
+    "sw": "Imeruhusiwa kwa sehemu"
+  },
+  "MyAccount.PRIVACY_ALL": {
+    "de": "Alles erlaubt",
+    "fr": "Tout autorisé",
+    "en": "All allowed",
+    "sw": "Yote yameruhusiwa"
+  },
+  "MyAccount.PRIVACY_SAVING": {
+    "de": "Wird gespeichert…",
+    "fr": "Enregistrement…",
+    "en": "Saving…",
+    "sw": "Inahifadhi…"
+  },
+  "MyAccount.PRIVACY_NOT_SAVED": {
+    "de": "Nicht gespeichert",
+    "fr": "Non enregistré",
+    "en": "Not saved",
+    "sw": "Haijahifadhiwa"
+  },
+  "MyAccount.PRIVACY_NECESSARY_CHOICE": {
+    "de": "Nur notwendige Funktionen",
+    "fr": "Fonctions nécessaires seulement",
+    "en": "Necessary functions only",
+    "sw": "Vitendaji muhimu tu"
+  },
+  "MyAccount.PRIVACY_ALL_CHOICE": {
+    "de": "Alle erlauben",
+    "fr": "Tout autoriser",
+    "en": "Allow all",
+    "sw": "Ruhusu yote"
+  },
+  "MyAccount.PRIVACY_CURRENT": {
+    "de": "Zurzeit erlaubt: {{purposes}}",
+    "fr": "Autorisé actuellement : {{purposes}}",
+    "en": "Currently allowed: {{purposes}}",
+    "sw": "Kwa sasa yameruhusiwa: {{purposes}}"
+  },
+  "MyAccount.PRIVACY_SAVE_FAILED": {
+    "de": "Deine Auswahl konnte nicht gespeichert werden. Optionale Dienste bleiben ausgeschaltet.",
+    "fr": "Ton choix n’a pas pu être enregistré. Les services facultatifs restent désactivés.",
+    "en": "Your choice could not be saved. Optional services remain off.",
+    "sw": "Chaguo lako halikuweza kuhifadhiwa. Huduma za hiari zitaendelea kuzimwa."
+  },
+  "MyAccount.PRIVACY_SAVE_FAILED_GRANTS": {
+    "de": "Deine Auswahl konnte nicht gespeichert werden. Was du früher erlaubt hast, gilt weiter.",
+    "fr": "Ton choix n’a pas pu être enregistré. Ce que tu avais autorisé reste valable.",
+    "en": "Your choice could not be saved. What you allowed before still applies.",
+    "sw": "Chaguo lako halikuweza kuhifadhiwa. Uliyoruhusu awali bado yanatumika."
+  },
+  "MyAccount.PRIVACY_STATEMENT": {
+    "de": "Datenschutzerklärung",
+    "fr": "Politique de confidentialité",
+    "en": "Privacy statement",
+    "sw": "Taarifa ya faragha"
+  },
+  "MyAccount.COOKIE_STATEMENT": {
+    "de": "Cookie-Richtlinie",
+    "fr": "Politique relative aux cookies",
+    "en": "Cookie statement",
+    "sw": "Taarifa ya vidakuzi"
+  },
+  "MyAccount.STATEMENT_LOADING": {
+    "de": "Wird geladen…",
+    "fr": "Chargement…",
+    "en": "Loading…",
+    "sw": "Inapakia…"
+  },
+  "MyAccount.PRIVACY_STATEMENT_UNAVAILABLE": {
+    "de": "Die Datenschutzerklärung ist derzeit nicht verfügbar.",
+    "fr": "La politique de confidentialité n’est pas disponible pour le moment.",
+    "en": "The privacy statement is currently unavailable.",
+    "sw": "Taarifa ya faragha haipatikani kwa sasa."
+  },
+  "MyAccount.COOKIE_STATEMENT_UNAVAILABLE": {
+    "de": "Die Cookie-Richtlinie ist derzeit nicht verfügbar.",
+    "fr": "La politique relative aux cookies n’est pas disponible pour le moment.",
+    "en": "The cookie statement is currently unavailable.",
+    "sw": "Taarifa ya vidakuzi haipatikani kwa sasa."
+  },
+  "MyAccount.RECOVERY_WARNING": {
+    "de": "Du hast dich mit einem Wiederherstellungscode angemeldet. Prüfe deine Anmeldung, richte eine Authenticator-App oder einen Passkey ein und erstelle neue Codes.",
+    "fr": "Tu t’es connecté avec un code de récupération. Vérifie ta connexion, configure une application d’authentification ou un passkey et crée de nouveaux codes.",
+    "en": "You signed in with a recovery code. Check your sign-in settings, set up an authenticator app or a passkey, and create new codes.",
+    "sw": "Uliingia kwa msimbo wa urejeshaji. Kagua mipangilio ya kuingia, sanidi programu ya uthibitishaji au passkey, na uunde misimbo mipya."
+  },
+  "MyAccount.WEAK_LOGIN_WARNING": {
+    "de": "Deinem Konto fehlt ein zweiter Schritt. Richte eine Authenticator-App oder einen Passkey ein.",
+    "fr": "Il manque une deuxième étape à ton compte. Configure une application d’authentification ou un passkey.",
+    "en": "Your account is missing a second step. Set up an authenticator app or a passkey.",
+    "sw": "Akaunti yako inakosa hatua ya pili. Sanidi programu ya uthibitishaji au passkey."
+  },
+  "MyAccount.RECOVERY_WARNING_PASSKEY": {
+    "de": "Du hast dich mit einem Wiederherstellungscode angemeldet. Prüfe deine Anmeldung, richte einen Passkey ein und erstelle neue Codes.",
+    "fr": "Tu t’es connecté avec un code de récupération. Vérifie ta connexion, configure un passkey et crée de nouveaux codes.",
+    "en": "You signed in with a recovery code. Check your sign-in settings, set up a passkey, and create new codes.",
+    "sw": "Uliingia kwa msimbo wa urejeshaji. Kagua mipangilio ya kuingia, sanidi passkey, na uunde misimbo mipya."
+  },
+  "MyAccount.WEAK_LOGIN_WARNING_PASSKEY": {
+    "de": "Deinem Konto fehlt ein zweiter Schritt. Richte einen Passkey ein.",
+    "fr": "Il manque une deuxième étape à ton compte. Configure un passkey.",
+    "en": "Your account is missing a second step. Set up a passkey.",
+    "sw": "Akaunti yako inakosa hatua ya pili. Sanidi passkey."
   }
 };

@@ -6,6 +6,7 @@ import { ChatGrantsEntry, ConsentProposeEntry, ConsentReadEntry } from './grants
 import { ModelPicker } from '../src/chat/ModelPicker';
 import { ReceiptCaptureCard } from '../src/receipts/ReceiptCaptureCard';
 import { billingEntries } from './billingEntries';
+import AccountSelfEntry from './accountEntry';
 import i18next from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { createUiCoreTranslations } from '../src/i18n/uiCoreTranslations';
@@ -1076,6 +1077,7 @@ export const entries = [
   { id: 'chat-long-thread', label: 'Chat / Long thread (layout cost)', Component: ChatLongThreadEntry, fullViewport: true },
   { id: 'receipts-capture', label: 'Receipts / Capture card', Component: ReceiptsEntry },
   { id: 'setup-wizard', label: 'Auth / Setup wizard', Component: SetupWizardEntry, fullViewport: true },
+  { id: 'account-self', label: 'Auth / My account', Component: AccountSelfEntry, fullViewport: true },
   { id: 'privacy', label: 'Privacy / Shared choices', Component: PrivacyEntry, fullViewport: true },
   { id: 'public-footer', label: 'Privacy / Public footer + menu', Component: PublicFooterEntry, fullViewport: true },
 ];

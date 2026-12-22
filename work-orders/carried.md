@@ -47,6 +47,28 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-22 | UCM-NOTIF-19 | tests/NotificationSettingsRows.test.jsx | The selection with only one of the two pairs is not checked for its option list, and these branches are untested: push enable failing without 409, content choice failing, the revert that fails itself, the reload after a failed save (the pending-save test never reaches the revert). | defect |
 | 2026-12-22 | UCM-NOTIF-19 | tests/NotificationBellGroups.test.jsx, src/notifications/feedEntryDates.js | No test pins the day count across a clock change or an impossible date, and the due date read from the entry content is not asserted. | defect |
 | 2026-12-22 | UCM-NOTIF-19 | src/notifications/NotificationBellPanel.jsx | The feed offers no first-load flag, so a bell opened before the first page arrives shows the up-to-date text for a moment. | nit |
+| 2026-12-22 | UCM-AUTH-21 | tests/myAccountPage.test.jsx | No test switches the signed-in account, so removing the per-account keys of the page and its topics keeps the suite green while the previous account's draft, codes, passkeys or connections could stay on screen. | defect |
+| 2026-12-22 | UCM-AUTH-21 | tests/accountLanguage.test.jsx | The skip of a superseded language save before it is sent is not pinned: no test queues a save and then changes the account. | defect |
+| 2026-12-22 | UCM-AUTH-21 | tests/accountLanguage.test.jsx | No case for a visitor who chooses while loading, gets no user and signs in later; the choice must not be written to the account. | defect |
+| 2026-12-22 | UCM-AUTH-21 | tests/myAccountSignIn.test.jsx | No assertion that the profile is read again after switching the second step on or off or after adding or removing a passkey. | defect |
+| 2026-12-22 | UCM-AUTH-21 | tests/myAccountSignIn.test.jsx | With two accounts of one provider the disconnect of the second is never confirmed, so disconnecting the first one instead would pass. | defect |
+| 2026-12-22 | UCM-AUTH-21 | tests/myAccountSignIn.test.jsx | Failures of switching off the second step, creating new recovery codes and requesting the setup key are untested. | defect |
+| 2026-12-22 | UCM-AUTH-21 | tests/myAccountSignIn.test.jsx | A rejected passkey removal and a passkey add that fails for another reason than cancel are untested. | defect |
+| 2026-12-22 | UCM-AUTH-21 | tests/myAccountSignIn.test.jsx | Removing a stale error from the connect return address, a rejected connect and the unlock on pageshow are untested. | defect |
+| 2026-12-22 | UCM-AUTH-21 | tests/myAccountSignIn.test.jsx | No case with mfa_recovery_codes false, so showing the codes step to an app without recovery codes would pass. | defect |
+| 2026-12-22 | UCM-AUTH-21 | tests/myAccountSignIn.test.jsx | The project-wide required_auth_factor_count of 2 is untested; only the user count and two_factor_required are exercised. | defect |
+| 2026-12-22 | UCM-AUTH-21 | src/index.js | The new public exports have no export test. | nit |
+| 2026-12-22 | UCM-AUTH-21 | tests/myAccountPage.test.jsx | The former-address fallbacks without password change or two-step, the filter against built-in row keys and the function forms of the app props are untested. | nit |
+| 2026-12-22 | UCM-AUTH-21 | tests/myAccountSignIn.test.jsx | Each password rule hint is asserted in one direction only. | nit |
+| 2026-12-22 | UCM-AUTH-21 | tests/myAccountPage.test.jsx | The case for the unchanged old account page mocks the old components and cannot fail for this change. | nit |
+| 2026-12-22 | UCM-AUTH-21 | tests/myAccountPage.test.jsx | The it.each over one and two required factors asserts the same text twice. | nit |
+| 2026-12-22 | UCM-AUTH-21 | src/i18n/authTranslations.ts | The MyAccount texts (about 750 lines) were appended to an already oversized auth bundle; move them into a module of their own. | nit |
+| 2026-12-22 | UCM-AUTH-21 | tests/myAccountSignIn.test.jsx | The file is well over 400 lines and covers five topics; split it by topic. | nit |
+| 2026-12-22 | UCM-AUTH-21 | src/account/AccountPasskeySettings.jsx, src/account/AccountConnectionSettings.jsx, src/account/AccountTwoFactorSettings.jsx | Keyboard focus falls to the page body after a confirmed destructive step and after leaving the setup steps. | nit |
+| 2026-12-22 | UCM-AUTH-21 | src/account/MyAccountPage.jsx, src/account/AccountRows.jsx | The open profile row is a region named like the section around it, giving two identically named landmarks. | nit |
+| 2026-12-22 | UCM-AUTH-21 | src/account/MyAccountPage.jsx | At 375 px a long e-mail address or name in the profile header is cut off and cannot be read anywhere on the page. | nit |
+| 2026-12-22 | UCM-AUTH-21 | src/account/AccountPasswordSettings.jsx | The show/hide password icon buttons have an accessible name but no tooltip. | nit |
+| 2026-12-22 | UCM-AUTH-21 | src/account/AccountPrivacySettings.jsx | Arrow keys with Alt or Meta are swallowed while a privacy radio has focus, so Alt+Left does not go back there. | nit |
 
 ## Resolved
 

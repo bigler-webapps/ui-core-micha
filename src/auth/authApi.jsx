@@ -330,6 +330,38 @@ export async function generateRecoveryCodes() {
 }
 
 // -----------------------------
+// Connected accounts (Google, Microsoft)
+// -----------------------------
+
+/** The provider accounts connected to the signed-in account: `[{ uid, display, provider: { id, name } }]`. */
+export async function fetchConnectedAccounts() {
+  try {
+    const res = await apiClient.get(`${HEADLESS_BASE}/account/providers`);
+    const accounts = res.data?.data;
+    // Anything else is not a list of connections and must not be read as "none connected".
+    if (!Array.isArray(accounts)) throw new Error('Auth.CONNECTIONS_LIST_FAILED');
+    return accounts;
+  } catch (error) {
+    throw normaliseApiError(error, 'Auth.CONNECTIONS_LIST_FAILED');
+  }
+}
+
+/**
+ * Disconnects one provider account and returns the remaining list. The server refuses to remove the last way in
+ * (`error.code`: `no_password`, `no_verified_email` or `disconnect_last`).
+ */
+export async function disconnectAccount(provider, account) {
+  try {
+    const res = await apiClient.delete(`${HEADLESS_BASE}/account/providers`, {
+      data: { provider, account },
+    });
+    return Array.isArray(res.data?.data) ? res.data.data : [];
+  } catch (error) {
+    throw normaliseApiError(error, 'Auth.SOCIAL_DISCONNECT_FAILED');
+  }
+}
+
+// -----------------------------
 // Invitations & Access Codes
 // -----------------------------
 

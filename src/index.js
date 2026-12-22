@@ -156,6 +156,16 @@ export { CompleteNameStep } from './onboarding/steps/CompleteNameStep';
 export { BrowserPushStep } from './onboarding/steps/BrowserPushStep';
 export { PwaInstallStep } from './onboarding/steps/PwaInstallStep';
 
+// --- 9.1 "My account" (beside AccountPage): the page, each topic on its own, the shared language way ---
+export { MyAccountPage } from './account/MyAccountPage';
+export { AccountNameSettings } from './account/AccountNameSettings';
+export { AccountPasswordSettings } from './account/AccountPasswordSettings';
+export { AccountTwoFactorSettings } from './account/AccountTwoFactorSettings';
+export { AccountPasskeySettings } from './account/AccountPasskeySettings';
+export { AccountConnectionSettings } from './account/AccountConnectionSettings';
+export { AccountPrivacySettings } from './account/AccountPrivacySettings';
+export { useAccountLanguage } from './account/useAccountLanguage';
+
 // --- 10. Translations ---
 export { notificationsTranslations } from './i18n/notificationsTranslations';
 export { onboardingTranslations } from './i18n/onboardingTranslations';

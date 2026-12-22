@@ -98,3 +98,54 @@ Row UCM-AUTH-21. The push to `main` publishes the next minor version (normal flo
 Gate #1 approved by the operator 2026-12-22 (handover table in the coordinating session local_06532bbc-1b03-477d-b91a-1787f8fdbf74, "Kannst du diese koordinieren?", this order listed as "hier, sofort, gleichzeitig mit DCM-AUTH-17"); implemented on this computer, in parallel with DCM-AUTH-17.
 
 ## Completion
+
+
+<!-- acceptance:begin -->
+Acceptance (local-stack, http://127.0.0.1:5140; derived cause: none)
+
+| ID | Type | Status | Run time | Evidence | Reason |
+|---|---|---|---|---|---|
+| UCM-AUTH-21-T1 | T | pass | 2026-12-22 20:51 | .claude/scratch/acceptance-UCM-AUTH-21 @15149c8+d8e2bc26; scope frontend, 1 tests, batched x5; shared batch wall 11.88s; reported test time 18.02s; files/classes: tests/AccountPage.profileStatements.test.jsx 0.58s, tests/AccountPage.test.jsx 1.06s, tests/AccountPagePrivacyMode.test.jsx 1.41s, tests/NotificationSettings.test.jsx 1.38s, tests/NotificationSettingsRows.test.jsx 2.24s, tests/ProfileComponent.refresh.test.jsx 1.00s, tests/accountLanguage.test.jsx 0.92s, tests/accountPageGroups.test.jsx 0.39s, tests/myAccountPage.test.jsx 3.04s, tests/myAccountPrivacy.test.jsx 1.77s, tests/myAccountSignIn.test.jsx 4.24s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| UCM-AUTH-21-T2 | T | pass | 2026-12-22 20:51 | .claude/scratch/acceptance-UCM-AUTH-21 @15149c8+d8e2bc26; scope frontend, 1 tests, batched x5; shared batch wall 11.88s; reported test time 18.02s; files/classes: tests/AccountPage.profileStatements.test.jsx 0.58s, tests/AccountPage.test.jsx 1.06s, tests/AccountPagePrivacyMode.test.jsx 1.41s, tests/NotificationSettings.test.jsx 1.38s, tests/NotificationSettingsRows.test.jsx 2.24s, tests/ProfileComponent.refresh.test.jsx 1.00s, tests/accountLanguage.test.jsx 0.92s, tests/accountPageGroups.test.jsx 0.39s, tests/myAccountPage.test.jsx 3.04s, tests/myAccountPrivacy.test.jsx 1.77s, tests/myAccountSignIn.test.jsx 4.24s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| UCM-AUTH-21-T3 | T | pass | 2026-12-22 20:51 | .claude/scratch/acceptance-UCM-AUTH-21 @15149c8+d8e2bc26; scope frontend, 1 tests, batched x5; shared batch wall 11.88s; reported test time 18.02s; files/classes: tests/AccountPage.profileStatements.test.jsx 0.58s, tests/AccountPage.test.jsx 1.06s, tests/AccountPagePrivacyMode.test.jsx 1.41s, tests/NotificationSettings.test.jsx 1.38s, tests/NotificationSettingsRows.test.jsx 2.24s, tests/ProfileComponent.refresh.test.jsx 1.00s, tests/accountLanguage.test.jsx 0.92s, tests/accountPageGroups.test.jsx 0.39s, tests/myAccountPage.test.jsx 3.04s, tests/myAccountPrivacy.test.jsx 1.77s, tests/myAccountSignIn.test.jsx 4.24s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| UCM-AUTH-21-T4 | T | pass | 2026-12-22 20:51 | .claude/scratch/acceptance-UCM-AUTH-21 @15149c8+d8e2bc26; scope frontend, 1 tests, batched x5; shared batch wall 11.88s; reported test time 18.02s; files/classes: tests/AccountPage.profileStatements.test.jsx 0.58s, tests/AccountPage.test.jsx 1.06s, tests/AccountPagePrivacyMode.test.jsx 1.41s, tests/NotificationSettings.test.jsx 1.38s, tests/NotificationSettingsRows.test.jsx 2.24s, tests/ProfileComponent.refresh.test.jsx 1.00s, tests/accountLanguage.test.jsx 0.92s, tests/accountPageGroups.test.jsx 0.39s, tests/myAccountPage.test.jsx 3.04s, tests/myAccountPrivacy.test.jsx 1.77s, tests/myAccountSignIn.test.jsx 4.24s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| UCM-AUTH-21-T5 | T | pass | 2026-12-22 20:51 | .claude/scratch/acceptance-UCM-AUTH-21 @15149c8+d8e2bc26; scope frontend, 7 tests, batched x5; shared batch wall 11.88s; reported test time 18.02s; files/classes: tests/AccountPage.profileStatements.test.jsx 0.58s, tests/AccountPage.test.jsx 1.06s, tests/AccountPagePrivacyMode.test.jsx 1.41s, tests/NotificationSettings.test.jsx 1.38s, tests/NotificationSettingsRows.test.jsx 2.24s, tests/ProfileComponent.refresh.test.jsx 1.00s, tests/accountLanguage.test.jsx 0.92s, tests/accountPageGroups.test.jsx 0.39s, tests/myAccountPage.test.jsx 3.04s, tests/myAccountPrivacy.test.jsx 1.77s, tests/myAccountSignIn.test.jsx 4.24s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| ACC-K01 | V | pass | 2026-12-22 20:52 | .claude/scratch/acceptance-UCM-AUTH-21 | one column at 375, two at 1280 with level tops; every row shows topic and state, no ellipsis |
+| ACC-K02 | V | pass | 2026-12-22 20:52 | .claude/scratch/acceptance-UCM-AUTH-21 | Profil row open with first name, last name and filled Speichern at both widths; other rows closed |
+| ACC-K03 | V | pass | 2026-12-22 20:52 | .claude/scratch/acceptance-UCM-AUTH-21 | QR code, code field, Scannen geht nicht, Einschalten and Abbrechen at both widths |
+| ACC-K04 | V | pass | 2026-12-22 20:52 | .claude/scratch/acceptance-UCM-AUTH-21 | message that two-step is on, ten codes in a block, copy and download, filled button confirming they are kept |
+| ACC-K05 | V | pass | 2026-12-22 20:52 | .claude/scratch/acceptance-UCM-AUTH-21 | sentence explaining passkeys, device with last use and remove icon button, add button at both widths |
+| ACC-K06 | V | pass | 2026-12-22 20:52 | .claude/scratch/acceptance-UCM-AUTH-21 | Google connected with Trennen, Microsoft not connected with Verbinden, sign and state each |
+| ACC-K07 | V | pass | 2026-12-22 20:52 | .claude/scratch/acceptance-UCM-AUTH-21 | two choices with one selected, optional purposes beneath Alle erlauben, privacy statement link |
+<!-- acceptance:end -->
+
+<!-- closeout:begin -->
+Close-out (generated by closeout_render.py from records; edit only outside these markers)
+
+- Tier: 2
+- Tests: gate frontend: affected set GREEN listed 32 green 32 red 0 flaky-known 0 (source: .claude/scratch/test-gate/ui-core-micha/UCM-AUTH-21/frontend.json)
+- Acceptance: 12 pass, 0 fail, 0 unclear (source: ui-core-micha/work-orders/UCM-AUTH-21.md, acceptance block)
+- Review: native/claude-sonnet-5-6 · lenses: requirements, engineering, tests, ui_review · 64 raised · 61 accepted · worst accepted: defect (source: .claude/scratch/review-quality/ledger.jsonl, .claude/scratch/review-UCM-AUTH-21-r1/collected.json, .claude/scratch/review-UCM-AUTH-21-r2/collected.json)
+- Findings not accepted: 7a3ccab0 nit by_design; 04f8daf2 nit by_design; 47c1a62b defect by_design [Judgement: add per-finding reason text]
+- Carried: opened f81e8270, a05c09fc, 886205ca, 019d4591, 74889d5b, 2d843179, d59bfe34, 85ed2fab, a764f2e0, 4b2806ab, c477efcb, 18ba9b39, 4e0dc9e9, 95180aeb, e44ee062, edea5251, ef9f0ae8, 2ead8df2, 05683df7, e6998dbf, 26eaed76, 3b9f1bb5; resolved none (source: ui-core-micha/work-orders/carried.md)
+- Runtime/model: native/claude-sonnet-5-6
+- Part B: accurate | errors: ...
+- Lessons learned: JUDGEMENT: add lessons learned
+<!-- closeout:end -->
+
+Part B: accurate
+
+Findings not accepted: `7a3ccab0` each topic exported for itself holds its own copy of its state, which is what a standalone export is for. `04f8daf2` Part A asks for texts with du and tu; an app with formal German uses the existing variant switch of the package. `47c1a62b` a first password for an account without one is an explicit non-goal (DCM-AUTH-18). Outside the ledger: the UI lens note that it did not judge prototype parity is covered by the V rows.
+
+Built differently from or left out of the Envelope:
+- The two-step row shows «Passkey», not «Aus», for an account with a passkey and no authenticator app: the server asks for the passkey as the second step after the password.
+- Part A, in scope, still names «the calls for ... the first password»; the non-goals exclude a first password, so only the two connection calls exist.
+- The statement texts of an app stand in the opened profile row only without a `PrivacyProvider`; `showProfileStatements={false}` hides them, as on the old page.
+- The privacy choice does not change on arrow keys (they move the focus); click and Space select.
+- Without authenticator apps the security notices lead to the passkeys row.
+
+Review rounds: two, with all four lenses as native last resort (codex quota hold, Claude subscription at the weekly worker limit, Claude API above its pace, Gemini routes not installed). No blocker in either round. Round 1 findings were fixed in one writer pass before the closing round. Of the closing round, three defects were fixed in a last writer pass and the rest is in `work-orders/carried.md`, plus one note of the Orchestrator on the arrow keys.
+
+Self-check of the edit after the closing review: three small fixes of reviewed findings (`746a86bd` statement texts in the profile row, `95483380` arrow keys, `381217bf` notice target), with their tests, texts, CHANGELOG and README lines. Inspected by the Orchestrator; no permission, data contract or existing export changes. Rerun afterwards: affected set GREEN 32/32 (341 tests), acceptance 12 of 12 pass with fresh captures at 375 and 1280 px.
+
+Lessons learned: a preview row for a state the prototype does not draw needs a written text in the Envelope; «keeps» items without a drawing were the one requirement the first pass and the first review round both missed.

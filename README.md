@@ -10,6 +10,17 @@ To add an entry, create a small component in `dev/entries.jsx` and append it to 
 
 Spread `uiCoreTranslations` into the default i18n namespace as the supported aggregate; per-feature translation exports remain available to selective apps that accept responsibility for pairing every adopted feature with its bundle.
 
+## My account (opt-in)
+
+`MyAccountPage` shows everything a person sets for themself: name, password, two-step confirmation, passkeys,
+Google and Microsoft, notifications, privacy and the app's own rows. `AccountPage` stays for managing other people.
+Its props are `appName`, `appRows`, `profileContent`, `notifications` and `showProfileStatements`; each topic
+(`Account...Settings`) and the language hook `useAccountLanguage` are exported on their own. The guide for moving an
+app over is in `CHANGELOG.md` under 5.3.0. The harness shows it at `?fixture=start#account-self`.
+
+`showProfileStatements` (default `true`) shows the privacy and cookie statement texts, collapsed, in the opened
+profile of an app without a `PrivacyProvider`. `false` hides them and makes no request.
+
 ## Account profile statements
 
 `AccountPage` defaults `showProfileStatements` to `true`. Pass `false` when the consumer does not

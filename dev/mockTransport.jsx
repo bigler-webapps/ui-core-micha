@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, useRef } from 'react';
 
 import apiClient from '../src/auth/apiClient';
 import { RealtimeContext } from '../src/notifications/realtime';
+import { accountResponse } from './accountMock';
 import { notificationFixtures, privacyManifestFixture } from './fixtures';
 
 const MockTransportContext = createContext(null);
@@ -148,6 +149,11 @@ export function createMockTransport({ notifications = notificationFixtures } = {
     async adapter(config) {
       const { method = 'get', url = '' } = config;
       let data = {};
+      const accountData = accountResponse(method, url, config);
+      if (accountData !== null) {
+        if (typeof accountData.then === 'function') return accountData;
+        return { config, data: accountData, headers: {}, status: 200, statusText: 'OK' };
+      }
       const privacyData = privacyResponse(method, url, config);
       if (privacyData !== null) {
         if (privacyData && typeof privacyData.then === 'function') return privacyData;

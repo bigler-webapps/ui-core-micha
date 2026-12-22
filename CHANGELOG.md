@@ -1,5 +1,46 @@
 # Changelog
 
+## 5.3.0 (2026-12-22) - UCM-AUTH-21
+
+A new page "My account" for everything a person sets for themself. It is opt-in: `AccountPage` is unchanged, and an app that does not use the new exports sees no difference. No server change is needed.
+
+- New page `MyAccountPage`: boxes for profile, sign-in, settings and the app's own rows. Each row shows the present state and opens in place, one at a time; a row is openable by address (`?row=<key>`). Managing other people is not part of it.
+- Each topic is also exported on its own, without the frame of the page: `AccountNameSettings`, `AccountPasswordSettings`, `AccountTwoFactorSettings`, `AccountPasskeySettings`, `AccountConnectionSettings`, `AccountPrivacySettings`.
+- New hook `useAccountLanguage`: the shared way to save and restore the language of an account for the app's language picker.
+- New texts `MyAccount.*`, `Auth.CONNECTIONS_LIST_FAILED` and `Auth.SOCIAL_DISCONNECT_FAILED` in de, en, fr and sw.
+
+### Moving an app over
+
+1. Route the person's own settings to the new page. Keep `AccountPage` on a second route for managing users, invitations and support.
+
+```jsx
+<Route path="/account" element={(
+  <MyAccountPage
+    appName="JG"
+    profileContent={<PictureSettings />}
+    notifications={{ state: notificationSummary, content: <NotificationSettings /> }}
+    appRows={[
+      { key: 'departments', label: t('...'), state: departmentSummary, to: '/account/departments' },
+      { key: 'calendar', label: t('...'), visible: ({ user }) => user.can_manage, content: <CalendarSettings /> },
+    ]}
+  />
+)} />
+<Route path="/admin/account" element={<AccountPage />} />
+```
+
+2. Turn each former extra tab for a person's own settings into an app row: `key`, `label`, optional `state` and `visible`, and either `content` (opens in place) or `to` (leads to a page). `label`, `state`, `visible` and `content` may be functions of `{ user, t }`. The keys `profile`, `password`, `two-factor`, `passkeys`, `connections`, `notifications` and `privacy` are taken.
+3. Former addresses keep working on the new page: `?tab=security` opens the password, `?from=recovery` and `?from=weak_login` open the second step with a notice (the passkeys when the app offers passkeys but no authenticator app), `?tab=<app row key>` opens that row (a row with `to` leads to its page). The sign-in pages still send to `/account?tab=security&from=...`, so keep the new page on `/account`. Point mails to `/account?row=<key>`. Former management addresses (`?tab=users`, `?tab=invite`, `?tab=access`, `?tab=support`) open nothing on the new page, so an app keeps them on the old page or redirects them.
+4. The privacy row appears inside a `PrivacyProvider` whose manifest has optional purposes. The legacy consent checkboxes are not on the new page, so move to the central privacy choice first.
+5. Language: in the component that holds the picker and stays mounted (the header), replace the app's own effect and save call by the hook. An app that keeps its own solution does not call it.
+
+```jsx
+const { language, changeLanguage } = useAccountLanguage();
+<Select value={language} onChange={(event) => changeLanguage(event.target.value)}>...</Select>
+```
+
+6. Differences to the old page: no tabs, no passkey name to type, no user name field, no privacy or cookie consent checkboxes.
+7. Statement texts: an app without a `PrivacyProvider` still shows its privacy and cookie statement, collapsed below the name in the opened profile; the check boxes do not come along. Pass `showProfileStatements={false}` when the app has no statement endpoints.
+
 ## 5.2.0 (2026-12-22) - UCM-NOTIF-19
 
 Both features are opt-in; without the new props nothing changes.

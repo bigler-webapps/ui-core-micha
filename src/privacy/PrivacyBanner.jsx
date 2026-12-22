@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { usePrivacy } from './PrivacyProvider';
 import { PrivacyNoticeLink } from './PrivacyNoticeLink';
 
-function localized(value, language) {
+export function localized(value, language) {
   if (!value || typeof value !== 'object') return '';
   const normalized = String(language || '').replace('_', '-').toLowerCase();
   const exact = Object.keys(value).find((key) => key.toLowerCase() === normalized);
