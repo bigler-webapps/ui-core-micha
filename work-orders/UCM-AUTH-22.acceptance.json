@@ -41,11 +41,17 @@
       ]
     },
     {
+      "id": "UCM-AUTH-22-T5",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/myAccountSignIn.test.jsx"
+    },
+    {
       "id": "ACC-P01",
       "type": "V",
       "actor": "user",
       "state": "list of people",
-      "criterion": "Search, filter and the filled button Einladen stand above the list. Each person has one row with name and address; people who never signed in carry the mark Eingeladen. At 1280 px role and last sign-in stand in columns.",
+      "criterion": "Search, filter and the filled button Einladen stand above the list. Each person has one row with name and address; people who never signed in carry the mark Eingeladen. At 1280 px role and last sign-in stand in columns. There each row begins with a circle with the initials. Roles are shown by name (Administration, Mitglied), never as a code.",
       "route": "/?fixture=personen#account-people",
       "widths": [
         375,
@@ -71,7 +77,7 @@
       "type": "V",
       "actor": "user",
       "state": "a person opened",
-      "criterion": "A panel at the side, full width at 375 px, shows name, address, the role as a selection and the last sign-in. Person löschen is a red text button, Speichern the filled button.",
+      "criterion": "A panel at the side, full width at 375 px, shows name, address, the role as a selection and the last sign-in. Person löschen is a red text button, Speichern the filled button. The role is shown by name, never as a code.",
       "route": "/?fixture=person#account-people",
       "widths": [
         375,
@@ -104,6 +110,19 @@
         1280
       ],
       "prototype": "account-prototype.html?capture#admin/einladen/spesix"
+    },
+    {
+      "id": "ACC-K04",
+      "type": "V",
+      "actor": "user",
+      "state": "second factor, recovery codes",
+      "criterion": "A message says that the confirmation in two steps is on. Ten codes stand in a block with buttons for copying and downloading, and a filled button confirms that they are kept. No frame surrounds the whole block.",
+      "route": "/?fixture=codes#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/codes/jg"
     }
   ]
 }
