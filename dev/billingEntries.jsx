@@ -32,6 +32,7 @@ const PAST_PERIOD_END = '2026-12-03T00:00:00Z';
 const REFUNDED_ON = '2026-12-05T00:00:00Z';
 const TRIAL_END = '2027-01-04T00:00:00Z';
 
+// Minor units, as the core delivers them: 900 is 9.00.
 const price = (chf, usd, eur) => ({ chf, usd, eur });
 const offer = (id, kind, name, prices, tokens, features = [], durationDays = null) => ({
   id, kind, name, prices, tokens, features, duration_days: durationDays,
@@ -39,10 +40,10 @@ const offer = (id, kind, name, prices, tokens, features = [], durationDays = nul
 const FEATURE_LABELS = { ai_chat: 'KI-Chat', transcription: 'Transkription', data_export: 'Datenexport' };
 const CATALOGUE = [
   offer('trial', 'trial', 'Testphase', price(0, 0, 0), 30, [], 14),
-  offer('personal-monthly', 'personal_monthly', 'Monatsabo Einzel', price(9, 11, 9), 300, Object.keys(FEATURE_LABELS)),
-  offer('team-monthly', 'team_monthly', 'Monatsabo Team', price(39, 48, 39), 2000, Object.keys(FEATURE_LABELS)),
-  offer('tokens-500', 'token_package', '500 Token', price(8, 10, 8.5), 500),
-  offer('tokens-2500', 'token_package', '2500 Token', price(32, 40, 34), 2500),
+  offer('personal-monthly', 'personal_monthly', 'Monatsabo Einzel', price(900, 1100, 900), 300, Object.keys(FEATURE_LABELS)),
+  offer('team-monthly', 'team_monthly', 'Monatsabo Team', price(3900, 4800, 3900), 2000, Object.keys(FEATURE_LABELS)),
+  offer('tokens-500', 'token_package', '500 Token', price(800, 1000, 850), 500),
+  offer('tokens-2500', 'token_package', '2500 Token', price(3200, 4000, 3400), 2500),
 ];
 const PRICE_LABELS = {
   'text-standard': 'Assistent, Standard', 'text-small': 'Assistent, klein', speechmatics: 'Speechmatics', elevenlabs: 'ElevenLabs',

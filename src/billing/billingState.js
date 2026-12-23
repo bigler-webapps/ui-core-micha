@@ -37,9 +37,10 @@ export function soleTeamProductName(me) {
   return products.length === 1 ? products[0].name || null : null;
 }
 
+/** The catalogue price in major units; `prices` holds minor units (1000 is 10.00). */
 export function priceOf(row, currency) {
   const price = row?.prices?.[currency];
-  return Number.isFinite(price) ? price : null;
+  return Number.isFinite(price) ? price / 100 : null;
 }
 
 /** The purchase behind the subscription card; `purchases` arrive newest first. */

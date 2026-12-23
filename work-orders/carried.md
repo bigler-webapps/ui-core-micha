@@ -98,6 +98,8 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-23 | UCM-CHAT-38 | src/chat/ChatComposer.jsx, src/i18n/chatTranslations.ts | The chat window no longer passes usageLimit; the composer prop, its meter and the Chat.limit* texts have no caller in ucm. | nit |
 | 2026-12-23 | UCM-CHAT-38 | tests/chatStoredChoice.test.jsx | Not pinned: only one PATCH in flight at a time, a refused first change followed by a valid second one, the composer send path while a change is stored, a scope switch during a PATCH, and the payload of the queued request after a refusal. | nit |
 | 2026-12-23 | UCM-CHAT-38 | tests/chatParallelStart.test.jsx, tests/chatReviewFixes.test.jsx | Catalogue entry fixtures omit the model field that dcm 5 serves. | nit |
+| 2026-12-23 | UCM-BILL-20 | src/billing/subscription/TokenPricesSection.jsx | A version of three or more single digits is joined only pairwise ("claude-opus-5-5-1" reads as "Claude Opus 5.5 1"). | nit |
+| 2026-12-23 | UCM-BILL-20 | tests/billingPriceDisplay.test.jsx | The hidden team offer without a EUR price is pinned only by the button count, and the edge cases of the model name rule (longer versions, upper-case family, empty key) are unpinned. | nit |
 
 ## Resolved
 

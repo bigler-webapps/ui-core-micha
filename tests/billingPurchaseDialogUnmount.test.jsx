@@ -12,7 +12,7 @@ afterEach(() => {
   window.sessionStorage.clear();
 });
 
-const OFFER = { id: 'tokens-500', kind: 'token_package', name: '500 Token', tokens: 500, prices: { chf: 8, usd: 10, eur: 8 } };
+const OFFER = { id: 'tokens-500', kind: 'token_package', name: '500 Token', tokens: 500, prices: { chf: 800, usd: 1000, eur: 800 } };
 
 describe('PurchaseDialog after it is gone', () => {
   it('does not remember an attempt or redirect when the answer arrives after an unmount', async () => {

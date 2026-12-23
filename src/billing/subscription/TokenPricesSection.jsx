@@ -5,9 +5,16 @@ import { BillingCard, BillingLine } from '../BillingCard';
 import { priceCardRows, speechPriceRows } from '../billingState';
 import { formatCount } from '../format';
 
-const prettified = (modelId) => {
-  const words = modelId.replace(/[-_]/g, ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
+const MODEL_FAMILIES = { claude: 'Claude', gpt: 'GPT' };
+const capitalised = (word) => word.charAt(0).toUpperCase() + word.slice(1);
+
+/** A model id as a product name (`claude-opus-5-5` is "Claude Opus 5.5"); other keys only lose their separators. */
+const prettified = (key) => {
+  const [first, ...rest] = key.split(/[-_]/).filter(Boolean);
+  if (!Object.hasOwn(MODEL_FAMILIES, first)) return capitalised([first, ...rest].join(' '));
+  // Two single digits in a row are one version number; longer numbers are dates and stay apart.
+  const words = rest.join(' ').replace(/\b(\d) (\d)\b/g, '$1.$2').split(' ');
+  return [MODEL_FAMILIES[first], ...words.filter(Boolean).map(capitalised)].join(' ');
 };
 
 /** The token prices of the price card, for display only; nothing without priced models. */

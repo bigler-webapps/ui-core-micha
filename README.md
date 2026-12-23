@@ -134,6 +134,8 @@ signed-in user, or the monthly usage for users who do not pay with tokens. All p
 `tokenPriceLabels` (key to label), `projectLabel(ref)`, `onManageTeam()`, `onChanged()`, `navigate(url)` (default
 `window.location.assign`) and `sx`. `tokenPriceLabels` also names the speech routes, which are priced for 30 minutes.
 The paid price, the refund date and the end of an inviting team's period appear when the core delivers them.
+The `prices` of a catalogue entry are integers in minor units (`{ chf: 1000 }` is CHF 10.00). A Claude or GPT model
+id without a label in `tokenPriceLabels` reads as a product name (`claude-opus-5-5` as "Claude Opus 5.5").
 
 **Team management.** `<TeamManagement projects={[{ ref, name }]} />` is the payer's view of the pool, members,
 invitations and project bindings. Optional: `api`, `payerName`, `payerEmail` (the signed-in payer's address), `me` (the

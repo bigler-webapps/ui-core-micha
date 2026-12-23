@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### UCM-BILL-20
+
+The subscription page states the price a person really pays.
+
+- The `prices` of a catalogue entry are read as integers in minor units, as the service delivers them: `{ "chf": 1000 }` is CHF 10.00. Before, offers and the purchase dialog showed every price one hundred times too high. An app that passes its own `me` answers to the page uses minor units in `prices`.
+- In the token prices a Claude or GPT model id without a label of the app reads as a product name, for example "Claude Opus 5.5" or "GPT 6.1 Terra".
+
 ### UCM-CHAT-38
 
 The model and effort chosen in the shared chat are stored again with dcm 5.

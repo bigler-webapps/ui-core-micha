@@ -15,6 +15,7 @@ export const PERIOD_END = '2099-01-03T00:00:00Z';
 export const TRIAL_END = '2099-01-05T00:00:00Z';
 export const PAST_PERIOD_END = '2026-11-03T00:00:00Z';
 
+// Minor units, as the core delivers them: 900 is 9.00.
 const price = (chf, usd, eur) => ({ chf, usd, eur });
 const row = (id, kind, name, prices, tokens, durationDays = null) => ({
   id, kind, name, prices, tokens, features: [], duration_days: durationDays,
@@ -22,10 +23,10 @@ const row = (id, kind, name, prices, tokens, durationDays = null) => ({
 
 const catalogueFixture = () => [
   row('trial', 'trial', 'Testphase', price(0, 0, 0), 30, 14),
-  row('personal-monthly', 'personal_monthly', 'Monatsabo', price(9, 11, 9), 300),
-  row('team-monthly', 'team_monthly', 'Monatsabo Team', price(39, 48, 39), 2000),
-  row('tokens-500', 'token_package', '500 Token', price(8, 10, 8), 500),
-  row('tokens-2000', 'token_package', '2000 Token', price(28, 34, 28), 2000),
+  row('personal-monthly', 'personal_monthly', 'Monatsabo', price(900, 1100, 900), 300),
+  row('team-monthly', 'team_monthly', 'Monatsabo Team', price(3900, 4800, 3900), 2000),
+  row('tokens-500', 'token_package', '500 Token', price(800, 1000, 800), 500),
+  row('tokens-2000', 'token_package', '2000 Token', price(2800, 3400, 2800), 2000),
 ];
 
 const priceCardFixture = () => ({
