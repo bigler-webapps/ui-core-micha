@@ -54,11 +54,11 @@ describe('tokens and trial', () => {
     expect(within(trial).getByText('30 Token · 14 Tage')).toBeTruthy();
     expect(within(trial).getByText('Gratis · keine Kreditkarte · einmal pro Konto')).toBeTruthy();
     expect(within(trial).getByRole('button', { name: 'Testphase starten' })).toBeTruthy();
-    const offers = region('Angebote');
-    expect(content(offers)).toContain('CHF 9.00 / Monat');
-    expect(content(offers)).toContain('CHF 39.00 / Monat');
-    expect(buttons('Abonnieren', offers)).toHaveLength(2);
-    expect(buttons('Kaufen', offers)).toHaveLength(2);
+    const plans = await findRegion('Abo wählen');
+    expect(content(plans)).toContain('CHF 9.00 / Monat');
+    expect(content(plans)).toContain('CHF 39.00 / Monat');
+    expect(buttons('Abonnieren', plans)).toHaveLength(2);
+    expect(buttons('Kaufen', region('Token kaufen'))).toHaveLength(2);
     noRegion('Abo');
   });
 
@@ -78,7 +78,7 @@ describe('tokens and trial', () => {
     const trial = await findRegion('Testphase');
     expect(within(trial).getByText('Testphase bereits genutzt')).toBeTruthy();
     expect(within(trial).queryByRole('button')).toBeNull();
-    expect(buttons('Abonnieren', region('Angebote')).every((entry) => !entry.disabled)).toBe(true);
+    expect(buttons('Abonnieren', await findRegion('Abo wählen')).every((entry) => !entry.disabled)).toBe(true);
   });
 
   it('SUB-V11 announces used-up tokens with the next credit of an active subscription', async () => {
@@ -92,6 +92,39 @@ describe('tokens and trial', () => {
     const balance = await findRegion('Guthaben');
     expect(within(balance).getByText('Tokens aufgebraucht')).toBeTruthy();
     expect(within(balance).queryByText(/Gutschrift/)).toBeNull();
+  });
+});
+
+describe('failed team load', () => {
+  // Everything the page says about access once it knows about seats and memberships.
+  const STATEMENTS = /Kein Abo|Ohne Abo|Das Guthaben ruht|keinen Zugang|Mit der Testphase erhalten|sobald die Testphase/;
+  const own = { balance: 40, tokens: { balance: 40, grants: [{ remaining: 40, expires_at: null }] } };
+
+  it.each([
+    ['an ended subscription', endedMe(own)],
+    ['neither subscription nor trial', meFixture({ trial: null, ...own })],
+    ['an unused trial', meFixture()],
+    ['an unused trial and own tokens', meFixture(own)],
+    ['a running subscription', personalSubscriptionMe()],
+  ])('says nothing about the access and offers no subscription with %s', async (label, answer) => {
+    setup({ me: answer, api: { getTeam: vi.fn().mockRejectedValue({ response: { status: 500 } }) } });
+    const alert = await screen.findByRole('alert');
+
+    expect(alert.textContent).toContain('Team konnte nicht geladen werden');
+    expect(within(alert).getByRole('button', { name: 'Erneut versuchen' })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(STATEMENTS);
+    noRegion('Abo wählen');
+    noRegion('Anderes Abo');
+    fireEvent.click(buttons('Kaufen', region('Token kaufen'))[0]);
+    expect(screen.getByRole('dialog').textContent).not.toContain('keinen Zugang');
+  });
+
+  it('offers no way to a team it knows nothing about', async () => {
+    const getTeam = vi.fn().mockRejectedValue({ response: { status: 500 } });
+    setup({ me: teamPayerMe(), api: { getTeam }, onManageTeam: vi.fn() });
+
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: 'Team verwalten' })).toBeNull();
   });
 });
 
@@ -134,7 +167,7 @@ describe('subscription card', () => {
     if (dateLine) expect(content(card)).toContain(dateLine);
     else expect(content(card)).not.toMatch(/2026| am/);
     expect(within(card).queryByRole('button')).toBeNull();
-    expect(buttons('Abonnieren', region('Angebote')).every((entry) => !entry.disabled)).toBe(true);
+    expect(buttons('Abonnieren', await findRegion('Abo wählen')).every((entry) => !entry.disabled)).toBe(true);
   });
 
   it('SUB-V13 shows the payer the members and the way to the team', async () => {
@@ -215,7 +248,7 @@ describe('member', () => {
     expect(within(section).getByText('Projekt Imara')).toBeTruthy();
     expect(within(section).getByRole('button', { name: 'Team verlassen' })).toBeTruthy();
     expect(precedes(region('Guthaben'), section)).toBe(true);
-    expect(buttons('Abonnieren', region('Angebote')).map((entry) => entry.disabled)).toEqual([false, true]);
+    expect(buttons('Abonnieren', region('Abo wählen')).map((entry) => entry.disabled)).toEqual([false, true]);
     noRegion('Abo');
   });
 
@@ -278,7 +311,7 @@ describe('prices and legal footer', () => {
 
   it('omits the price card without priced models and never links an unsafe address', async () => {
     setup({ me: meFixture({ price_card: {} }), legal: { termsHref: 'javascript:alert(1)' } });
-    await findRegion('Angebote');
+    await findRegion('Abo wählen');
     noRegion('Tokenpreise');
     expect(screen.queryByRole('link')).toBeNull();
   });
@@ -297,7 +330,7 @@ describe('purchase dialog', () => {
     ['SUB-V27', 'chf', 'Kaufen', 0, '500 Token kaufen?', 'CHF 8.00', 'Zahlung in CHF'],
   ])('%s describes the product before paying', async (row, currency, action, index, title, summary, payment) => {
     setup({ me: withTeamLimit(), defaultCurrency: currency });
-    fireEvent.click(buttons(action, await findRegion('Angebote'))[index]);
+    fireEvent.click(buttons(action, await findRegion(action === 'Kaufen' ? 'Token kaufen' : 'Abo wählen'))[index]);
 
     const dialog = screen.getByRole('dialog', { name: title });
     expect(content(dialog)).toContain(summary);

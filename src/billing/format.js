@@ -18,6 +18,12 @@ export function formatCount(n, language) {
   return new Intl.NumberFormat(intlLocale(language), { maximumFractionDigits: 0 }).format(n);
 }
 
+/** Hours in half steps, with the locale's decimal sign. */
+export function formatHours(hours, language) {
+  if (!Number.isFinite(hours)) return '';
+  return new Intl.NumberFormat(intlLocale(language), { maximumFractionDigits: 1 }).format(hours);
+}
+
 export function formatTokens(count, language, { maximumFractionDigits = 0 } = {}) {
   if (!Number.isFinite(count)) return '';
   return new Intl.NumberFormat(intlLocale(language), { maximumFractionDigits }).format(count);

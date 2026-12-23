@@ -33,7 +33,8 @@ export function CapLine({ capUsd, usedUsd }) {
           sx={BAR_SX}
         />
       </Box>
-      <Box component="span" sx={{ typography: 'body2', fontWeight: 600 }}>{consumption}</Box>
+      {/* The meter already carries these figures as its name; a screen reader hears them once. */}
+      <Box component="span" aria-hidden="true" sx={{ typography: 'body2', fontWeight: 600 }}>{consumption}</Box>
     </BillingLine>
   );
 }

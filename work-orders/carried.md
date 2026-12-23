@@ -21,7 +21,6 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-21 | UCM-CHAT-36 | src/externalAi/ConsentControls.jsx | The focus stop on the tooltip wrapper of a disabled chip has no role or name and no test; section titles are h2 beside the dialog title h2 and the access group repeats its label; the reason and detail expression is inline with a formatting slip (memberList ?group.members). | nit |
 | 2026-12-21 | UCM-CHAT-36 | src/externalAi/ConsentControls.jsx | An enabled group with an ineffective member shows as granted without a hint now that the reauthorize hint is gone; the section header row has no wrap for long fr and sw titles at 375 px (unverified). | nit |
 | 2026-12-21 | UCM-CHAT-36 | tests/grantsAccess.test.jsx, tests/chatGroupGrants.test.jsx | The shared-body test chains about 20 interactions, openDialog has an unused api parameter, stored-effects and missing-effects cases are duplicated across both files, badge assertions use substring matches, the stale reload test cannot isolate stale gating, and the group-level unavailable_reason branch has no test. | nit |
-| 2026-12-22 | UCM-BILL-15 | src/billing/subscription/OffersSection.jsx | The reason of a disabled Abonnieren button (member of a team, running subscription) is plain text without aria-describedby on the button. | defect |
 | 2026-12-22 | UCM-BILL-15 | src/billing/subscription/TokenPricesSection.jsx | Without tokenPriceLabels the card shows a prettified English model key (Text standard) in a German UI; use a translated label per model or hide the row. | defect |
 | 2026-12-22 | UCM-BILL-15 | src/components/UserGroupSelect.jsx | The save error is a role=alert without aria-describedby or error state on the Select and has no retry button (retry is re-selecting). | defect |
 | 2026-12-22 | UCM-BILL-15 | src/components/UserListComponent.jsx | The group map is loaded once and not reloaded on refreshTrigger; added users show a dash until remount (useUserGroups returns reload). | nit |
@@ -33,13 +32,10 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-22 | UCM-BILL-15 | tests/billingTestKit.jsx, tests/billingPayingSource.test.jsx, tests/billingTeamManagement.test.jsx | makeApi rejects unmocked calls with a generic Error that the pages turn into error states, so unexpected calls can pass silently; ProjectBillingSection toggle with 403 not_team_payer is untested; the non-enumeration test name promises more than it asserts. | defect |
 | 2026-12-22 | UCM-BILL-15 | tests/billingTranslationKeys.test.js, tests/billingInformal.test.js | REMOVED lists keys that no removed hunk contains (vacuous); one test name does not match its assertions. | nit |
 | 2026-12-22 | UCM-BILL-15 | webapp-management/SHARED_CAPABILITIES.md | The Billing UI row still lists PlanPicker, SubscriptionSection, WithdrawalSection, the free-access switch and the AccountPage prop billingUsers; update it with the ucm 5.0.0 release. | nit |
-| 2026-12-22 | UCM-BILL-16 | src/billing/InvitationSection.jsx, tests/billingSubscriptionPage.test.jsx | A rejecting host onChanged after accept or decline stays an unhandled rejection without a notice (as before this WO); the test that pins it swaps the process unhandledRejection listeners. | defect |
 | 2026-12-22 | UCM-BILL-16 | tests/billingTeamManagement.test.jsx, tests/billingTeamName.test.jsx, tests/billingSubscriptionPage.test.jsx | The focus tests do not focus the control before the click, so the branch of focusIfLost for focus still inside the leaving control is not asserted. | defect |
 | 2026-12-22 | UCM-BILL-16 | tests/billingTeamName.test.jsx, tests/billingTeamManagement.test.jsx, tests/billingSubscriptionStates.test.jsx | No case for a 403 rename or a failed removal (focus must stay), no focus assertion after a refused name, and the paid price test does not assert that the catalogue price is absent. | nit |
-| 2026-12-22 | UCM-BILL-16 | src/billing/SubscriptionPage.jsx | The cancel dialog stays busy until both reloads settle, without a time limit of its own. | nit |
 | 2026-12-22 | UCM-BILL-18 | src/billing/ProjectBillingSection.jsx | After a successful retry of a failed reload the notice unmounts with its retry button and the focus falls to the body. | defect |
 | 2026-12-22 | UCM-BILL-18 | src/billing/ProjectBillingSection.jsx | The retry of a failed reload has no pending state, so repeated clicks start parallel reloads without feedback. | nit |
-| 2026-12-22 | UCM-BILL-18 | src/billing/subscription/UsageSection.jsx | CapLine gives the meter an aria-label equal to the visible text next to it, so screen readers announce the figures twice (as before this WO). | nit |
 | 2026-12-22 | UCM-BILL-18 | src/chat/ChatWorkspace.jsx, src/chat/ModelPicker.jsx | The first-default-or-first choice with initialEffort exists twice (workspace legacy fallback and picker fallback); export one helper. | nit |
 | 2026-12-22 | UCM-BILL-18 | tests/billingPayingSource.test.jsx | No assertion that the badge and balances stay when the paying-source reload fails, or that the meter turns to the error colour at the cap. | nit |
 | 2026-12-22 | UCM-NOTIF-19 | src/notifications/NotificationSettings.jsx | The full page shows push as on from the device subscription alone, while the short rows also require the account to list that endpoint, and it keeps its own copy of the push and matrix handling. Let the full page use the shared hook. | defect |
@@ -100,6 +96,29 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-23 | UCM-CHAT-38 | tests/chatParallelStart.test.jsx, tests/chatReviewFixes.test.jsx | Catalogue entry fixtures omit the model field that dcm 5 serves. | nit |
 | 2026-12-23 | UCM-BILL-20 | src/billing/subscription/TokenPricesSection.jsx | A version of three or more single digits is joined only pairwise ("claude-opus-5-5-1" reads as "Claude Opus 5.5 1"). | nit |
 | 2026-12-23 | UCM-BILL-20 | tests/billingPriceDisplay.test.jsx | The hidden team offer without a EUR price is pinned only by the button count, and the edge cases of the model name rule (longer versions, upper-case family, empty key) are unpinned. | nit |
+| 2026-12-23 | UCM-BILL-21 | src/billing/subscription/BalanceSection.jsx | The holder of a seat sees no date for the shared balance, which ends with the month: `team/` serves a member no such date, so this needs the server first (BILL21-07). | defect |
+| 2026-12-23 | UCM-BILL-21 | src/billing/SubscriptionPage.jsx | While `team/` loads or after it failed, token packages stay buyable without the sentence that tokens alone give no access (BILL21-05). The page does not know then whether the person holds a seat. | defect |
+| 2026-12-23 | UCM-BILL-21 | src/i18n/billingTranslations.ts | French mixes "tu" (new texts) and "vous" (older texts) on the same page; there is no separate informal French variant. | defect |
+| 2026-12-23 | UCM-BILL-21 | src/i18n/billingTranslations.ts | A failed `team/` load reads "Team konnte nicht geladen werden" also in apps where projects count by owner. | nit |
+| 2026-12-23 | UCM-BILL-21 | tests/billingPageLayout.test.jsx | The scene matrix does not open the dialog and panel scenes in all three currencies; price, tax and seller before payment are asserted in CHF only. | nit |
+| 2026-12-23 | UCM-BILL-21 | src/billing/SubscriptionPage.jsx | In an app without offers, a token payer without subscription or trial sees a "Kein Abo" block for something the app does not sell. | nit |
+| 2026-12-23 | UCM-BILL-21 | tests/billingPageLayout.test.jsx, tests/billingSeats.test.jsx | Both test files exceed the file size rule of about 400 lines. | nit |
+| 2026-12-23 | UCM-BILL-21 | tests/billingPageLayout.test.jsx | The read-only sentence after a used-up trial (`abotestende`) is not asserted; only the ended subscription pins it. | nit |
+| 2026-12-23 | UCM-BILL-21 | tests/billingPageLayout.test.jsx | Not pinned: the "tokens alone" hint appears only in the package purchase, not in the subscription purchase. | nit |
+| 2026-12-23 | UCM-BILL-21 | tests/billingSeats.test.jsx | An invited row whose address differs from the open invitation is not covered; `!person.invited` can be removed without a failing test. | nit |
+| 2026-12-23 | UCM-BILL-21 | tests/billingSeats.test.jsx | The "everyone already has a seat" state of the seat panel has no test. | nit |
+| 2026-12-23 | UCM-BILL-21 | tests/billingPageLayout.test.jsx | The singular "Mindestens 1 Stunde Transkription" is never rendered. | nit |
+| 2026-12-23 | UCM-BILL-21 | tests/billingPageLayout.test.jsx | The `back` prop with `onClick` only, a custom label and the modified click are untested. | nit |
+| 2026-12-23 | UCM-BILL-21 | tests/billingPageLayout.test.jsx | The phone layout of "Gut zu wissen" never runs in the tests. | nit |
+| 2026-12-23 | UCM-BILL-21 | tests/billingPageLayout.test.jsx | Every scene renders three times although only package prices differ by currency, and several scenes share their data. | nit |
+| 2026-12-23 | UCM-BILL-21 | src/billing/subscription/BalanceSection.jsx, src/billing/InvitationSection.jsx | An empty payer name reads "Zählt in den Projekten von ." and "Platz im Abo von ". | nit |
+| 2026-12-23 | UCM-BILL-21 | src/billing/subscription/HeldSeatBlock.jsx | A failed give-back of the seat leaves keyboard focus on the document body. | nit |
+| 2026-12-23 | UCM-BILL-21 | src/billing/SubscriptionPage.jsx | On an older core, a team member with a used trial and no own subscription sees "Testphase beendet" as the panel headline. | nit |
+| 2026-12-23 | UCM-BILL-21 | src/billing/SubscriptionPage.jsx | Without trial and subscription, the access side of the panel is empty while `team/` loads or after it failed. | nit |
+| 2026-12-23 | UCM-BILL-21 | src/billing/SubscriptionPage.jsx | On an older core, the cancel texts and "Gut zu wissen" speak of seats while the page speaks of team and members. | nit |
+| 2026-12-23 | UCM-BILL-21 | src/billing/SubscriptionPage.jsx | Without priced models or speech routes, "Gut zu wissen" sits alone in the left column at desktop width. | nit |
+| 2026-12-23 | UCM-BILL-21 | src/billing/subscription/AccessPanel.jsx | Without a balance side the panel region is still named "Ihr Zugang und Ihr Guthaben". | nit |
+| 2026-12-23 | UCM-BILL-21 | src/billing/subscription/PanelButton.jsx | Disabled buttons on the coloured panel keep dark grey default colours and are hard to read while a request runs. | nit |
 
 ## Resolved
 
@@ -118,3 +137,7 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-22 | c58d4863 | UCM-AUTH-22 | UCM-AUTH-22 | The exported list always reads the app-wide user list; an app cannot hand it its own rows or loader for a team, course or Ressort. |
 | 2026-12-22 | 04e5f8ca | UCM-AUTH-22 | UCM-AUTH-22 | Columns added by an app cannot be sorted; the old list sorted them by getSortValue. |
 | 2026-12-22 | fd7ff7ed | UCM-AUTH-22 | UCM-AUTH-22 | A row action of the app that calls reloadUsers closes the person panel, and the call returns before the list has been read again (the old list let the caller await it). |
+| 2026-12-23 | d42c18f8 | UCM-BILL-15 | UCM-BILL-21 | The reason of a disabled Abonnieren button (member of a team, running subscription) is plain text without aria-describedby on the button. |
+| 2026-12-23 | a4618314 | UCM-BILL-16 | UCM-BILL-21 | A rejecting host onChanged after accept or decline stays an unhandled rejection without a notice (as before this WO); the test that pins it swaps the process unhandledRejection listeners. |
+| 2026-12-23 | 1939b6cf | UCM-BILL-16 | UCM-BILL-21 | The cancel dialog stays busy until both reloads settle, without a time limit of its own. |
+| 2026-12-23 | cf74341c | UCM-BILL-18 | UCM-BILL-21 | CapLine gives the meter an aria-label equal to the visible text next to it, so screen readers announce the figures twice (as before this WO). |

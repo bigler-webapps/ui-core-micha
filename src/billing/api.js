@@ -47,6 +47,10 @@ export function createBillingApi(overrides = {}, { apiBase = '/api/billing/', gr
     declineInvitation: (id) => data(apiClient.post(urls.teamInvitationDecline(id))),
     removeMember: (userId) => data(apiClient.delete(urls.teamMember(userId))),
     leaveTeam: () => data(apiClient.post(urls.teamLeave)),
+    getTeamPeople: () => data(apiClient.get(urls.teamPeople)),
+    giveSeat: (userId) => (Number.isInteger(userId)
+      ? data(apiClient.post(urls.teamSeats, { user_id: userId }))
+      : invalid('A user id is required.')),
     bindProject: (projectRef) => binding('put', projectRef),
     unbindProject: (projectRef) => binding('delete', projectRef),
     getTeamSources: (refs = []) => {

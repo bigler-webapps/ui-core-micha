@@ -3,8 +3,11 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typog
 import { useTranslation } from 'react-i18next';
 import { BillingNotice } from '../BillingCard';
 
-/** The one confirmation before a cancellation. `onConfirm` rejects when the core refuses; then the dialog stays. */
-export function CancelDialog({ name, date, onConfirm, onClose }) {
+/**
+ * The one confirmation before a cancellation, with the date and the `consequences`. `onConfirm` rejects when the
+ * core refuses; then the dialog stays.
+ */
+export function CancelDialog({ name, date, consequences = [], onConfirm, onClose }) {
   const { t } = useTranslation();
   const titleId = useId();
   const [busy, setBusy] = useState(false);
@@ -27,6 +30,7 @@ export function CancelDialog({ name, date, onConfirm, onClose }) {
       <DialogContent>
         <Stack spacing={1.5}>
           <Typography variant="body2">{t('Billing.SUB_CANCEL_BODY', { name, date })}</Typography>
+          {consequences.map((line) => <Typography key={line} variant="body2" color="text.secondary">{line}</Typography>)}
           {failed ? <BillingNotice severity="error">{t('Billing.SUB_ERR_CANCEL')}</BillingNotice> : null}
         </Stack>
       </DialogContent>

@@ -114,6 +114,7 @@ import { ACCESS_ENDED_BANNER_ALERT_SX } from '../billing/AccessEndedBanner';
 import { TOKEN_BALANCE_BADGE_SX } from '../billing/TokenBalanceBadge';
 import { OPERATOR_OVERVIEW_ALERT_SX } from '../billing/OperatorOverview';
 import { OFFERS_SECTION_ACTION_SX } from '../billing/subscription/OffersSection';
+import { PANEL_BUTTON_SX, PANEL_OUTLINE_SX } from '../billing/subscription/PanelButton';
 import { RECEIPT_CONSENT_ALERT_SX, RECEIPT_CONSENT_CONTROL_SX } from '../receipts/ReceiptConsentSwitch';
 import { RECEIPT_CAPTURE_ACTION_SX, RECEIPT_CAPTURE_ALERT_SX, RECEIPT_CAPTURE_CARD_SX, RECEIPT_CAPTURE_PROGRESS_SX } from '../receipts/ReceiptCaptureCard';
 import { RECEIPT_PICKER_ACTION_SX, RECEIPT_PICKER_CARD_SX } from '../receipts/ReceiptPicker';
@@ -146,6 +147,8 @@ const SX_EXPORTS = {
   ACCESS_ENDED_BANNER_ALERT_SX,
   OPERATOR_OVERVIEW_ALERT_SX,
   OFFERS_SECTION_ACTION_SX,
+  PANEL_BUTTON_SX,
+  PANEL_OUTLINE_SX,
   ACCESS_CODE_ALERT_SX,
   ACCESS_CODE_PRIMARY_ACTION_SX,
   ACCESS_CODE_SINGLE_USE_ALERT_SX,
@@ -356,6 +359,8 @@ export const KIT_COMPONENT_SX_REGISTRY = [
   entry('TokenBalanceBadge.root', 'MuiChip', TOKEN_BALANCE_BADGE_SX),
   entry('OperatorOverview.alert', 'MuiAlert', OPERATOR_OVERVIEW_ALERT_SX),
   entry('OffersSection.action', 'MuiButton', OFFERS_SECTION_ACTION_SX),
+  entry('PanelButton.main', 'MuiButton', PANEL_BUTTON_SX),
+  entry('PanelButton.secondary', 'MuiButton', PANEL_OUTLINE_SX),
   entry('ReceiptConsentSwitch.alert', 'MuiAlert', RECEIPT_CONSENT_ALERT_SX),
   entry('ReceiptConsentSwitch.control', 'MuiFormControlLabel', RECEIPT_CONSENT_CONTROL_SX),
   entry('ReceiptCaptureCard.card', 'MuiPaper', RECEIPT_CAPTURE_CARD_SX),

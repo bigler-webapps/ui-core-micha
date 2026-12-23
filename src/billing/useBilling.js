@@ -55,9 +55,19 @@ export function useBilling(api) {
   return { state, me: data, reload, refresh, refreshError: error };
 }
 
-/** As `useTeam`, for the billing surfaces: `reload` resolves once the answer is in, `error` keeps a failed reload. */
+/**
+ * As `useTeam`, for the billing surfaces: `reload` resolves once the answer is in, `error` keeps a failed reload.
+ * `projectsByOwner` is true when the core counts projects by their owner; it then offers seats instead of a team.
+ */
 export function useTeamData(api) {
   const load = useCallback(() => api.getTeam(), [api]);
   const { state, data, error, refresh } = useLoad(load);
-  return { state, team: data?.team ?? null, invitations: data?.invitations ?? NO_INVITATIONS, reload: refresh, error };
+  return {
+    state,
+    team: data?.team ?? null,
+    invitations: data?.invitations ?? NO_INVITATIONS,
+    projectsByOwner: data?.projects_by_owner === true,
+    reload: refresh,
+    error,
+  };
 }

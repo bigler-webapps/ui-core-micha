@@ -41,14 +41,16 @@ describe('offer prices', () => {
     ['eur', ['EUR 8.50 / Monat'], 'EUR 8.05'],
   ])('reads the %s minor units as amounts in the offers and the purchase dialog', async (currency, monthly, once) => {
     setup(pricedMe(), { defaultCurrency: currency });
-    await findRegion('Angebote');
-    const offerButtons = () => within(screen.getByRole('region', { name: 'Angebote' }))
-      .getAllByRole('button', { name: /^(Abonnieren|Kaufen):/ });
+    await findRegion('Abo wählen');
+    // Subscriptions and packages stand in two sections.
+    const offers = () => ['Abo wählen', 'Token kaufen'].map((name) => screen.getByRole('region', { name }));
+    const offerButtons = () => offers().flatMap((section) => within(section)
+      .getAllByRole('button', { name: /^(Abonnieren|Kaufen):/ }));
     const expected = [...monthly, once];
     expect(offerButtons()).toHaveLength(expected.length);
 
     expected.forEach((price, index) => {
-      expect(content(screen.getByRole('region', { name: 'Angebote' }))).toContain(price);
+      expect(offers().map(content).join(' ')).toContain(price);
       fireEvent.click(offerButtons()[index]);
       const dialog = screen.getByRole('dialog');
       expect(content(dialog)).toContain(price);
@@ -62,7 +64,8 @@ describe('offer prices', () => {
     setup({ ...answer, purchases });
 
     expect(content(await findRegion('Abo'))).toContain('PreisCHF 7.50 / Monat');
-    expect(content(screen.getByRole('region', { name: 'Angebote' }))).toContain('CHF 9.00 / Monat');
+    // Of the catalogue only the other subscription is still named while one runs.
+    expect(content(await findRegion('Anderes Abo'))).toContain('CHF 39.00 / Monat');
   });
 });
 

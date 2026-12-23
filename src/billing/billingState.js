@@ -98,6 +98,20 @@ export function usageOf(me) {
 
 export const monthResetDate = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 
+/**
+ * The half hours of transcription that `tokens` are at least good for, at the most expensive speech route.
+ * Null without a speech price or below half an hour.
+ */
+export function transcriptionHours(me, tokens) {
+  const rates = Object.values(me?.price_card_audio ?? {})
+    .map((price) => price?.tokens_per_audio_second)
+    .filter((rate) => Number.isFinite(rate) && rate > 0);
+  if (rates.length === 0 || !Number.isFinite(tokens)) return null;
+  // The small addend keeps an exact multiple of half an hour from being rounded down by floating point.
+  const halves = Math.floor((tokens / (Math.max(...rates) * 3600)) * 2 + 1e-9);
+  return halves >= 1 ? halves / 2 : null;
+}
+
 const SPEECH_PRICE_SECONDS = 30 * 60;
 
 /** The speech routes with their price for 30 minutes of audio; none from a core without speech prices. */

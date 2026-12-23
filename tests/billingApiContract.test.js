@@ -29,6 +29,8 @@ describe('billing API contract', () => {
     ['declineInvitation', [41], ['post', '/api/billing/team/invitations/41/decline/']],
     ['removeMember', [7], ['delete', '/api/billing/team/members/7/']],
     ['leaveTeam', [], ['post', '/api/billing/team/leave/']],
+    ['getTeamPeople', [], ['get', '/api/billing/team/people/']],
+    ['giveSeat', [7], ['post', '/api/billing/team/seats/', { user_id: 7 }]],
     ['bindProject', ['org 1/project?2'], ['put', '/api/billing/team/bindings/org%201/project%3F2/']],
     ['unbindProject', ['project/17'], ['delete', '/api/billing/team/bindings/project/17/']],
     ['getTeamSources', [['project/17', '18']], ['get', '/api/billing/team/sources/', { params: { projects: 'project/17,18' } }]],
@@ -76,6 +78,7 @@ describe('billing API contract', () => {
       api.unbindProject(undefined),
       api.getTeamSources(Array.from({ length: 101 }, (_, index) => String(index))),
       api.setGroup(7, 'operator'),
+      api.giveSeat(null),
     ];
     for (const promise of rejected) await expect(promise).rejects.toBeInstanceOf(TypeError);
     expect(requests()).toEqual([]);

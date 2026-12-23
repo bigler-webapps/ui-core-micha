@@ -29,6 +29,9 @@ export const billingApiUrls = (base = '/api/billing/') => {
     teamInvitationAccept: (id) => root + `team/invitations/${segment(id)}/accept/`,
     teamInvitationDecline: (id) => root + `team/invitations/${segment(id)}/decline/`,
     teamMember: (userId) => root + `team/members/${segment(userId)}/`,
+    // Seats where projects count by their owner: the people of own projects, and giving one of them a seat.
+    teamPeople: root + 'team/people/',
+    teamSeats: root + 'team/seats/',
     // A project reference is opaque and may contain slashes, which stay path separators.
     teamBinding: (projectRef) => root + `team/bindings/${String(projectRef).split('/').map(segment).join('/')}/`,
     teamLeave: root + 'team/leave/',

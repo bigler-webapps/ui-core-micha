@@ -27,12 +27,25 @@ const hintKey = (team) => {
   return 'Billing.INVITE_HINT_BLOCKED';
 };
 
+// Where the invitation is to a seat in the subscription of a person, the word team does not appear.
+const seatHintKey = (team) => {
+  if (team?.role === 'member') return 'Billing.INVITE_SEAT_HINT_MEMBER';
+  if (team?.role === 'payer') return 'Billing.INVITE_SEAT_HINT_PAYER';
+  return 'Billing.INVITE_HINT_BLOCKED';
+};
+const SEAT_ERRORS = {
+  [IN_TEAM]: 'Billing.INVITE_SEAT_ERR_HELD',
+  'Billing.INVITE_ERR_FULL': 'Billing.INVITE_SEAT_ERR_FULL',
+};
+
 /**
  * The invitations the user received; `team` is the user's own team and only explains a blocked "Annehmen".
  * `onAnswered` follows a successful accept or decline once the reload has settled, so that the host can place the focus.
+ * `seats` words the invitation as a seat in the subscription of a person.
  */
 export function InvitationSection({
-  api = defaultBillingApi, invitations = NO_INVITATIONS, team = null, teamProductName = null, onChanged, onAnswered, sx,
+  api = defaultBillingApi, invitations = NO_INVITATIONS, team = null, teamProductName = null, seats = false,
+  onChanged, onAnswered, sx,
 }) {
   const { t, i18n } = useTranslation();
   const [pending, setPending] = useState(() => new Map());
@@ -41,6 +54,8 @@ export function InvitationSection({
   const [refused, setRefused] = useState(() => new Map());
   const [gone, setGone] = useState(() => new Map());
   const [closed, setClosed] = useState(() => new Map());
+  // The host's reload after an answer failed.
+  const [reloadFailed, setReloadFailed] = useState(false);
 
   useEffect(() => {
     setRefused((current) => {
@@ -50,11 +65,21 @@ export function InvitationSection({
   }, [invitations]);
 
   const visible = invitations.filter((row) => !closed.has(row.id));
-  if (visible.length === 0) return null;
+  if (visible.length === 0 && !reloadFailed) return null;
+
+  // Calls the host right away; a rejection is shown here and never leaves the component.
+  const reload = async () => {
+    try {
+      await onChanged?.();
+    } catch {
+      setReloadFailed(true);
+    }
+  };
 
   const run = async (id, request, fallbackKey) => {
     setErrors((current) => without(current, id));
     setPending((current) => withEntry(current, id, true));
+    setReloadFailed(false);
     // The buttons stay busy until the host's reload, if `onChanged` returns one, has settled.
     try {
       try {
@@ -67,18 +92,15 @@ export function InvitationSection({
         } else if (conflict && code === 'already_in_team') {
           setErrors((current) => withEntry(current, id, IN_TEAM));
           setRefused((current) => withEntry(current, id, true));
-          await onChanged?.();
+          await reload();
         } else {
           const key = conflict && code === 'team_full' ? 'Billing.INVITE_ERR_FULL' : fallbackKey;
           setErrors((current) => withEntry(current, id, key));
         }
         return;
       }
-      try {
-        await onChanged?.();
-      } finally {
-        onAnswered?.();
-      }
+      await reload();
+      onAnswered?.();
     } finally {
       setPending((current) => without(current, id));
     }
@@ -86,18 +108,22 @@ export function InvitationSection({
 
   const close = (id) => {
     setClosed((current) => withEntry(current, id, true));
-    onChanged?.();
+    void reload();
   };
 
-  // The team, followed by the end of its running period where the core reports one.
-  const teamLine = ({ team_name: name, period_end: periodEnd }) => {
+  // The team or the person, followed by the end of its running period where the core reports one.
+  const sourceLine = ({ team_name: name, payer_name: payer, period_end: periodEnd }) => {
     const date = formatDate(periodEnd, i18n.language);
     const until = date && t(teamProductName ? 'Billing.INVITE_PRODUCT_UNTIL' : 'Billing.INVITE_UNTIL', { product: teamProductName, date });
-    return [t('Billing.INVITE_TEAM', { team: name }), until].filter(Boolean).join(' · ');
+    const source = seats ? t('Billing.INVITE_SEAT', { payer }) : t('Billing.INVITE_TEAM', { team: name });
+    return [source, until].filter(Boolean).join(' · ');
   };
+
+  const errorText = (key) => t(seats ? SEAT_ERRORS[key] ?? key : key);
 
   return (
     <Stack sx={sx} spacing={2}>
+      {reloadFailed ? <BillingNotice severity="warning">{t('Billing.INVITE_ERR_RELOAD')}</BillingNotice> : null}
       {visible.map((invitation) => {
         const { id } = invitation;
         if (gone.has(id)) {
@@ -115,14 +141,14 @@ export function InvitationSection({
         const busy = pending.has(id);
         return (
           <Stack key={id} spacing={2}>
-            {errorKey ? <BillingNotice severity="error">{t(errorKey)}</BillingNotice> : null}
+            {errorKey ? <BillingNotice severity="error">{errorText(errorKey)}</BillingNotice> : null}
             <BillingCard title={t('Billing.INVITE_TITLE')}>
               <BillingLine
                 label={(
                   <>
                     <Typography variant="body2" component="div" sx={PAYER_SX}>{invitation.payer_name}</Typography>
                     <Typography variant="body2" component="div" color="text.secondary">
-                      {teamLine(invitation)}
+                      {sourceLine(invitation)}
                     </Typography>
                   </>
                 )}
@@ -136,7 +162,7 @@ export function InvitationSection({
                   </Button>
                 </Box>
               </BillingLine>
-              {blocked ? <BillingLine muted label={<span role="status">{t(hintKey(team), { team: team?.name })}</span>} /> : null}
+              {blocked ? <BillingLine muted label={<span role="status">{t((seats ? seatHintKey : hintKey)(team), { team: team?.name })}</span>} /> : null}
             </BillingCard>
           </Stack>
         );

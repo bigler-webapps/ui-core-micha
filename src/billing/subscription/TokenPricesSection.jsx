@@ -30,13 +30,6 @@ export function TokenPricesSection({ me, labels = {}, sx }) {
     // The card status names the unit of the model prices; a speech row names its own.
     <BillingCard title={t('Billing.PRICES_TITLE')} status={rows.length ? t('Billing.PRICES_PER_ACTION') : undefined} sx={sx}>
       <Box>
-        {speechRows.map((row) => (
-          <BillingLine
-            key={`speech:${row.route}`}
-            label={t('Billing.PRICE_AUDIO_LABEL', { route: name(row.route) })}
-            value={t('Billing.COST', { tokens: count(row.tokens) })}
-          />
-        ))}
         {rows.map((row) => (
           <BillingLine
             key={row.modelId}
@@ -45,6 +38,13 @@ export function TokenPricesSection({ me, labels = {}, sx }) {
               input: count(row.tokensPerMillionInput),
               output: count(row.tokensPerMillionOutput),
             })}
+          />
+        ))}
+        {speechRows.map((row) => (
+          <BillingLine
+            key={`speech:${row.route}`}
+            label={t('Billing.PRICE_AUDIO_LABEL', { route: name(row.route) })}
+            value={t('Billing.COST', { tokens: count(row.tokens) })}
           />
         ))}
       </Box>

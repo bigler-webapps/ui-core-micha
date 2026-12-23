@@ -1,12 +1,31 @@
 # Changelog
 
-## Unreleased
+## 5.8.0 (2026-12-23) - UCM-BILL-21, UCM-CHAT-27
 
 ### UCM-CHAT-27
 
 The message field of the shared chat shows one focus frame.
 
 - The field draws no outline of its own, also not on focus. Before, the theme's focus rule drew a second frame inside the input row, and the first letter of the placeholder lay on it. The frame of the row with its glow stays the sign of keyboard focus.
+
+### UCM-BILL-21
+
+The subscription page is rebuilt: a person sees at a glance which subscription they have, who has a seat and what tokens cost.
+
+- One panel on top holds the subscription or trial with its main action and what is left. Below follow the persons of the subscription, the subscriptions to choose, buying tokens, the other subscription, the token prices and "Gut zu wissen" with the legal links. The currency stands once in the head of the page.
+- Where `GET team/` answers `projects_by_owner: true`, seats are managed on the page: the payer takes a seat back and gives one with "Platz vergeben", the holder of a seat gives it back. Without that field the team card and "Team verwalten" stay.
+- Each subscription and package names "Mindestens N Stunden Transkription", calculated from the served transcription prices.
+- Buying tokens stays possible for everybody who pays with tokens; without a subscription, trial or seat the page and the purchase say before the payment that tokens alone give no access.
+- While a subscription runs, the other one is only named with the reason why it cannot be chosen yet. The list of features inside an offer and the footer below the page are gone. The purchase and the persons to give a seat to open in a side panel.
+- Fixes: the reason for a disabled "Abonnieren" is linked to its button; a rejecting `onChanged` after accept or decline shows a notice instead of an unhandled rejection; the cancel dialog stops waiting for the reload after 10 seconds; a screen reader hears the usage figures once.
+
+Moving an app over:
+
+- New optional prop `back` (`{ href, onClick, label }`) for the way back; `legal.notice` for the app's own notice period. `featureLabels` is ignored.
+- New optional prop `seats` of `InvitationSection`.
+- New calls `getTeamPeople()` and `giveSeat(userId)` on the billing API. An app that passes its own `api` object provides both; seats by project owner need a core with `GET team/people/` and `POST team/seats/`.
+- New texts in `billingTranslations`. An app that overrides `Billing.*` keys or registers translations itself takes them over with `uiCoreTranslations`.
+- An app that tests or walks the page by the region "Angebote" uses "Abo wählen", "Token kaufen" and "Anderes Abo"; that region remains only for an app without offers.
 
 ## 5.7.1 (2026-12-23) - UCM-CHAT-38, UCM-BILL-20
 

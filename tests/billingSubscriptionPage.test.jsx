@@ -102,6 +102,52 @@ describe('cancelling and resuming', () => {
     expect(resumePurchase).toHaveBeenLastCalledWith(11);
     expect(screen.queryByRole('alert')).toBeNull();
   });
+
+  const SOLO = 'Danach sind Ihre Projekte schreibgeschützt, bis Sie wieder ein Abo haben. Der Export bleibt möglich.';
+  const KEPT = 'Gekaufte Token bleiben erhalten.';
+
+  it.each([
+    ['somebody who pays with tokens', personalSubscriptionMe(), true],
+    ['a privileged user', privilegedMe({ purchases: personalSubscriptionMe().purchases }), false],
+  ])('asks %s before cancelling and says what follows only where it is true', async (label, answer, said) => {
+    setup({ me: answer });
+    fireEvent.click(button('Abo kündigen', await findRegion('Abo')));
+    const text = content(screen.getByRole('dialog', { name: 'Abo kündigen?' }));
+
+    expect(text.includes(SOLO)).toBe(said);
+    expect(text.includes(KEPT)).toBe(said);
+  });
+
+  it.each([
+    ['somebody who pays with tokens', cancelScheduledMe(), true],
+    ['a privileged user', privilegedMe({ purchases: cancelScheduledMe().purchases }), false],
+  ])('tells %s on the cancelled card what follows only where it is true', async (label, answer, said) => {
+    setup({ me: answer });
+    const card = await findRegion('Abo');
+
+    expect(content(card).includes(SOLO)).toBe(said);
+  });
+
+  const PENDING = 'Das Abo ist gekündigt. Die Anzeige wird noch aktualisiert.';
+
+  it('keeps the notice of a done cancellation when the reload fails, until fresh data arrive', async () => {
+    const getMe = vi.fn()
+      .mockResolvedValueOnce(personalSubscriptionMe())
+      .mockRejectedValueOnce(httpError(500, 'server_error'))
+      .mockResolvedValue(cancelScheduledMe());
+    setup({ api: { getMe, cancelPurchase: vi.fn().mockResolvedValue({}) } });
+    fireEvent.click(button('Abo kündigen', await findRegion('Abo')));
+
+    fireEvent.click(button('Abo kündigen', screen.getByRole('dialog')));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await act(async () => {});
+    expect(screen.getByText(PENDING)).toBeTruthy();
+
+    fireEvent.click(button('Erneut laden'));
+
+    expect(await screen.findByText('Gekündigt per')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(PENDING)).toBeNull());
+  });
 });
 
 describe('focus after an action', () => {
@@ -117,10 +163,15 @@ describe('focus after an action', () => {
     await waitFor(() => expect(document.activeElement.textContent).toBe('Monatsabo'));
   });
 
-  it('closes the dialog without a refusal when the host callback fails after a cancellation', async () => {
+  const HOST_FAILURES = [
+    ['throws', () => { throw new Error('host failed'); }],
+    ['rejects', () => Promise.reject(new Error('host failed'))],
+  ];
+
+  // An unhandled rejection of the host would fail the whole run.
+  it.each(HOST_FAILURES)('closes the dialog without a refusal when the host callback %s after a cancellation', async (how, fail) => {
     const cancelPurchase = vi.fn().mockResolvedValue({});
-    // Thrown synchronously: the page does not await a promise returned by the host.
-    const onChanged = vi.fn(() => { throw new Error('host failed'); });
+    const onChanged = vi.fn(fail);
     setup({ api: { getMe: me(personalSubscriptionMe(), cancelScheduledMe()), cancelPurchase }, onChanged });
     fireEvent.click(button('Abo kündigen', await findRegion('Abo')));
 
@@ -130,6 +181,33 @@ describe('focus after an action', () => {
     expect(onChanged).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('alert')).toBeNull();
     await waitFor(() => expect(document.activeElement.textContent).toBe('Monatsabo'));
+  });
+
+  it('gives up waiting for a reload that does not come and says that the cancellation is done', async () => {
+    let arrive;
+    const getMe = vi.fn()
+      .mockResolvedValueOnce(personalSubscriptionMe())
+      .mockReturnValue(new Promise((resolve) => { arrive = resolve; }));
+    setup({ api: { getMe, cancelPurchase: vi.fn().mockResolvedValue({}) } });
+    fireEvent.click(button('Abo kündigen', await findRegion('Abo')));
+    const pending = 'Das Abo ist gekündigt. Die Anzeige wird noch aktualisiert.';
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(button('Abo kündigen', screen.getByRole('dialog')));
+      await act(async () => { await vi.advanceTimersByTimeAsync(9000); });
+      expect(screen.queryByText(pending)).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+      expect(screen.getByText(pending)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    // The late answer replaces the notice with the cancelled subscription.
+    await act(async () => { arrive(cancelScheduledMe()); });
+    expect(await screen.findByText('Gekündigt per')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(pending)).toBeNull());
   });
 
   it('keeps the cancel dialog open until the reload of me has resolved', async () => {
@@ -150,35 +228,43 @@ describe('focus after an action', () => {
     expect(screen.getByText('Gekündigt per')).toBeTruthy();
   });
 
-  // Against the section itself: the click handler passes the rejection on, so the test has to receive it.
+  // Against the section itself, whose host reload rejects. An unhandled rejection would fail the whole run.
   it.each([
     ['Annehmen', 'acceptInvitation'],
     ['Ablehnen', 'declineInvitation'],
-  ])('reports %s as answered although the reload rejects', async (name, method) => {
-    const failure = new Error('reload failed');
+  ])('reports %s as answered and shows a notice although the reload rejects', async (name, method) => {
     const onAnswered = vi.fn();
-    const rejections = [];
-    const listeners = process.listeners('unhandledRejection');
-    process.removeAllListeners('unhandledRejection');
-    process.on('unhandledRejection', (reason) => rejections.push(reason));
-    try {
-      render(
-        <InvitationSection
-          api={makeApi({ [method]: vi.fn().mockResolvedValue({}) })}
-          invitations={[receivedInvitationFixture()]}
-          onChanged={() => Promise.reject(failure)}
-          onAnswered={onAnswered}
-        />,
-      );
-      fireEvent.click(button(name));
+    render(
+      <InvitationSection
+        api={makeApi({ [method]: vi.fn().mockResolvedValue({}) })}
+        invitations={[receivedInvitationFixture()]}
+        onChanged={() => Promise.reject(new Error('reload failed'))}
+        onAnswered={onAnswered}
+      />,
+    );
+    fireEvent.click(button(name));
 
-      await waitFor(() => expect(rejections).toEqual([failure]));
-      expect(onAnswered).toHaveBeenCalledTimes(1);
-      await waitFor(() => expect(button(name).disabled).toBe(false));
-    } finally {
-      process.removeAllListeners('unhandledRejection');
-      listeners.forEach((listener) => process.on('unhandledRejection', listener));
-    }
+    const notice = await screen.findByText('Die Anzeige konnte nicht aktualisiert werden. Bitte laden Sie die Seite neu.');
+    expect(notice.closest('[role="status"]')).toBeTruthy();
+    await waitFor(() => expect(onAnswered).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(button(name).disabled).toBe(false));
+  });
+
+  it.each([
+    ['Annehmen', 'acceptInvitation', ...HOST_FAILURES[0]],
+    ['Annehmen', 'acceptInvitation', ...HOST_FAILURES[1]],
+    ['Ablehnen', 'declineInvitation', ...HOST_FAILURES[1]],
+  ])('keeps the reload notice after %s of the last invitation (%s) when the host callback %s', async (name, method, how, fail) => {
+    const getTeam = vi.fn()
+      .mockResolvedValueOnce({ team: null, invitations: [receivedInvitationFixture()] })
+      .mockResolvedValue({ team: null, invitations: [] });
+    const onChanged = vi.fn(fail);
+    setup({ api: { getTeam, [method]: vi.fn().mockResolvedValue({}) }, onChanged });
+
+    fireEvent.click(await screen.findByRole('button', { name }));
+
+    await waitFor(() => noRegion('Einladung'));
+    expect(screen.getByText('Die Anzeige konnte nicht aktualisiert werden. Bitte laden Sie die Seite neu.')).toBeTruthy();
   });
 
   it.each([
@@ -234,14 +320,14 @@ describe('checkout', () => {
   it('SUB-T5 confirms the product shown and hands it to the payment page', async () => {
     const startCheckout = vi.fn().mockResolvedValue(checkoutAnswer);
     const { navigate } = setup({ api: { startCheckout } });
-    const offers = await findRegion('Angebote');
+    await findRegion('Abo wählen');
 
-    fireEvent.click(buttons('Kaufen', offers)[1]);
+    fireEvent.click(buttons('Kaufen', region('Token kaufen'))[1]);
     let dialog = screen.getByRole('dialog', { name: `${formatCount(2000, 'de-CH')} Token kaufen?` });
     expect(content(dialog)).toContain('CHF 28.00');
     fireEvent.click(button('Zurück', dialog));
 
-    fireEvent.click(buttons('Abonnieren', region('Angebote'))[0]);
+    fireEvent.click(buttons('Abonnieren', region('Abo wählen'))[0]);
     dialog = screen.getByRole('dialog', { name: 'Monatsabo abonnieren?' });
     fireEvent.click(button('Weiter zur Zahlung', dialog));
 
@@ -253,16 +339,16 @@ describe('checkout', () => {
   });
 
   it.each([
-    ['active', personalSubscriptionMe(), 'Aktiv'],
-    ['cancel_scheduled', cancelScheduledMe(), 'Gekündigt'],
-  ])('SUB-T5 blocks a second subscription while one is %s', async (status, answer, chip) => {
+    ['active', personalSubscriptionMe(), 'Aktiv', 'Wählbar, wenn das laufende Abo beendet ist'],
+    ['cancel_scheduled', cancelScheduledMe(), 'Gekündigt', 'Wählbar ab 3. Januar 2099'],
+  ])('SUB-T5 blocks a second subscription while one is %s', async (status, answer, chip, reason) => {
     setup({ me: answer });
-    const offers = await findRegion('Angebote');
-    const subscribe = buttons('Abonnieren', offers);
-    expect(subscribe).toHaveLength(1);
-    expect(subscribe[0].disabled).toBe(true);
-    expect(within(offers).getByText(chip)).toBeTruthy();
-    expect(buttons('Kaufen', offers).every((entry) => !entry.disabled)).toBe(true);
+    const other = await findRegion('Anderes Abo');
+    expect(within(other).queryByRole('button')).toBeNull();
+    expect(within(other).getByText(reason)).toBeTruthy();
+    noRegion('Abo wählen');
+    expect(within(region('Abo')).getByText(chip)).toBeTruthy();
+    expect(buttons('Kaufen', region('Token kaufen')).every((entry) => !entry.disabled)).toBe(true);
   });
 
   it.each([
@@ -272,7 +358,7 @@ describe('checkout', () => {
   ])('SUB-T5 / SUB-V26 keeps the dialog after %s and retries', async (label, failure) => {
     const startCheckout = vi.fn().mockImplementationOnce(failure).mockResolvedValue(checkoutAnswer);
     const { navigate } = setup({ api: { startCheckout } });
-    fireEvent.click(buttons('Abonnieren', await findRegion('Angebote'))[0]);
+    fireEvent.click(buttons('Abonnieren', await findRegion('Abo wählen'))[0]);
     const dialog = screen.getByRole('dialog');
 
     fireEvent.click(button('Weiter zur Zahlung', dialog));
@@ -288,19 +374,19 @@ describe('checkout', () => {
   it('SUB-T7 charges and shows the chosen currency everywhere', async () => {
     const startCheckout = vi.fn().mockResolvedValue(checkoutAnswer);
     const { navigate } = setup({ api: { startCheckout } });
-    const offers = await findRegion('Angebote');
-    const select = within(offers).getByRole('combobox', { name: 'Währung' });
+    const plans = await findRegion('Abo wählen');
+    const select = screen.getByRole('combobox', { name: 'Währung' });
     expect(Array.from(select.options, (option) => option.textContent)).toEqual(['CHF', 'USD', 'EUR']);
 
     fireEvent.change(select, { target: { value: 'eur' } });
-    expect(content(offers)).toContain('EUR 39.00 / Monat');
+    expect(content(plans)).toContain('EUR 39.00 / Monat');
     fireEvent.change(select, { target: { value: 'usd' } });
-    expect(content(offers)).toContain('USD 11.00 / Monat');
-    expect(content(offers)).toContain('USD 48.00 / Monat');
-    expect(content(offers)).toContain('USD 10.00');
+    expect(content(plans)).toContain('USD 11.00 / Monat');
+    expect(content(plans)).toContain('USD 48.00 / Monat');
+    expect(content(region('Token kaufen'))).toContain('USD 10.00');
     expect(screen.getByText('Preise in USD inkl. MWST')).toBeTruthy();
 
-    fireEvent.click(buttons('Abonnieren', offers)[0]);
+    fireEvent.click(buttons('Abonnieren', plans)[0]);
     const dialog = screen.getByRole('dialog');
     expect(content(dialog)).toContain('USD 11.00 / Monat');
     expect(content(dialog)).toContain('Zahlung in USD');
@@ -317,7 +403,7 @@ describe('checkout', () => {
     const startCheckout = vi.fn().mockRejectedValue(httpError(409, 'already_subscribed'));
     const existing = meFixture({ purchases: [{ id: 12, kind, status: 'active', period_end: PERIOD_END, product_id: productId }] });
     const { navigate } = setup({ api: { getMe: me(meFixture(), existing), startCheckout }, onManageTeam: vi.fn() });
-    fireEvent.click(buttons('Abonnieren', await findRegion('Angebote'))[index]);
+    fireEvent.click(buttons('Abonnieren', await findRegion('Abo wählen'))[index]);
 
     fireEvent.click(button('Weiter zur Zahlung'));
 
@@ -336,7 +422,7 @@ describe('checkout', () => {
   it('reports a team purchase by someone who joined a team in the meantime', async () => {
     const startCheckout = vi.fn().mockRejectedValue(httpError(409, 'already_in_team'));
     const { api } = setup({ api: { startCheckout } });
-    fireEvent.click(buttons('Abonnieren', await findRegion('Angebote'))[1]);
+    fireEvent.click(buttons('Abonnieren', await findRegion('Abo wählen'))[1]);
 
     fireEvent.click(button('Weiter zur Zahlung'));
 
@@ -359,7 +445,7 @@ describe('groups and the Monatsdeckel', () => {
     expect(screen.getByRole('img', { name: /USD.+ von USD/ })).toBeTruthy();
     expect(screen.queryByText(/Token/)).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
-    ['Guthaben', 'Angebote', 'Testphase', 'Einladung'].forEach(noRegion);
+    ['Guthaben', 'Abo wählen', 'Token kaufen', 'Testphase', 'Einladung'].forEach(noRegion);
   });
 
   it('SUB-T6 shows Nutzung and no offers in an app without offers', async () => {
@@ -378,7 +464,7 @@ describe('groups and the Monatsdeckel', () => {
 
   it('SUB-T9 neither shows nor enforces a cap for a user who pays with tokens', async () => {
     setup({ me: meFixture({ usage_state: reached('user', true) }) });
-    const offers = await findRegion('Angebote');
+    const offers = await findRegion('Abo wählen');
     expect(screen.queryByRole('img')).toBeNull();
     expect(screen.queryByText(/Monatsdeckel/)).toBeNull();
     expect(buttons('Abonnieren', offers).every((entry) => !entry.disabled)).toBe(true);
@@ -391,7 +477,10 @@ describe('groups and the Monatsdeckel', () => {
   ])('SUB-T9 keeps the cap and its notice for a %s', async (group, answer) => {
     setup({ me: answer });
     expect((await screen.findByRole('alert')).textContent).toContain('Monatsdeckel erreicht · wieder verfügbar ab');
-    expect(screen.getByRole('img', { name: /USD.+10\.00 von USD.+10\.00/ })).toBeTruthy();
+    const meter = screen.getByRole('img', { name: /USD.+10\.00 von USD.+10\.00/ });
+    // The same figures stand next to the meter for the eye only, so that they are read out once.
+    expect(meter.nextElementSibling.textContent).toBe(meter.getAttribute('aria-label'));
+    expect(meter.nextElementSibling.getAttribute('aria-hidden')).toBe('true');
   });
 });
 
@@ -428,16 +517,20 @@ describe('team and invitation in the page', () => {
       .mockResolvedValue({ team: null, invitations: [] });
     setup({ me: memberMe(), api: { getTeam, leaveTeam: vi.fn().mockResolvedValue({}) } });
     await findRegion('Team');
-    const offers = region('Angebote');
+    const offers = region('Abo wählen');
     const [personal, team] = buttons('Abonnieren', offers);
     expect(personal.disabled).toBe(false);
     expect(team.disabled).toBe(true);
     expect(content(offers)).toContain('Sie sind Mitglied des Teams Forschung Nord. Verlassen Sie es, um ein Team-Abo zu abonnieren.');
-    expect(buttons('Kaufen', offers).every((entry) => !entry.disabled)).toBe(true);
+    // The reason is linked to the button it explains.
+    const hint = document.getElementById(team.getAttribute('aria-describedby'));
+    expect(hint.textContent).toBe('Sie sind Mitglied des Teams Forschung Nord. Verlassen Sie es, um ein Team-Abo zu abonnieren.');
+    expect(personal.getAttribute('aria-describedby')).toBeNull();
+    expect(buttons('Kaufen', region('Token kaufen')).every((entry) => !entry.disabled)).toBe(true);
 
     fireEvent.click(button('Team verlassen'));
 
-    await waitFor(() => expect(buttons('Abonnieren', region('Angebote'))[1].disabled).toBe(false));
+    await waitFor(() => expect(buttons('Abonnieren', region('Abo wählen'))[1].disabled).toBe(false));
     noRegion('Team');
   });
 
@@ -502,7 +595,7 @@ describe('team and invitation in the page', () => {
     expect(onManageTeam).toHaveBeenCalled();
     fireEvent.click(button('Abo kündigen', card));
     expect(screen.getByRole('dialog', { name: 'Abo kündigen?' })).toBeTruthy();
-    ['Guthaben', 'Angebote', 'Testphase'].forEach(noRegion);
+    ['Guthaben', 'Abo wählen', 'Token kaufen', 'Testphase'].forEach(noRegion);
   });
 
   it('SUB-V23 reports a failed leave above Guthaben and keeps the button', async () => {

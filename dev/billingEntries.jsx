@@ -10,11 +10,14 @@ import { TeamManagement } from '../src/billing/TeamManagement';
 import { UserListComponent } from '../src/components/UserListComponent';
 import { createUiCoreTranslations } from '../src/i18n/uiCoreTranslations';
 import { createAppTheme } from '../src/theme/createAppTheme';
+import { SCENE_OPENS, SCENE_PAYMENT, SCENE_PRICE_LABELS, createSceneApi, isScene } from './billingScenes';
 import { setHarnessUsers } from './mockTransport';
 
 // The billing surfaces with the synthetic actors of the prototype. The mocked answers have the shapes of
 // the core's app API and live in memory for one page load. Query: `rolle`, `zustand`, `fehler`,
 // `waehrung`, `dialog`, `ausgeloest=1`, `entwurf`, `q`, for example `?waehrung=USD#billing-subscription`.
+// The subscription page's prototype scenes (seats by project owner) open with `?fixture=<scene>`, see
+// `billingScenes.js`.
 
 const billingI18n = i18next.createInstance();
 billingI18n.init({
@@ -114,6 +117,7 @@ const readQuery = () => {
   return {
     rolle: value('rolle') || 'neu', zustand: value('zustand'), fehler: value('fehler'), waehrung: value('waehrung').toLowerCase(),
     dialog: value('dialog'), triggered: value('ausgeloest') === '1', draft: value('entwurf'), q: value('q'),
+    fixture: isScene(value('fixture')) ? value('fixture') : '',
   };
 };
 
@@ -338,10 +342,17 @@ const inSection = (titleKey, labelKey) => press(() => byText(section(titleKey), 
 const inDialog = (labelKey) => press(() => byText(document.querySelector('[role="dialog"]'), t(labelKey)));
 const named = (labelKey, values) => press(() => document.querySelector(`button[aria-label="${t(labelKey, values)}"]`));
 // An offer's button is named after its product ("Abonnieren: Monatsabo Einzel").
-const offerButton = (name) => press(() => {
-  const offers = section('Billing.OFFERS_TITLE');
-  return Array.from(offers?.querySelectorAll('button[aria-label]') ?? []).find((node) => node.getAttribute('aria-label').endsWith(name)) ?? null;
-});
+const offerButton = (name) => press(() => ['Billing.PLANS_TITLE', 'Billing.PACKS_TITLE']
+  .flatMap((key) => Array.from(section(key)?.querySelectorAll('button[aria-label]') ?? []))
+  .find((node) => node.getAttribute('aria-label').endsWith(name)) ?? null);
+
+function sceneSteps(fixture) {
+  const opens = SCENE_OPENS[fixture];
+  if (!opens) return [];
+  if (opens === 'seat') return [press(() => document.querySelector(`button[aria-label="${t('Billing.SEAT_GIVE')}"]`))];
+  if (opens === 'cancel') return [inSection('Billing.SUB_CARD', 'Billing.SUB_CANCEL')];
+  return [offerButton(opens)];
+}
 
 const OFFER_DIALOGS = { 'kaufen-einzel': 'Monatsabo Einzel', 'kaufen-team': 'Monatsabo Team', 'kaufen-p1': '500 Token' };
 const TRIGGERS = {
@@ -405,24 +416,33 @@ const forgetCheckout = () => {
   }
 };
 
+const rememberCheckout = (reference) => {
+  try {
+    window.sessionStorage.setItem('ucm.billing.checkoutAttempt', reference);
+  } catch {
+    // Without storage the payment scenes show no banner.
+  }
+};
+
 function SubscriptionEntry() {
   const [query] = useState(readQuery);
   const [api] = useState(() => {
     forgetCheckout();
-    return createWorld(query);
+    if (query.fixture in SCENE_PAYMENT) rememberCheckout('harness-scene');
+    return query.fixture ? createSceneApi(query.fixture) : createWorld(query);
   });
   const [visit, setVisit] = useState(0);
-  useSteps(useMemo(() => subscriptionSteps(query), [query]));
+  useSteps(useMemo(() => (query.fixture ? sceneSteps(query.fixture) : subscriptionSteps(query)), [query]));
   return (
     <Maana>
       {/* Instead of leaving for the payment page, the page mounts again as on the return from it. */}
       <SubscriptionPage
         key={visit}
         api={api}
+        back={{ href: '#billing-subscription' }}
         defaultCurrency={['usd', 'eur'].includes(query.waehrung) ? query.waehrung : 'chf'}
         legal={{ seller: 'Beispiel AG, Basel', termsHref: '#billing-subscription', privacyHref: '#billing-subscription' }}
-        featureLabels={FEATURE_LABELS}
-        tokenPriceLabels={PRICE_LABELS}
+        tokenPriceLabels={query.fixture ? SCENE_PRICE_LABELS : PRICE_LABELS}
         projectLabel={projectName}
         onManageTeam={() => window.location.assign(`${window.location.pathname}?rolle=zahler#billing-team`)}
         navigate={() => setVisit((current) => current + 1)}
