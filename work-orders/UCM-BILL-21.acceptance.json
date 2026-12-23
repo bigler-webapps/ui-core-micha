@@ -1,0 +1,227 @@
+{
+  "version": 1,
+  "wo": "UCM-BILL-21",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": {
+    "user": {}
+  },
+  "criteria": [
+    {
+      "id": "UCM-BILL-21-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingSeats.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-BILL-21-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingPageLayout.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-BILL-21-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionPage.test.jsx",
+        "tests/billingSubscriptionStates.test.jsx",
+        "tests/billingPriceDisplay.test.jsx",
+        "tests/billingCheckoutStatus.test.jsx",
+        "tests/billingAccountSwitch.test.jsx",
+        "tests/billingPurchaseDialogUnmount.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-BILL-21-T4",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingTeamManagement.test.jsx",
+        "tests/billingTeamMember.test.jsx",
+        "tests/billingPayingSource.test.jsx",
+        "tests/billingPublicExports.test.js",
+        "tests/billingTranslationKeys.test.js",
+        "tests/billingTranslations.test.js",
+        "tests/billingInformal.test.js"
+      ]
+    },
+    {
+      "id": "V-abo",
+      "type": "V",
+      "actor": "user",
+      "state": "payer of the subscription for several persons, seats free",
+      "criterion": "Price, monthly tokens, renewal date and Abo kündigen; Personen im Abo lists the seats taken of the seats available with the open invitation counted in, each other person with a control to take the seat back, and offers Platz vergeben; own tokens and shared balance.",
+      "route": "/?fixture=abo#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/abo"
+    },
+    {
+      "id": "V-abopreise",
+      "type": "V",
+      "actor": "user",
+      "state": "payer of the subscription for several persons, prices and offers",
+      "criterion": "Packages of tokens with price and a button to buy; the other plan with the reason why it cannot be chosen yet; token prices with one row per model and per transcription provider; Gut zu wissen.",
+      "route": "/?fixture=abo#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/abo"
+    },
+    {
+      "id": "V-aboplatz",
+      "type": "V",
+      "actor": "user",
+      "state": "Platz vergeben is open",
+      "criterion": "The panel lists the persons of the own projects without a seat, each with a control to give one, and says that new persons are invited in a project.",
+      "route": "/?fixture=aboplatz#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/aboplatz"
+    },
+    {
+      "id": "V-aboeinzel",
+      "type": "V",
+      "actor": "user",
+      "state": "subscription for one person",
+      "criterion": "Price, monthly tokens, renewal date and Abo kündigen; own tokens with the part that expires; no Personen im Abo; the plan for several persons is named with the reason why it cannot be chosen yet.",
+      "route": "/?fixture=aboeinzel#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/aboeinzel"
+    },
+    {
+      "id": "V-abokuendigen",
+      "type": "V",
+      "actor": "user",
+      "state": "question before cancelling",
+      "criterion": "One question names the end date and the consequences and offers to cancel or to go back.",
+      "route": "/?fixture=abokuendigen#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/abokuendigen"
+    },
+    {
+      "id": "V-abogekuendigt",
+      "type": "V",
+      "actor": "user",
+      "state": "cancelled, still running",
+      "criterion": "The subscription is marked as cancelled, shows the end date and what happens then, and offers Kündigung zurücknehmen.",
+      "route": "/?fixture=abogekuendigt#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/abogekuendigt"
+    },
+    {
+      "id": "V-abobeendet",
+      "type": "V",
+      "actor": "user",
+      "state": "subscription ended",
+      "criterion": "The end date, that projects are read-only and export stays; the balance rests until there is a subscription again; subscriptions can be chosen and tokens can be bought, with the note that coding also needs a subscription.",
+      "route": "/?fixture=abobeendet#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/abobeendet"
+    },
+    {
+      "id": "V-abomitglied",
+      "type": "V",
+      "actor": "user",
+      "state": "seat in the subscription of another person",
+      "criterion": "Names the person who pays, says where the shared balance counts and where the own tokens count, offers to give the seat back, shows both balances, and lists no projects.",
+      "route": "/?fixture=abomitglied#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/abomitglied"
+    },
+    {
+      "id": "V-aboneu",
+      "type": "V",
+      "actor": "user",
+      "state": "new account",
+      "criterion": "The trial comes first with its size and that it is free, then the subscriptions for one person and for several persons with price and tokens; tokens can be bought, with the note that coding also needs the trial or a subscription.",
+      "route": "/?fixture=aboneu#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/aboneu"
+    },
+    {
+      "id": "V-abowahl",
+      "type": "V",
+      "actor": "user",
+      "state": "subscription chosen, before the payment",
+      "criterion": "Price, tokens per month, notice period, currency with tax and the seller stand before the button to the payment.",
+      "route": "/?fixture=abowahl#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/abowahl"
+    },
+    {
+      "id": "V-kaufen",
+      "type": "V",
+      "actor": "user",
+      "state": "package chosen, before the payment",
+      "criterion": "Price, that the tokens go to the own tokens, currency with tax and the seller stand before the button to the payment.",
+      "route": "/?fixture=kaufen#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/kaufen"
+    },
+    {
+      "id": "V-zahlung",
+      "type": "V",
+      "actor": "user",
+      "state": "payment being confirmed",
+      "criterion": "A notice above the page says that the payment is being confirmed and offers to check again.",
+      "route": "/?fixture=zahlung#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/zahlung"
+    },
+    {
+      "id": "V-nutzung",
+      "type": "V",
+      "actor": "user",
+      "state": "account that does not pay with tokens",
+      "criterion": "The page is called Nutzung and shows the consumption of the month against the limit and when the new month begins; no plans and no prices.",
+      "route": "/?fixture=nutzung#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/nutzung"
+    }
+  ]
+}
