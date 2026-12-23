@@ -79,4 +79,6 @@ Row UCM-CHAT-37. The push to `main` publishes the next minor version (normal flo
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-23 (JG Expertenchat, answer "Ja, freigeben" to the release of UCM-CHAT-37, JG-AI-16 and JG-AI-17 in this order)
+
 ## Completion
