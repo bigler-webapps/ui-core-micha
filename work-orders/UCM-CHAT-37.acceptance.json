@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "wo": "UCM-CHAT-37",
+  "criteria": [
+    {
+      "id": "UCM-CHAT-37-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/chatPlainWindow.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-CHAT-37-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/chatWorkspace.test.jsx",
+        "tests/chatCompactComposer.test.jsx",
+        "tests/chatPicker.test.jsx",
+        "tests/chatGroupGrants.test.jsx",
+        "tests/chatEmptyChats.test.jsx",
+        "tests/chatExports.test.js"
+      ]
+    },
+    {
+      "id": "UCM-CHAT-37-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/messagingComposer.test.jsx"
+      ]
+    }
+  ]
+}
