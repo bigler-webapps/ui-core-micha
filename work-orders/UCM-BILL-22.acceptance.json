@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "wo": "UCM-BILL-22",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": {
+    "user": {}
+  },
+  "criteria": [
+    {
+      "id": "UCM-BILL-22-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingPageLayout.test.jsx",
+        "tests/billingSeats.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-BILL-22-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionPage.test.jsx",
+        "tests/billingSubscriptionStates.test.jsx",
+        "tests/billingPriceDisplay.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-BILL-22-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingTranslationKeys.test.js",
+        "tests/billingTranslations.test.js",
+        "tests/billingInformal.test.js"
+      ]
+    },
+    {
+      "id": "V-abo",
+      "type": "V",
+      "actor": "user",
+      "state": "payer of the subscription for several persons",
+      "criterion": "The panel shows the shared balance and below it the own tokens with the sentence that they count when the shared balance is not enough and in projects of others. No word User beside Guthaben and no line on refunds in the panel.",
+      "route": "/?fixture=abo#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/abo"
+    },
+    {
+      "id": "V-abopreise",
+      "type": "V",
+      "actor": "user",
+      "state": "payer of the subscription for several persons, token prices and Gut zu wissen",
+      "criterion": "The token prices are a table: one row per model with input and output in columns of their own, then one row per transcription provider with the price of 30 minutes, without sideways scrolling. At 1280 px Gut zu wissen shows the rules, among them the one on refunds, and the link Widerruf with the other legal links; at 375 px it is closed.",
+      "route": "/?fixture=abo#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/abo"
+    },
+    {
+      "id": "V-abomitglied",
+      "type": "V",
+      "actor": "user",
+      "state": "seat in the subscription of another person",
+      "criterion": "The own tokens carry the sentence that they count in the own projects and when the shared balance is not enough; the shared balance names the person in whose projects it counts.",
+      "route": "/?fixture=abomitglied#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/abomitglied"
+    }
+  ]
+}
