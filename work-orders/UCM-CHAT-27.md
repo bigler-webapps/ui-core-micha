@@ -74,4 +74,6 @@ Register through `wo.py`; land on `main` without raising the version, so that no
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-23 (chat "AUTH-Aufgaben koordinieren": "UCM-CHAT kannst du hier auch aufnehmen, alles ist freigegeben ausser UCM-BILL-21"). The approval covers the order as written, including its Tier 1.
+
 ## Completion
