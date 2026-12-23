@@ -7,6 +7,7 @@
       "type": "T",
       "scope": "frontend",
       "select": [
+        "tests/chatStoredChoice.test.jsx",
         "tests/chatWorkspace.test.jsx",
         "tests/chatPicker.test.jsx"
       ]
