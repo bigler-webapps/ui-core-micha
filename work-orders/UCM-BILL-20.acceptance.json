@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "wo": "UCM-BILL-20",
+  "criteria": [
+    {
+      "id": "UCM-BILL-20-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingState.test.js",
+        "tests/billingSubscriptionPage.test.jsx",
+        "tests/billingSubscriptionStates.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-BILL-20-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionStates.test.jsx"
+      ]
+    }
+  ]
+}

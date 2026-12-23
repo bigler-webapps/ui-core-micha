@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "wo": "UCM-CHAT-38",
+  "criteria": [
+    {
+      "id": "UCM-CHAT-38-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/chatWorkspace.test.jsx",
+        "tests/chatPicker.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-CHAT-38-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/chatPicker.test.jsx",
+        "tests/chatPickerLevels.test.jsx",
+        "tests/chatPlainWindow.test.jsx",
+        "tests/chatApi.test.js",
+        "tests/chatComposeStartCatalogue.test.jsx"
+      ]
+    }
+  ]
+}
