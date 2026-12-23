@@ -50,13 +50,13 @@ class FakeSocket {
 }
 
 const chats = [
-  { id: 7, title: 'Budget', archived_at: null, selection },
-  { id: 8, title: 'Planning', archived_at: null, selection },
+  { id: 7, title: 'Budget', archived_at: null, model: 'sonnet', effort: 'medium' },
+  { id: 8, title: 'Planning', archived_at: null, model: 'sonnet', effort: 'medium' },
 ];
 function makeApi(extra = {}) {
   return {
     getStatus: vi.fn().mockResolvedValue({ status: 'available' }),
-    getCatalogue: vi.fn().mockResolvedValue({ entries, default: selection }),
+    getCatalogue: vi.fn().mockResolvedValue({ entries, default: { model: 'sonnet', effort: 'medium' } }),
     listChats: vi.fn().mockImplementation(async ({ archived } = {}) => ({ results: archived ? [] : chats, next: null })),
     listTurns: vi.fn().mockResolvedValue({ results: [{ id: 21, seq: 1, usage: { context_tokens: 100 } }], next: null }),
     createChat: vi.fn().mockResolvedValue({ ...chats[0], id: 9, title: 'New chat' }),

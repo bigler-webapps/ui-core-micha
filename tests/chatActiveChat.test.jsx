@@ -16,7 +16,7 @@ class FakeSocket {
 }
 
 const catalogue = { entries: [], default: null };
-const chat = { id: 7, title: 'Budget', archived_at: null, selection: null };
+const chat = { id: 7, title: 'Budget', archived_at: null, model: '', effort: '' };
 
 function makeApi(extra = {}) {
   return {

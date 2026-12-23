@@ -85,10 +85,10 @@ describe('ChatWorkspace renderTurnError', () => {
 
   it('passes the callback to the thread with the current turn and chat', async () => {
     const failedTurn = makeTurn({ id: 5, error_code: 'prompt_too_long' });
-    const chat = { id: 7, title: 'Budget', archived_at: null, selection: { entry: 'cli-sonnet', effort: 'high' } };
+    const chat = { id: 7, title: 'Budget', archived_at: null, model: 'cli-sonnet', effort: 'high' };
     const api = {
       getStatus: vi.fn().mockResolvedValue({ status: 'available' }),
-      getCatalogue: vi.fn().mockResolvedValue({ entries: [{ id: 'cli-sonnet', driver: 'claude_cli', model: 'sonnet', label: 'Sonnet', efforts: ['high'] }], default: { entry: 'cli-sonnet', effort: 'high' } }),
+      getCatalogue: vi.fn().mockResolvedValue({ entries: [{ id: 'cli-sonnet', driver: 'claude_cli', model: 'cli-sonnet', label: 'Sonnet', efforts: ['high'] }], default: { model: 'cli-sonnet', effort: 'high' } }),
       listChats: vi.fn().mockResolvedValue({ results: [chat], next: null }),
       listTurns: vi.fn().mockResolvedValue({ results: [failedTurn], next: null }),
     };
@@ -105,7 +105,7 @@ describe('ChatWorkspace renderTurnError', () => {
     expect(screen.queryByText('Chat.answerIncomplete')).toBeNull();
     expect(renderTurnError).toHaveBeenCalledWith(expect.objectContaining({
       turn: expect.objectContaining({ id: failedTurn.id, error_code: failedTurn.error_code }),
-      chat,
+      chat: expect.objectContaining(chat),
       retry: expect.any(Function),
     }));
   });

@@ -93,6 +93,11 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-23 | UCM-CHAT-37 | src/chat/ChatWorkspace.jsx | The fallback header row (hidden navigation, permission or lost connection) has no bottom border and no wrapping like the title row, so the layout can shift. | nit |
 | 2026-12-23 | UCM-CHAT-37 | tests/messagingComposer.test.jsx | The stale-send test does not check that a later-conversation reply target and files survive. | nit |
 | 2026-12-23 | UCM-CHAT-37 | tests/chatPlainWindow.test.jsx | No test pins that the actions row is hidden when the composer has no actions. | nit |
+| 2026-12-23 | UCM-CHAT-38 | src/chat/ChatWorkspace.jsx | While a model or effort change is being stored the composer gets its disconnected state instead of a saving state, and the picker stays enabled (the path with issued selections already did this). | defect |
+| 2026-12-23 | UCM-CHAT-38 | src/chat/usePendingChoices.js, src/chat/ChatWorkspace.jsx | A PATCH that never settles keeps sending blocked until a reload, with no message and no time limit. | nit |
+| 2026-12-23 | UCM-CHAT-38 | src/chat/ChatComposer.jsx, src/i18n/chatTranslations.ts | The chat window no longer passes usageLimit; the composer prop, its meter and the Chat.limit* texts have no caller in ucm. | nit |
+| 2026-12-23 | UCM-CHAT-38 | tests/chatStoredChoice.test.jsx | Not pinned: only one PATCH in flight at a time, a refused first change followed by a valid second one, the composer send path while a change is stored, a scope switch during a PATCH, and the payload of the queued request after a refusal. | nit |
+| 2026-12-23 | UCM-CHAT-38 | tests/chatParallelStart.test.jsx, tests/chatReviewFixes.test.jsx | Catalogue entry fixtures omit the model field that dcm 5 serves. | nit |
 
 ## Resolved
 

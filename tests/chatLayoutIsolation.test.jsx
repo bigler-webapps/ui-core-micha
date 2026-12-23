@@ -157,10 +157,10 @@ describe('chat layout isolation', () => {
 
   it('contains the wide side panel independently', async () => {
     globalThis.WebSocket = TestSocket;
-    const chat = { id: 7, title: 'Chat', archived_at: null, selection: { entry: 'model', effort: 'high' } };
+    const chat = { id: 7, title: 'Chat', archived_at: null, model: 'model', effort: 'high' };
     const api = {
       getStatus: vi.fn().mockResolvedValue({ status: 'available' }),
-      getCatalogue: vi.fn().mockResolvedValue({ entries: [{ id: 'model', driver: 'test', model: 'test', label: 'Test' }], default: { entry: 'model', effort: 'high' } }),
+      getCatalogue: vi.fn().mockResolvedValue({ entries: [{ id: 'model', driver: 'test', model: 'model', label: 'Test' }], default: { model: 'model', effort: 'high' } }),
       listChats: vi.fn().mockResolvedValue({ results: [chat], next: null }),
       listTurns: vi.fn().mockResolvedValue({ results: [], next: null }),
     };

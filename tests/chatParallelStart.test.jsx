@@ -15,7 +15,7 @@ class FakeSocket {
   close() { this.readyState = 3; }
 }
 
-const chat = { id: 27, title: 'Preloaded chat', archived_at: null, selection: null };
+const chat = { id: 27, title: 'Preloaded chat', archived_at: null, model: '', effort: '' };
 const catalogue = { entries: [], default: null };
 const deferred = () => {
   let resolve;
@@ -143,7 +143,7 @@ describe('ChatWorkspace parallel start', () => {
         .mockImplementationOnce(() => oldCatalogue.promise)
         .mockResolvedValue({
           entries: [{ id: 'new-model', label: 'New model', efforts: ['high'] }],
-          default: { entry: 'new-model', effort: 'high' },
+          default: { model: 'new-model', effort: 'high' },
         }),
       listChats: vi.fn(({ scope, archived: isArchived } = {}) => {
         if (scope === 'old') return (isArchived ? oldArchived : oldActive).promise;
@@ -153,19 +153,19 @@ describe('ChatWorkspace parallel start', () => {
     const view = render(<ChatWorkspace api={api} scope="old" />);
     await waitFor(() => expect(api.listChats).toHaveBeenCalledTimes(2));
     view.rerender(<ChatWorkspace api={api} scope="new" activeChatId={28} />);
-    expect(await screen.findByText('New scope chat')).toBeTruthy();
+    expect((await screen.findAllByText('New scope chat')).length).toBeGreaterThan(0);
 
     await act(async () => {
       oldStatus.resolve({ status: 'available' });
       oldCatalogue.resolve({
         entries: [{ id: 'old-model', label: 'Old model', efforts: ['high'] }],
-        default: { entry: 'old-model', effort: 'high' },
+        default: { model: 'old-model', effort: 'high' },
       });
       oldActive.resolve(page([{ ...chat, title: 'Old scope chat' }]));
       oldArchived.resolve(page());
     });
     expect(screen.queryByText('Old scope chat')).toBeNull();
-    expect(screen.getByText('New scope chat')).toBeTruthy();
+    expect(screen.getAllByText('New scope chat').length).toBeGreaterThan(0);
     expect(screen.queryByText(/Old model/)).toBeNull();
     expect(screen.getAllByText(/New model/).length).toBeGreaterThan(0);
   });

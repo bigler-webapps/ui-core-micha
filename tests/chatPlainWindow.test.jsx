@@ -30,7 +30,6 @@ function makeApi(chatFields = { selection: stored }, catalogue = { entries, defa
   return {
     getStatus: vi.fn().mockResolvedValue({ status: 'available' }),
     getCatalogue: vi.fn().mockResolvedValue(catalogue),
-    getLimit: vi.fn().mockResolvedValue(null),
     getGroupGrants: vi.fn().mockResolvedValue({ supported: true, groups: [] }),
     listChats: vi.fn(async ({ archived } = {}) => ({ results: archived ? [] : [
       { id: 7, title: 'First conversation', ...chatFields },
@@ -53,13 +52,13 @@ const failedTurn = (selection) => ({
   error_code: 'provider_error', selection,
 });
 
-async function mountWorkspace(props, api = makeApi(), { fieldDisabled = false } = {}) {
+async function mountWorkspace(props, api = makeApi()) {
   const defaultProps = { api, wsUrl, activeChatId: 7 };
   const view = render(<ChatWorkspace {...defaultProps} {...props} />);
   await screen.findByRole('textbox', {}, { timeout: 10000 });
   const socket = FakeSocket.instances.at(-1);
   act(() => socket.open());
-  await waitFor(() => expect(screen.getByRole('textbox').disabled).toBe(fieldDisabled));
+  await waitFor(() => expect(screen.getByRole('textbox').disabled).toBe(false));
   return { api, socket, update: (changes) => view.rerender(<ChatWorkspace {...defaultProps} {...props} {...changes} />) };
 }
 
@@ -93,6 +92,7 @@ describe.each(['standard', 'compact'])('plain window with the %s composer', (com
       entries: ['stored', 'default'].map((id) => ({ id, model: id, efforts: ['low'], default_effort: 'low' })),
       default: { model: 'default', effort: 'low' },
     };
+    // The server resolves the choice: the frame names none, and nothing is stored.
     const { api, socket } = await mountWorkspace({ composerLayout, hideModelPicker: true }, makeApi({ model, effort: 'low' }, catalogue));
     fireEvent.change(field(), { target: { value: 'A question' } });
     fireEvent.click(sendButton());
@@ -100,26 +100,19 @@ describe.each(['standard', 'compact'])('plain window with the %s composer', (com
     expect(api.updateChat).not.toHaveBeenCalled();
   });
 
-  it.each(['stored', undefined, 'withdrawn'])('keeps sending with a legacy selection of %s and no catalogue default', async (entry) => {
+  it.each(['stored', '', 'withdrawn'])('sends without writing when the stored model is "%s" and there is no default', async (model) => {
     const catalogue = { entries: [{ id: 'stored', model: 'stored', efforts: ['low'] }], default: null };
-    const api = makeApi(entry === undefined ? {} : { selection: { entry, effort: 'low' } }, catalogue);
-    api.updateChat.mockRejectedValue(new Error('Could not save selection'));
-    const { socket } = await mountWorkspace({ composerLayout, hideModelPicker: true }, api);
+    const { api, socket } = await mountWorkspace({ composerLayout, hideModelPicker: true }, makeApi({ model, effort: 'low' }, catalogue));
     expect(document.querySelector('[aria-haspopup="dialog"]')).toBeNull();
-    if (entry === 'stored') {
-      expect(api.updateChat).not.toHaveBeenCalled();
-    } else {
-      await screen.findByText('Chat.actionError');
-      expect(api.updateChat).toHaveBeenCalledWith(7, { selection: { entry: 'stored', effort: 'low' } });
-      expect(field().disabled).toBe(false);
-    }
     fireEvent.change(field(), { target: { value: 'A question' } });
     fireEvent.click(sendButton());
     expect(socket.sent).toEqual([{ type: 'send', message: 'A question' }]);
+    expect(api.updateChat).not.toHaveBeenCalled();
+    expect(screen.queryByText('Chat.actionError')).toBeNull();
   });
 
-  it('keeps a legacy chat usable when the catalogue fails to load', async () => {
-    const api = makeApi({});
+  it('keeps a chat usable when the catalogue fails to load', async () => {
+    const api = makeApi({ model: '', effort: '' });
     api.getCatalogue.mockRejectedValue(new Error('Catalogue unavailable'));
     const { socket } = await mountWorkspace({ composerLayout, hideModelPicker: true }, api);
     fireEvent.change(field(), { target: { value: 'A question' } });
@@ -253,20 +246,6 @@ describe.each(['standard', 'compact'])('plain window with the %s composer', (com
       expect(renderEmptyChat).not.toHaveBeenCalled();
       expect(screen.getByText('Chat.loadError')).toBeTruthy();
     }
-  });
-
-  it('reports that the custom start cannot send once the usage limit is reached', async () => {
-    const api = makeApi();
-    api.getLimit.mockResolvedValue({
-      period: 'day', limit_usd_micros: 10000, used_usd_micros: 10000, resets_at: '2030-01-01T00:00:00Z',
-    });
-    const renderEmptyChat = vi.fn(() => <p>Starter questions</p>);
-    const { socket } = await mountWorkspace({ composerLayout, renderEmptyChat }, api, { fieldDisabled: true });
-    await screen.findByText('Chat.limitReached.day');
-    const [{ canSend, send }] = renderEmptyChat.mock.lastCall;
-    expect(canSend).toBe(false);
-    expect(send('A question')).toBe(false);
-    expect(socket.sent).toEqual([]);
   });
 
   it('sets placeholder and accessible name independently', async () => {

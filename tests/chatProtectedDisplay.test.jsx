@@ -21,8 +21,8 @@ const protectedTurn = (id, text) => turn(id, text, { protected_response: true })
 const deferred = () => { let resolve; const promise = new Promise((done) => { resolve = done; }); return { promise, resolve }; };
 const apiFor = (listTurns) => ({
   getStatus: vi.fn().mockResolvedValue({ status: 'available' }),
-  getCatalogue: vi.fn().mockResolvedValue({ entries: [{ id: 'a', driver: 'openai_api', model: 'x', label: 'X', efforts: ['low'] }], default: { entry: 'a', effort: 'low' } }),
-  listChats: vi.fn().mockImplementation(async ({ archived } = {}) => ({ results: archived ? [] : [{ id: 7, title: 'Budget', selection: { entry: 'a', effort: 'low' } }], next: null })),
+  getCatalogue: vi.fn().mockResolvedValue({ entries: [{ id: 'a', driver: 'openai_api', model: 'a', label: 'X', efforts: ['low'] }], default: { model: 'a', effort: 'low' } }),
+  listChats: vi.fn().mockImplementation(async ({ archived } = {}) => ({ results: archived ? [] : [{ id: 7, title: 'Budget', model: 'a', effort: 'low' }], next: null })),
   listTurns,
 });
 const showFrames = ({ appFrames }) => <span>{appFrames.map((frame) => `${frame.name}:${frame.payload.value}`).join(',')}</span>;

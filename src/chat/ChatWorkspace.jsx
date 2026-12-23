@@ -9,8 +9,10 @@ import ChatList from './ChatList';
 import ChatThread from './ChatThread';
 import ChatSourcesPanel from './ChatSourcesPanel';
 import ChatComposer from './ChatComposer';
-import ModelPicker, { initialEffort } from './ModelPicker';
+import ModelPicker from './ModelPicker';
 import { issued, publicChoice, sameChoice, selectionHistory } from './managedSelection';
+import { chatPageFromServer, withServerChoice } from './serverChoice';
+import { usePendingChoices } from './usePendingChoices';
 
 const PENDING_ID = 'pending';
 const buildSendFrame = (message, getContext) => {
@@ -109,13 +111,12 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     const observer = new ResizeObserver((entries) => { const width = entries[0]?.contentRect?.width; if (width !== undefined) setContainerNarrow(width < compactBelow); });
     observer.observe(rootRef.current); return () => observer.disconnect();
   }, [layout, compactBelow, viewportNarrow, status]);
-  const api = useMemo(() => createChatApi(apiOverrides, { apiBase }), [apiOverrides, apiBase]);
+  const api = useMemo(() => withServerChoice(createChatApi(apiOverrides, { apiBase })), [apiOverrides, apiBase]);
 
   const [catalogue, setCatalogue] = useState({ entries: [], default: null, pending: true });
   const catalogueRef = useRef(catalogue);
   catalogueRef.current = catalogue;
   const [summary, setSummary] = useState(null);
-  const [usageLimit, setUsageLimit] = useState(null);
   // The chat the current catalogue was requested for: a general catalogue must never drive the stored selection of a chat.
   const [catalogueChatId, setCatalogueChatId] = useState(null);
   const catalogueChatIdRef = useRef(catalogueChatId);
@@ -208,17 +209,18 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
 
   const running = turns.some(isGenerating);
   const isArchived = Boolean(chat?.archived_at);
-  const usageLimitReached = Boolean(usageLimit && usageLimit.usedUsdMicros >= usageLimit.limitUsdMicros);
   const history = useRef(null);
   if (!history.current) history.current = selectionHistory();
   const opaquePolicy = history.current.opaque || issued(chat?.selection);
   const chatCatalogue = sameChatId(catalogueChatId, chat?.id);
+  const { pending: pendingChoices, enqueue: enqueueChoice, reset: resetChoices } = usePendingChoices();
+  const pendingChoice = chat ? pendingChoices[chat.id] : undefined;
   const hiddenOpaqueDefault = hideModelPicker && opaquePolicy && chatCatalogue && problem !== 'quota_exceeded'
     ? validSelection(catalogue.entries, catalogue.default) : null;
   const selection = opaquePolicy && chat
     ? (chatCatalogue && !history.current.invalidated(chat.id) ? validSelection(catalogue.entries, chat.selection) : null)
       || hiddenOpaqueDefault
-    : validSelection(catalogue.entries, chat?.selection) || validSelection(catalogue.entries, catalogue.default);
+    : validSelection(catalogue.entries, pendingChoice || chat?.selection) || validSelection(catalogue.entries, catalogue.default);
   const activeEntry = catalogue.entries.find((entry) => entry.id === selection?.entry);
   const managedPolicy = catalogue.policy != null;
   const latestUsageTurn = [...turns].reverse().find((turn) => turn.usage);
@@ -285,36 +287,14 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     return refreshCatalogue();
   }, [refreshCatalogue]);
 
-  const limitRequest = useRef(0);
-  const refreshLimit = useCallback(async (chatId) => {
-    const request = ++limitRequest.current;
-    const version = scopeVersion.current;
-    const current = () => request === limitRequest.current && version === scopeVersion.current
-      && (chatId === undefined || String(shownChatId.current) === String(chatId));
-    try {
-      const data = await api.getLimit();
-      if (!current()) return;
-      if (!data || !['day', 'month'].includes(data.period)
-        || !Number.isInteger(data.limit_usd_micros) || data.limit_usd_micros < 0
-        || !Number.isInteger(data.used_usd_micros) || data.used_usd_micros < 0
-        || typeof data.resets_at !== 'string') {
-        setUsageLimit(null);
-        return;
-      }
-      setUsageLimit({ period: data.period, limitUsdMicros: data.limit_usd_micros, usedUsdMicros: data.used_usd_micros, resetsAt: data.resets_at });
-    } catch {
-      if (current()) setUsageLimit(null);
-    }
-  }, [api]);
   useEffect(() => {
     scopeVersion.current += 1;
     history.current = selectionHistory();
     selectionUpdate.current += 1;
     setChangingChoice(false);
+    resetChoices();
     setCatalogue({ entries: [], default: null, pending: true });
     setCatalogueChatId(null);
-    limitRequest.current += 1;
-    setUsageLimit(null);
     setChat(null);
     setListsLoaded(false);
     appliedId.current = undefined;
@@ -326,7 +306,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     // Without a scope the api is called exactly as before the scope existed.
     const activeRequest = preloaded === undefined
       ? (scope === undefined ? api.listChats() : api.listChats({ scope }))
-      : Promise.resolve(preloaded);
+      : Promise.resolve(chatPageFromServer(preloaded));
     const archivedRequest = scope === undefined ? api.listChats({ archived: true }) : api.listChats({ scope, archived: true });
     const [active, old] = await Promise.all([activeRequest, archivedRequest]);
     if (version !== scopeVersion.current) return undefined;
@@ -366,7 +346,6 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
           setUnavailableReason(state.reason || null);
           return;
         }
-        refreshLimit();
         Promise.all([catalogueRequest, listsRequest]).then(([, lists]) => {
           if (!live || lists === undefined) return;
           const { active, old } = lists;
@@ -380,7 +359,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       })
       .catch(() => { if (live) setStatus('error'); });
     return () => { live = false; };
-  }, [api, loadLists, refreshLimit, requestGeneralCatalogue, scope]);
+  }, [api, loadLists, requestGeneralCatalogue, scope]);
 
   // Once a chat was shown, closing it needs the general catalogue again (also when that chat's own request failed);
   // before any chat was shown, the start effect has already decided about the general request.
@@ -647,7 +626,6 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       if (needsRefresh) refreshTurns(chatId, true, frame.turn.id);
       else if (changedConflict) refreshTurns(chatId, true, frame.turn.id, true);
       refreshCatalogue(chatId);
-      refreshLimit(chatId);
       if (['quota_exceeded', 'invalid_selection'].includes(frame.turn.error_code)) {
         invalidateChoice(chatId, turnsRef.current.find(isGenerating)?.selection ?? currentChat.current?.selection);
         setProblem(frame.turn.error_code);
@@ -661,9 +639,8 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
         invalidateChoice(chatId, turnsRef.current.find(isGenerating)?.selection ?? currentChat.current?.selection);
         refreshCatalogue(chatId);
       }
-      if (frame.code === 'quota_exceeded') refreshLimit(chatId);
     }
-  }, [chat?.id, api, refreshCatalogue, refreshLimit, refreshTurns, invalidateChoice]);
+  }, [chat?.id, api, refreshCatalogue, refreshTurns, invalidateChoice]);
   const onOpen = useCallback((chatId, reconnected) => { if (reconnected || freshSocketAfterClose.current) suppressProtectedSocket.current = false; freshSocketAfterClose.current = false; if (reconnected) refreshTurns(chatId, true); connectedChatId.current = String(chatId); setOpenedOnce(true); setProblem((current) => (current === 'connection_lost' ? null : current)); }, [refreshTurns]);
   const onClose = useCallback(({ reason, retrying }) => {
     const wasOpen = connectedChatId.current != null;
@@ -769,8 +746,17 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   const updateChat = guarded(async (target, patch) => {
     const renaming = Object.prototype.hasOwnProperty.call(patch, 'title');
     const selecting = Object.prototype.hasOwnProperty.call(patch, 'selection');
-    const update = selecting ? ++selectionUpdate.current : selectionUpdate.current;
     const version = scopeVersion.current;
+    if (selecting && !issued(patch.selection)) {
+      await enqueueChoice(target.id, patch.selection, async () => {
+        const response = await api.updateChat(target.id, patch);
+        if (version !== scopeVersion.current) return;
+        setChat((current) => (sameChatId(current?.id, target.id) ? response : current));
+      });
+      if (version === scopeVersion.current) await loadLists();
+      return;
+    }
+    const update = selecting ? ++selectionUpdate.current : selectionUpdate.current;
     if (selecting) setChangingChoice(true);
     if (renaming) renamingIds.current.add(String(target.id));
     try {
@@ -778,16 +764,14 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       if (version !== scopeVersion.current) return;
       if (selecting) {
         if (update !== selectionUpdate.current || !sameChatId(shownChatId.current, target.id)) return;
-        if (issued(patch.selection)) {
-          if (!sameChatId(response?.id, target.id) || !sameChoice(response.selection, patch.selection)
-            || !validSelection(catalogueRef.current.entries, patch.selection)) {
-            invalidateChoice(target.id);
-            refreshCatalogue(target.id);
-            return;
-          }
-          history.current.confirm(target.id);
-          setProblem(null);
+        if (!sameChatId(response?.id, target.id) || !sameChoice(response.selection, patch.selection)
+          || !validSelection(catalogueRef.current.entries, patch.selection)) {
+          invalidateChoice(target.id);
+          refreshCatalogue(target.id);
+          return;
         }
+        history.current.confirm(target.id);
+        setProblem(null);
       }
       setChat((current) => {
         if (!sameChatId(current?.id, target.id)) return current;
@@ -801,7 +785,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
         setArchived((items) => items.map(keepTitle));
       }
     } catch (error) {
-      if (selecting && update === selectionUpdate.current && issued(patch.selection)) {
+      if (selecting && update === selectionUpdate.current) {
         invalidateChoice(target.id);
         refreshCatalogue(target.id);
       }
@@ -811,22 +795,6 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       if (renaming) renamingIds.current.delete(String(target.id));
     }
   });
-  const legacyFallbackApplied = useRef(new Set());
-  useEffect(() => {
-    if (managedPolicy || opaquePolicy || !chat || catalogueChatId !== chat.id || !catalogue.entries.length
-      || (hideModelPicker && Object.hasOwn(chat, 'model'))) return;
-    if (validSelection(catalogue.entries, chat.selection)) {
-      if (hideModelPicker) legacyFallbackApplied.current.delete(chat.id);
-      return;
-    }
-    if (legacyFallbackApplied.current.has(chat.id)) return;
-    const served = validSelection(catalogue.entries, catalogue.default);
-    const fallback = catalogue.entries.find((entry) => entry.default) || catalogue.entries[0];
-    const next = served || (fallback && { entry: fallback.id, effort: initialEffort(fallback) });
-    if (!next) return;
-    legacyFallbackApplied.current.add(chat.id);
-    updateChat(chat, { selection: next });
-  }, [chat, catalogue, catalogueChatId, hideModelPicker, managedPolicy, opaquePolicy, updateChat]);
   const deleteChat = guarded(async (target) => {
     await api.deleteChat(target.id);
     setChats((current) => current.filter((item) => item.id !== target.id));
@@ -865,8 +833,10 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     } finally { setOlderBusy(false); }
   });
 
-  const selectionReady = !managedPolicy && !opaquePolicy ? !catalogue.pending
-    : Boolean(chatCatalogue && !changingChoice && selection && (!opaquePolicy || (catalogue.opaque && !catalogueLoading)));
+  // A send carries no choice outside the revisioned path: it waits until a changed one is stored.
+  const storingChoice = changingChoice || Boolean(pendingChoice);
+  const selectionReady = !managedPolicy && !opaquePolicy ? !catalogue.pending && !storingChoice
+    : Boolean(chatCatalogue && !storingChoice && selection && (!opaquePolicy || (catalogue.opaque && !catalogueLoading)));
   const startTurn = (message, requestedSelection = selection) => {
     if (!selectionReady || (opaquePolicy && !validSelection(catalogue.entries, requestedSelection))) return false;
     const built = buildSendFrame(message, getSendContextRef.current);
@@ -892,8 +862,6 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     return true;
   };
   const canSendFromSlot = Boolean(chat && !isArchived && socket.connected && !running && selectionReady);
-  const usageLimitReachedRef = useRef(usageLimitReached);
-  usageLimitReachedRef.current = usageLimitReached;
   // A slot may keep an old `send` around: read the latest availability, and close it right away after a send.
   const canSendRef = useRef(false);
   canSendRef.current = canSendFromSlot;
@@ -922,7 +890,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       session_ended: 'Chat.sessionEnded', access_lost: 'Chat.accessLost', rate_limited: 'Chat.rateLimited',
       load_error: 'Chat.loadError', action_error: 'Chat.actionError',
     };
-    if (problem === 'quota_exceeded' && !usageLimitReached) {
+    if (problem === 'quota_exceeded') {
       if (hideModelPicker) return { text: t('Chat.usageLimitWithoutChoice') };
       return { text: t('Chat.usageLimit', { model: activeEntry?.label || activeEntry?.model || '' }), action: { label: t('Chat.changeModel'), onClick: () => setPickerOpen(true) } };
     }
@@ -957,7 +925,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   if (renderEmptyChat && chat && emptyConversation) {
     if (!sameChatId(chatHistory?.chatId, chat.id)) emptyContent = <></>;
     else if (chatHistory.loaded && !olderCursor && !summary) {
-      emptyContent = renderEmptyChat({ chat, send: (text) => !usageLimitReachedRef.current && sendFromSlot(text), canSend: canSendFromSlot && !usageLimitReached });
+      emptyContent = renderEmptyChat({ chat, send: sendFromSlot, canSend: canSendFromSlot });
     }
   }
   const centerEmptyChat = emptyConversation && (emptyContent == null || emptyContent === false);
@@ -1009,7 +977,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
                 id: 'long-chat', text: t('Chat.longChatShort'), action: hideChatNavigation ? undefined : t('Chat.newChat'), onAction: createChat,
                 onDismiss: () => setDismissedComposerNotices((current) => new Set(current).add(`${chat.id}:long-chat`)),
               } : null}
-              draftRequest={draftRequest?.chatId === chat.id ? draftRequest : null} onDraftRequestApplied={onDraftRequestApplied} onSend={(text) => startTurn(text)} onStop={() => socket.send({ type: 'stop' })} running={running} archived={isArchived} connected={socket.connected && Boolean(selectionReady || running)} inputRef={composerInputRef} usageLimit={usageLimit}
+              draftRequest={draftRequest?.chatId === chat.id ? draftRequest : null} onDraftRequestApplied={onDraftRequestApplied} onSend={(text) => startTurn(text)} onStop={() => socket.send({ type: 'stop' })} running={running} archived={isArchived} connected={socket.connected && Boolean(selectionReady || running)} inputRef={composerInputRef}
               actions={hideModelPicker ? null : <ModelPicker entries={opaquePolicy && !chatCatalogue ? [] : catalogue.entries} selection={selection} managed={managedPolicy || opaquePolicy} disabled={isArchived || running || (catalogueLoading && !chatCatalogue)} open={pickerOpen} onOpenChange={setPickerOpen} onChange={(next) => updateChat(chat, { selection: next })} balance={tokenBalance} shortLabel={composerLayout === 'compact'} />} /> : null}
           </Stack>
         ) : hideChatNavigation ? null : (

@@ -17,8 +17,8 @@ class FakeSocket {
   close() { this.readyState = 3; }
 }
 
-const catalogue = { entries: [{ id: 'model', label: 'Model', model: 'model', efforts: ['high'] }], default: { entry: 'model', effort: 'high' } };
-const chats = [7, 8].map((id) => ({ id, title: `Chat ${id}`, archived_at: null, selection: { entry: 'model', effort: 'high' } }));
+const catalogue = { entries: [{ id: 'model', label: 'Model', model: 'model', efforts: ['high'] }], default: { model: 'model', effort: 'high' } };
+const chats = [7, 8].map((id) => ({ id, title: `Chat ${id}`, archived_at: null, model: 'model', effort: 'high' }));
 const makeApi = (extra = {}) => ({
   getStatus: vi.fn().mockResolvedValue({ status: 'available' }),
   getCatalogue: vi.fn().mockResolvedValue(catalogue),

@@ -87,9 +87,9 @@ describe('reply cost', () => {
 });
 
 describe('stored selection fallback', () => {
-  const chat = { id: 7, title: 'Budget', archived_at: null, selection: { entry: 'chat-only', effort: 'low' } };
-  const general = { entries: [{ id: 'general', label: 'General', provider: 'openai', efforts: ['low'], default: true }], default: { entry: 'general', effort: 'low' } };
-  const forChat = { entries: [{ id: 'chat-only', label: 'ChatOnly', provider: 'openai', efforts: ['low'] }, ...general.entries], default: { entry: 'general', effort: 'low' } };
+  const chat = { id: 7, title: 'Budget', archived_at: null, model: 'chat-only', effort: 'low' };
+  const general = { entries: [{ id: 'general', label: 'General', provider: 'openai', efforts: ['low'], default: true }], default: { model: 'general', effort: 'low' } };
+  const forChat = { entries: [{ id: 'chat-only', label: 'ChatOnly', provider: 'openai', efforts: ['low'] }, ...general.entries], default: { model: 'general', effort: 'low' } };
   const makeApi = (catalogueFn) => ({
     getStatus: vi.fn().mockResolvedValue({ status: 'available' }),
     getCatalogue: vi.fn().mockImplementation(catalogueFn),
@@ -110,13 +110,13 @@ describe('stored selection fallback', () => {
     expect(api.updateChat).not.toHaveBeenCalled();
   });
 
-  it('persists the default once when the chat-specific catalogue no longer offers the stored model', async () => {
+  it('shows the default without storing it when the chat catalogue no longer offers the stored model', async () => {
     const api = makeApi(async () => general);
     render(<ChatWorkspace api={api} wsUrl={(id) => `ws://test/${id}`} />);
     fireEvent.click(await screen.findByText('Budget'));
-    await waitFor(() => expect(api.updateChat).toHaveBeenCalledWith(7, { selection: { entry: 'general', effort: 'low' } }));
+    await screen.findByRole('button', { name: 'General · Chat.effort.low ▾' });
     await settle();
-    expect(api.updateChat).toHaveBeenCalledTimes(1);
+    expect(api.updateChat).not.toHaveBeenCalled();
   });
 });
 
@@ -138,8 +138,8 @@ describe('picker effort options and level purposes', () => {
 });
 
 describe('workspace wiring of long chat and summary', () => {
-  const chat = { id: 7, title: 'Budget', archived_at: null, selection: { entry: 'a', effort: 'low' } };
-  const catalogue = { entries: [{ id: 'a', label: 'A', provider: 'openai', efforts: ['low'], default: true }], default: { entry: 'a', effort: 'low' } };
+  const chat = { id: 7, title: 'Budget', archived_at: null, model: 'a', effort: 'low' };
+  const catalogue = { entries: [{ id: 'a', label: 'A', provider: 'openai', efforts: ['low'], default: true }], default: { model: 'a', effort: 'low' } };
   const makeApi = (turnsPage) => ({
     getStatus: vi.fn().mockResolvedValue({ status: 'available' }),
     getCatalogue: vi.fn().mockResolvedValue(catalogue),
@@ -208,8 +208,8 @@ describe('adapter, keyboard and served default', () => {
   });
 
   it('uses the default the server names, with its effort, when a chat has no valid selection', async () => {
-    const chat = { id: 7, title: 'Budget', archived_at: null, selection: null };
-    const served = { entries: [{ id: 'first', label: 'First', provider: 'openai', efforts: ['low'] }, { id: 'served', label: 'Served', provider: 'openai', efforts: ['low', 'high'] }], default: { entry: 'served', effort: 'high' } };
+    const chat = { id: 7, title: 'Budget', archived_at: null, model: '', effort: '' };
+    const served = { entries: [{ id: 'first', label: 'First', provider: 'openai', efforts: ['low'] }, { id: 'served', label: 'Served', provider: 'openai', efforts: ['low', 'high'] }], default: { model: 'served', effort: 'high' } };
     const api = {
       getStatus: vi.fn().mockResolvedValue({ status: 'available' }),
       getCatalogue: vi.fn().mockResolvedValue(served),
@@ -220,7 +220,8 @@ describe('adapter, keyboard and served default', () => {
     };
     render(<ChatWorkspace api={api} wsUrl={(id) => `ws://test/${id}`} />);
     fireEvent.click(await screen.findByText('Budget'));
-    await waitFor(() => expect(api.updateChat).toHaveBeenCalledWith(7, { selection: { entry: 'served', effort: 'high' } }));
+    await screen.findByRole('button', { name: 'Served · Chat.effort.high ▾' });
+    expect(api.updateChat).not.toHaveBeenCalled();
   });
 });
 
@@ -232,8 +233,8 @@ describe('failed catalogue load and top effort', () => {
   });
 
   it('does not keep the previous catalogue on offer when the new chat catalogue fails to load', async () => {
-    const chat = { id: 7, title: 'Budget', archived_at: null, selection: { entry: 'a', effort: 'low' } };
-    const general = { entries: [{ id: 'a', label: 'Alpha', provider: 'openai', efforts: ['low'], default: true }], default: { entry: 'a', effort: 'low' } };
+    const chat = { id: 7, title: 'Budget', archived_at: null, model: 'a', effort: 'low' };
+    const general = { entries: [{ id: 'a', label: 'Alpha', provider: 'openai', efforts: ['low'], default: true }], default: { model: 'a', effort: 'low' } };
     const api = {
       getStatus: vi.fn().mockResolvedValue({ status: 'available' }),
       getCatalogue: vi.fn().mockImplementation(async (arg = {}) => { if (arg.chat !== undefined) throw new Error('down'); return general; }),

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### UCM-CHAT-38
+
+The model and effort chosen in the shared chat are stored again with dcm 5.
+
+- A change is sent as `model` and `effort`; before, dcm 5 refused it.
+- Opening a chat shows the stored choice, or the server's default, and no longer writes one.
+- Sending waits until a changed choice is stored.
+- Changes made in quick succession are stored one after another and build on each other.
+- The chat window no longer calls the removed `assistant/limit/` endpoint. The whole limit display is gone: the meter, the "limit reached" text with its reset date, and the block of the input at the limit. `getLimit` stays on the API client.
+- API overrides passed to `ChatWorkspace` use the dcm 5 form for chats, the catalogue default and updates.
+
 ## 5.7.0 (2026-12-23) - UCM-CHAT-37
 
 An app can embed the shared chat as a single conversation with its own start and composer text. The new inputs are optional.

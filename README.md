@@ -152,6 +152,11 @@ last answers, says so and offers a retry (`useProjectSource` returns it as `erro
 **Default effort.** The model picker preselects the `default_effort` of a catalogue entry, on the first choice and on
 every switch to another model; a saved, still valid selection stays.
 
+**Stored model choice.** The chat window uses the dcm 5 contract: a chat carries `model` and `effort`, the catalogue's
+`default` is `{ model, effort }`, and a change is sent as `PATCH chats/<id>/` with `model` and `effort`. Opening a chat
+never writes; without a stored or still released choice the served default is shown. API overrides of
+`ChatWorkspace` exchange the same form. The window no longer calls `getLimit`.
+
 ```jsx
 import { defaultBillingApi, PayingSourceBadge, ProjectBillingSection, useTeamSources } from 'ui-core-micha';
 

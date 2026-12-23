@@ -16,8 +16,8 @@ class FakeSocket {
   send(data) { this.sent.push(JSON.parse(data)); }
   close(code=1000) { this.readyState=3; this.onclose?.({code}); }
 }
-const catalog={ entries:[{id:'m',driver:'d',model:'model',label:'Model',efforts:['low']}], default:{entry:'m',effort:'low'} };
-const chat={id:7,title:'Project chat',selection:{entry:'m',effort:'low'}};
+const catalog={ entries:[{id:'m',driver:'d',model:'m',label:'Model',efforts:['low']}], default:{model:'m',effort:'low'} };
+const chat={id:7,title:'Project chat',model:'m',effort:'low'};
 const makeApi=(extra={})=>({getStatus:vi.fn().mockResolvedValue({status:'available'}),getCatalogue:vi.fn().mockResolvedValue(catalog),listChats:vi.fn().mockResolvedValue({results:[chat],next:null}),createChat:vi.fn().mockResolvedValue({...chat,id:8}),updateChat:vi.fn().mockResolvedValue(chat),deleteChat:vi.fn(),listTurns:vi.fn().mockResolvedValue({results:[],next:null}),...extra});
 async function launch(api, props={}) { render(<ChatWorkspace api={api} wsUrl={(id)=>`ws://test/${id}`} {...props}/>); if (props.layout==='compact') { fireEvent.click(await screen.findByRole('button',{name:'Chat.chats'})); } fireEvent.click(await screen.findByText('Project chat')); if (props.layout==='compact') await waitFor(()=>expect(screen.getByRole('button',{name:'Chat.sidePanel'})).toBeTruthy()); await waitFor(()=>expect(FakeSocket.instances.length).toBeGreaterThan(0)); const s=FakeSocket.instances.at(-1); act(()=>s.open()); return s; }
 function send(socket, text='question') { fireEvent.change(screen.getByRole('textbox',{name:'Chat.message'}),{target:{value:text}}); fireEvent.click(screen.getByRole('button',{name:'Chat.send'})); }

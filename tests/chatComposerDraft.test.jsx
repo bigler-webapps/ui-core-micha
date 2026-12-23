@@ -20,12 +20,12 @@ class FakeSocket {
 }
 
 const catalogue = {
-  entries: [{ id: 'cli-sonnet', driver: 'claude_cli', model: 'sonnet', label: 'Sonnet', efforts: ['high'], billing: 'subscription' }],
-  default: { entry: 'cli-sonnet', effort: 'high' },
+  entries: [{ id: 'cli-sonnet', driver: 'claude_cli', model: 'cli-sonnet', label: 'Sonnet', efforts: ['high'], billing: 'subscription' }],
+  default: { model: 'cli-sonnet', effort: 'high' },
 };
 const chats = [
-  { id: 7, title: 'Budget', archived_at: null, selection: { entry: 'cli-sonnet', effort: 'high' } },
-  { id: 8, title: 'Roadmap', archived_at: null, selection: { entry: 'cli-sonnet', effort: 'high' } },
+  { id: 7, title: 'Budget', archived_at: null, model: 'cli-sonnet', effort: 'high' },
+  { id: 8, title: 'Roadmap', archived_at: null, model: 'cli-sonnet', effort: 'high' },
 ];
 const history = [{ id: 40, seq: 1, user_text: 'Earlier question', assistant_text: 'Earlier answer', state: 'completed', sources: [] }];
 

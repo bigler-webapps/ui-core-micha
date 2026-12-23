@@ -17,7 +17,7 @@ class TestSocket {
 beforeEach(() => { globalThis.WebSocket = TestSocket; });
 afterEach(() => { cleanup(); delete globalThis.WebSocket; });
 
-const chat = { id: 1, title: 'Budget talk', archived_at: null, selection: null, title_source: 'automatic' };
+const chat = { id: 1, title: 'Budget talk', archived_at: null, model: '', effort: '', title_source: 'automatic' };
 const makeApi = () => ({
   getStatus: vi.fn().mockResolvedValue({ status: 'available' }),
   getCatalogue: vi.fn().mockResolvedValue({ entries: [], default: null }),

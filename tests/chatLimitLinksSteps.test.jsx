@@ -24,14 +24,13 @@ class FakeSocket {
 }
 
 const selection = { entry: 'sonnet', effort: 'medium' };
-const chat = { id: 7, title: 'Budget', archived_at: null, selection };
-const catalogue = { entries: [{ id: 'sonnet', label: 'Claude Sonnet', provider: 'anthropic', level: 'balanced', efforts: ['medium'] }], default: selection };
+const chat = { id: 7, title: 'Budget', archived_at: null, model: 'sonnet', effort: 'medium' };
+const catalogue = { entries: [{ id: 'sonnet', model: 'sonnet', label: 'Claude Sonnet', provider: 'anthropic', level: 'balanced', efforts: ['medium'] }], default: { model: 'sonnet', effort: 'medium' } };
 
 function makeApi(extra = {}) {
   return {
     getStatus: vi.fn().mockResolvedValue({ status: 'available' }),
     getCatalogue: vi.fn().mockResolvedValue(catalogue),
-    getLimit: vi.fn().mockResolvedValue(null),
     listChats: vi.fn().mockImplementation(async ({ archived } = {}) => ({ results: archived ? [] : [chat], next: null })),
     listTurns: vi.fn().mockResolvedValue({ results: [], next: null }),
     createChat: vi.fn().mockResolvedValue({ ...chat, id: 8 }),
@@ -51,42 +50,7 @@ async function openWorkspace(api, props = {}) {
 beforeEach(() => { globalThis.WebSocket = FakeSocket; });
 afterEach(() => { cleanup(); delete globalThis.WebSocket; FakeSocket.instances = []; });
 
-describe('ChatWorkspace limit and stored tool steps', () => {
-  it('disables input at the limit, shows a reset date and hides Change model', async () => {
-    const api = makeApi({ getLimit: vi.fn().mockResolvedValue({ period: 'month', limit_usd_micros: 2000000, used_usd_micros: 2000000, resets_at: '2026-11-01T00:00:00Z' }) });
-    const socket = await openWorkspace(api);
-    await screen.findByText('Chat.limitReached.month');
-    expect(screen.getByText(/^Chat.limitResets:/)).toBeTruthy();
-    expect(screen.getByRole('textbox', { name: 'Chat.message' }).disabled).toBe(true);
-    expect(screen.getByRole('button', { name: 'Chat.send' }).disabled).toBe(true);
-    act(() => socket.push({ type: 'error', code: 'quota_exceeded' }));
-    await waitFor(() => expect(api.getLimit).toHaveBeenCalledTimes(2));
-    expect(screen.queryByText('Chat.usageLimit:Sonnet')).toBeNull();
-  });
-
-  it('shows usage below the limit and refetches it when a turn settles', async () => {
-    const api = makeApi({ getLimit: vi.fn()
-      .mockResolvedValueOnce({ period: 'month', limit_usd_micros: 10000000, used_usd_micros: 1250000, resets_at: '2026-11-01T00:00:00Z' })
-      .mockResolvedValueOnce({ period: 'month', limit_usd_micros: 10000000, used_usd_micros: 2500000, resets_at: '2026-11-01T00:00:00Z' }) });
-    const socket = await openWorkspace(api);
-    await screen.findByText('Chat.limitUsage:1.25:10.00');
-    expect(screen.getByRole('textbox', { name: 'Chat.message' }).disabled).toBe(false);
-    act(() => socket.push({ type: 'turn', turn: { id: 9, seq: 1, user_text: 'Question', assistant_text: 'Answer', state: 'completed', tool_steps: [] } }));
-    await screen.findByText('Chat.limitUsage:2.50:10.00');
-    expect(api.getLimit).toHaveBeenCalledTimes(2);
-  });
-
-  it.each([
-    ['rejecting', vi.fn().mockRejectedValue(new Error('not supported'))],
-    ['null fields', vi.fn().mockResolvedValue({ period: null, limit_usd_micros: null, used_usd_micros: null, resets_at: null })],
-  ])('leaves the composer unchanged when limit data is %s', async (_label, getLimit) => {
-    await openWorkspace(makeApi({ getLimit }));
-    await waitFor(() => expect(getLimit).toHaveBeenCalled());
-    expect(screen.queryByText(/^Chat.limitUsage:/)).toBeNull();
-    expect(screen.getByRole('textbox', { name: 'Chat.message' }).disabled).toBe(false);
-    expect(screen.getByRole('button', { name: 'Chat.send' }).disabled).toBe(true); // Empty draft, as before.
-  });
-
+describe('ChatWorkspace stored tool steps', () => {
   it('renders stored tool-step labels from the loaded turn', async () => {
     const api = makeApi({ listTurns: vi.fn().mockResolvedValue({ results: [{ id: 5, seq: 1, user_text: 'Question', assistant_text: 'Answer', state: 'completed', tool_steps: [{ name: 'search', label: 'Search files' }, { name: 'read', label: 'Read document' }], sources: [] }], next: null }) });
     await openWorkspace(api);

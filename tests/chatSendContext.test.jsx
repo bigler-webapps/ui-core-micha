@@ -18,7 +18,7 @@ class FakeSocket {
   close() { this.readyState = 3; }
 }
 
-const chat = { id: 7, title: 'Budget', archived_at: null, selection: null };
+const chat = { id: 7, title: 'Budget', archived_at: null, model: '', effort: '' };
 const other = { ...chat, id: 9, title: 'Other' };
 const interrupted = { id: 21, seq: 1, user_text: 'Retry this', assistant_text: '', state: 'interrupted', sources: [] };
 

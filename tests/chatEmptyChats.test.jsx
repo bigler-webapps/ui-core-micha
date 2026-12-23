@@ -17,7 +17,7 @@ class TestSocket {
   close() { this.readyState = 3; }
 }
 
-const base = { archived_at: null, selection: null, title_source: 'automatic' };
+const base = { archived_at: null, model: '', effort: '', title_source: 'automatic' };
 const talk = { ...base, id: 1, title: 'Budget talk' };
 const empty = { ...base, id: 2, title: 'New chat' };
 const started = { ...base, id: 3, title: 'New chat' };            // still carries the default title but holds a conversation

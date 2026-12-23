@@ -18,7 +18,7 @@ class FakeSocket {
   close() { this.readyState = 3; }
 }
 
-const chat = { id: 7, title: 'Budget', archived_at: null, selection: null };
+const chat = { id: 7, title: 'Budget', archived_at: null, model: '', effort: '' };
 const finishedTurn = { id: 21, seq: 1, user_text: 'Earlier', assistant_text: 'Answer', state: 'completed', sources: [] };
 
 function makeApi(extra = {}) {

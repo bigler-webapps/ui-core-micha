@@ -23,14 +23,14 @@ const catalogue = {
     { id: 'cli-sonnet', driver: 'claude_cli', model: 'sonnet', label: 'Sonnet', efforts: ['low', 'high'], billing: 'subscription' },
     { id: 'oa', driver: 'openai_api', model: 'gpt', label: 'GPT', efforts: ['medium'], billing: 'pay_per_use' },
   ],
-  default: { entry: 'cli-sonnet', effort: 'high' },
+  default: { model: 'cli-sonnet', effort: 'high' },
 };
-const baseChat = { id: 7, title: 'Budget', archived_at: null, selection: { entry: 'cli-sonnet', effort: 'high' } };
+const baseChat = { id: 7, title: 'Budget', archived_at: null, model: 'cli-sonnet', effort: 'high' };
 const managedEntries = [
   { id: 'openai:sol', provider: 'openai', family: 'sol', label: 'Sol', source_id: 'acct-a', source_label: 'Account A', efforts: ['low'], billing: 'subscription' },
   { id: 'claude:sonnet', provider: 'claude', family: 'sonnet', label: 'Sonnet', source_id: 'acct-b', source_label: 'Account B', efforts: ['low'], billing: 'subscription' },
 ];
-const managedCatalogue = (entries = managedEntries, standard = entries[0] ? { entry: entries[0].id, effort: 'low' } : null, revision = 1) => ({ entries, default: standard, policy: { revision } });
+const managedCatalogue = (entries = managedEntries, standard = entries[0] ? { model: entries[0].id, effort: 'low' } : null, revision = 1) => ({ entries, default: standard, policy: { revision } });
 
 function makeApi(extra = {}) {
   return {
@@ -313,14 +313,14 @@ describe('ChatWorkspace streaming', () => {
     const terra = { id: 'openai:terra', provider: 'openai', family: 'terra', label: 'Terra', efforts: ['low'], billing: 'subscription' };
     const api = makeApi({
       getCatalogue: vi.fn().mockResolvedValue(managedCatalogue([managedEntries[0], terra])),
-      listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, selection: { entry: 'openai:sol', effort: 'low' } }], next: null }),
+      listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, model: 'openai:sol', effort: 'low' }], next: null }),
       listTurns: vi.fn().mockResolvedValue({ results: [previous], next: null }),
     });
     const socket = await openChat(api);
     await screen.findByText('Previous');
     fireEvent.click(await screen.findByRole('button', { name: /Sol.*Chat.effort.low/ }));
     fireEvent.click(screen.getByRole('radio', { name: 'OpenAI Terra' }));
-    await waitFor(() => expect(api.updateChat).toHaveBeenCalledWith(7, { selection: { entry: 'openai:terra', effort: 'low' } }));
+    await waitFor(() => expect(api.updateChat).toHaveBeenCalledWith(7, { model: 'openai:terra', effort: 'low' }));
     fireEvent.click(screen.getByRole('button', { name: 'Chat.close' }));
     await screen.findByRole('button', { name: /Terra.*Chat.effort.low/ });
     fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Hello' } });
@@ -339,7 +339,7 @@ describe('ChatWorkspace streaming', () => {
     const previous = { id: 1, seq: 1, user_text: 'Earlier', assistant_text: 'Previous', state: 'completed', sources: [], provider: previousProvider, family: 'sol', effort: 'low' };
     const api = makeApi({
       getCatalogue: vi.fn().mockResolvedValue(managedCatalogue([managedEntries[0], selected])),
-      listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, selection: { entry: selected.id, effort: 'low' } }], next: null }),
+      listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, model: selected.id, effort: 'low' }], next: null }),
       listTurns: vi.fn().mockResolvedValue({ results: [previous], next: null }),
     });
     await openChat(api);
@@ -355,7 +355,7 @@ describe('ChatWorkspace streaming', () => {
     const previous = { id: 1, seq: 1, user_text: 'Earlier', assistant_text: 'Previous', state: 'completed', sources: [], provider: 'openai', family: 'sol', effort: 'low' };
     const api = makeApi({
       getCatalogue: vi.fn().mockResolvedValue(managedCatalogue()),
-      listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, selection: { entry: 'openai:sol', effort: 'low' } }], next: null }),
+      listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, model: 'openai:sol', effort: 'low' }], next: null }),
       listTurns: vi.fn().mockResolvedValue({ results: [previous], next: null }),
     });
     const socket = await openChat(api);
@@ -374,7 +374,7 @@ describe('ChatWorkspace streaming', () => {
     const previous = { id: 1, seq: 1, user_text: 'Earlier', assistant_text: 'Previous', state: 'completed', sources: [], provider: 'openai', family: 'sol', effort: 'low' };
     const api = makeApi({
       getCatalogue: vi.fn().mockResolvedValue(managedCatalogue()),
-      listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, selection: { entry: 'claude:sonnet', effort: 'low' } }], next: null }),
+      listChats: vi.fn().mockResolvedValue({ results: [{ ...baseChat, model: 'claude:sonnet', effort: 'low' }], next: null }),
       listTurns: vi.fn().mockResolvedValue({ results: [previous], next: null }),
     });
     await openChat(api);
@@ -520,16 +520,17 @@ describe('ChatWorkspace wiring', () => {
     await openChat(api);
     fireEvent.click(screen.getByRole('button', { name: 'Sonnet · Chat.effort.high ▾' }));
     fireEvent.click(screen.getByRole('button', { name: 'Low' }));
-    await waitFor(() => expect(api.updateChat).toHaveBeenCalledWith(7, { selection: { entry: 'cli-sonnet', effort: 'low' } }));
+    await waitFor(() => expect(api.updateChat).toHaveBeenCalledWith(7, { model: 'cli-sonnet', effort: 'low' }));
   });
-  it('saves the default effort as the first choice of a free catalogue', async () => {
+  it('shows the default effort of a free catalogue without storing it', async () => {
     const entries = [{ ...catalogue.entries[0], default_effort: 'high' }];
     const api = makeApi({
       getCatalogue: vi.fn().mockResolvedValue({ entries, default: null }),
-      listChats: vi.fn(async ({ archived } = {}) => ({ results: archived ? [] : [{ ...baseChat, selection: null }], next: null })),
+      listChats: vi.fn(async ({ archived } = {}) => ({ results: archived ? [] : [{ ...baseChat, model: '', effort: '' }], next: null })),
     });
     await openChat(api);
-    await waitFor(() => expect(api.updateChat).toHaveBeenCalledWith(7, { selection: { entry: 'cli-sonnet', effort: 'high' } }));
+    await screen.findByRole('button', { name: 'Sonnet · Chat.effort.high ▾' });
+    expect(api.updateChat).not.toHaveBeenCalled();
   });
   it('wires rename, archive and delete of a chat to the endpoints', async () => {
     const api = makeApi();
@@ -576,7 +577,7 @@ describe('ChatWorkspace wiring', () => {
   });
 
   it('keeps a valid managed family without exposing source labels or persisting a fallback', async () => {
-    const chat = { ...baseChat, selection: { entry: 'claude:sonnet', effort: 'low' } };
+    const chat = { ...baseChat, model: 'claude:sonnet', effort: 'low' };
     let current = managedCatalogue();
     const api = makeApi({
       getCatalogue: vi.fn().mockImplementation(async () => current),
@@ -604,19 +605,19 @@ describe('ChatWorkspace wiring', () => {
     let current = managedCatalogue();
     const api = makeApi({
       getCatalogue: vi.fn().mockImplementation(() => Promise.resolve(current)),
-      listChats: vi.fn().mockImplementation(async ({ archived } = {}) => ({ results: archived ? [] : [{ ...baseChat, selection: { entry: 'claude:sonnet', effort: 'low' } }], next: null })),
+      listChats: vi.fn().mockImplementation(async ({ archived } = {}) => ({ results: archived ? [] : [{ ...baseChat, model: 'claude:sonnet', effort: 'low' }], next: null })),
     });
     render(<ChatWorkspace api={api} wsUrl={(id) => `ws://test/${id}`} />);
     fireEvent.click(await screen.findByText('Budget'));
     await screen.findByRole('button', { name: /Claude · Sonnet/ });
 
-    current = managedCatalogue([managedEntries[0]], { entry: managedEntries[0].id, effort: 'low' }, 2);
+    current = managedCatalogue([managedEntries[0]], { model: managedEntries[0].id, effort: 'low' }, 2);
     fireEvent.click(screen.getByRole('button', { name: /Claude · Sonnet/ }));
     await waitFor(() => expect(screen.getByRole('radio').dataset.modelEntry).toBe('openai:sol'));
     expect(screen.getByRole('radio').getAttribute('aria-checked')).toBe('true');
     expect(api.updateChat).not.toHaveBeenCalled();
 
-    current = managedCatalogue([managedEntries[1]], { entry: managedEntries[1].id, effort: 'low' }, 3);
+    current = managedCatalogue([managedEntries[1]], { model: managedEntries[1].id, effort: 'low' }, 3);
     act(() => document.dispatchEvent(new Event('visibilitychange')));
     await waitFor(() => expect(screen.getByRole('radio').dataset.modelEntry).toBe('claude:sonnet'));
     expect(screen.getByRole('radio').getAttribute('aria-checked')).toBe('true');
@@ -626,7 +627,7 @@ describe('ChatWorkspace wiring', () => {
   it('keeps eligible explicit entries reachable when the managed standard is absent', async () => {
     const api = makeApi({
       getCatalogue: vi.fn().mockResolvedValue(managedCatalogue(managedEntries, null, 4)),
-      listChats: vi.fn().mockImplementation(async ({ archived } = {}) => ({ results: archived ? [] : [{ ...baseChat, selection: { entry: 'revoked', effort: 'low' } }], next: null })),
+      listChats: vi.fn().mockImplementation(async ({ archived } = {}) => ({ results: archived ? [] : [{ ...baseChat, model: 'revoked', effort: 'low' }], next: null })),
     });
     render(<ChatWorkspace api={api} wsUrl={(id) => `ws://test/${id}`} />);
     fireEvent.click(await screen.findByText('Budget'));
@@ -660,7 +661,7 @@ describe('ChatWorkspace wiring', () => {
 
   it('drops an older catalogue response after switching chats', async () => {
     const pending = new Map();
-    const chat8 = { ...baseChat, id: 8, title: 'Other', selection: { entry: 'model-8', effort: 'low' } };
+    const chat8 = { ...baseChat, id: 8, title: 'Other', model: 'model-8', effort: 'low' };
     const api = makeApi({
       getCatalogue: vi.fn(({ chat } = {}) => new Promise((resolve) => pending.set(chat, resolve))),
       listChats: vi.fn().mockImplementation(async ({ archived } = {}) => ({ results: archived ? [] : [baseChat, chat8], next: null })),
@@ -669,8 +670,8 @@ describe('ChatWorkspace wiring', () => {
     await waitFor(() => expect(pending.has(7)).toBe(true));
     view.rerender(<ChatWorkspace api={api} activeChatId={8} wsUrl={(id) => `ws://test/${id}`} />);
     await waitFor(() => expect(pending.has(8)).toBe(true));
-    pending.get(7)({ entries: [{ id: 'model-7', label: 'Model Seven', model: 'model-7', efforts: ['low'] }], default: { entry: 'model-7', effort: 'low' } });
-    pending.get(8)({ entries: [{ id: 'model-8', label: 'Model Eight', model: 'model-8', efforts: ['low'] }], default: { entry: 'model-8', effort: 'low' } });
+    pending.get(7)({ entries: [{ id: 'model-7', label: 'Model Seven', model: 'model-7', efforts: ['low'] }], default: { model: 'model-7', effort: 'low' } });
+    pending.get(8)({ entries: [{ id: 'model-8', label: 'Model Eight', model: 'model-8', efforts: ['low'] }], default: { model: 'model-8', effort: 'low' } });
     await waitFor(() => expect(screen.getByRole('button', { name: /Model Eight/ })).toBeTruthy());
     expect(screen.queryByRole('button', { name: /Model Seven/ })).toBeNull();
   });

@@ -24,8 +24,8 @@ describe('chat api client', () => {
     expect(apiClient.get).toHaveBeenLastCalledWith('/api/assistant/status/', { params: { scope: 'project-1' } });
     await api.createChat({ scope: 'x' });
     expect(apiClient.post).toHaveBeenLastCalledWith('/api/assistant/chats/', { scope: 'x' });
-    await api.updateChat(4, { selection: { entry: 'a', effort: 'low' } });
-    expect(apiClient.patch).toHaveBeenLastCalledWith('/api/assistant/chats/4/', { selection: { entry: 'a', effort: 'low' } });
+    await api.updateChat(4, { model: 'a', effort: 'low' });
+    expect(apiClient.patch).toHaveBeenLastCalledWith('/api/assistant/chats/4/', { model: 'a', effort: 'low' });
     await api.deleteChat(4);
     expect(apiClient.delete).toHaveBeenLastCalledWith('/api/assistant/chats/4/');
     await api.listTurns(4, { cursor: 'older' });
