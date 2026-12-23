@@ -57,6 +57,7 @@ export const chatTranslations = {
   'Chat.markdownCode': { de: 'Codeblock', en: 'Code block', fr: 'Bloc de code', sw: 'Kizuizi cha msimbo' },
   'Chat.changeModel': { de: 'Modell ändern', en: 'Change model', fr: 'Changer de modèle', sw: 'Badilisha modeli' },
   'Chat.usageLimit': { de: 'Nutzungslimit für {{model}} erreicht. Wählen Sie ein anderes Modell oder versuchen Sie es später erneut.', en: 'Usage limit reached for {{model}}. Choose another model or try again later.', fr: 'Limite d’utilisation atteinte pour {{model}}. Choisissez un autre modèle ou réessayez plus tard.', sw: 'Kikomo cha matumizi kimefikiwa kwa {{model}}. Chagua modeli nyingine au jaribu tena baadaye.' },
+  'Chat.usageLimitWithoutChoice': { de: 'Nutzungslimit erreicht. Versuchen Sie es später erneut.', en: 'Usage limit reached. Try again later.', fr: 'Limite d’utilisation atteinte. Réessayez plus tard.', sw: 'Kikomo cha matumizi kimefikiwa. Jaribu tena baadaye.' },
   'Chat.limitUsage': { de: '{{used}} von {{limit}} USD', en: '{{used}} of {{limit}} USD', fr: '{{used}} sur {{limit}} USD', sw: '{{used}} kati ya {{limit}} USD' },
   'Chat.limitReached.month': { de: 'Monatslimit erreicht', en: 'Monthly limit reached', fr: 'Limite mensuelle atteinte', sw: 'Kikomo cha mwezi kimefikiwa' },
   'Chat.limitReached.day': { de: 'Tageslimit erreicht', en: 'Daily limit reached', fr: 'Limite journalière atteinte', sw: 'Kikomo cha siku kimefikiwa' },

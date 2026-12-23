@@ -4,7 +4,7 @@ import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
 import CloseIcon from '@mui/icons-material/Close';
 import EmojiEmotionsOutlinedIcon from '@mui/icons-material/EmojiEmotionsOutlined';
 import PollOutlinedIcon from '@mui/icons-material/PollOutlined';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { compressImageForUpload } from './composerImageCompression';
@@ -42,8 +42,12 @@ function isImage(file) { return file.type?.startsWith('image/'); }
  * what the host passes for `allowAnnouncement` (typically an event-manager
  * permission check with no notion of the currently open conversation's kind),
  * so this is excluded here rather than relying on every host to remember it.
+ *
+ * `composerPrefill({ id, conversationId, text })` is a request object. Use a new `id` for each request,
+ * even when the text is the same. For the matching conversation, the request fills an empty field once.
+ * `onComposerPrefillHandled({ id, applied })` reports whether the request filled the field.
  */
-export function Composer({ conversationId, conversation, replyTarget = null, onReplyTargetChange, allowAnnouncement = false, linkTarget }) {
+export function Composer({ conversationId, conversation, replyTarget = null, onReplyTargetChange, allowAnnouncement = false, linkTarget, composerPrefill, onComposerPrefillHandled }) {
   const canAnnounce = allowAnnouncement && conversation?.kind !== 'direct';
   const { t } = useTranslation();
   const { sendMessage, sendAttachments, createConversationPoll } = useMessaging();
@@ -64,10 +68,31 @@ export function Composer({ conversationId, conversation, replyTarget = null, onR
   const [uploadProgress, setUploadProgress] = useState(null);
   const inputRef = useRef(null);
   const messageInputRef = useRef(null);
+  const draftContext = useRef({ conversationId });
+  const handledPrefills = useRef(new Set());
   useEffect(() => {
     if (replyTarget?.deleted_at) onReplyTargetChange?.(null);
   }, [replyTarget, onReplyTargetChange]);
-  useEffect(() => { setBody(''); setFiles([]); }, [conversationId]);
+  useLayoutEffect(() => {
+    const changedConversation = draftContext.current.conversationId !== conversationId;
+    if (changedConversation) {
+      draftContext.current = { conversationId };
+      setBody('');
+      setFiles([]);
+    }
+    if (!composerPrefill || composerPrefill.conversationId == null
+      || String(composerPrefill.conversationId) !== String(conversationId)
+      || handledPrefills.current.has(composerPrefill.id)) return;
+
+    const { id, text } = composerPrefill;
+    handledPrefills.current.add(id);
+    const applied = (changedConversation || body === '') && typeof text === 'string' && text.trim().length > 0;
+    if (applied) {
+      setBody(text);
+      setFailed(null);
+    }
+    onComposerPrefillHandled?.({ id, applied });
+  }, [conversationId, composerPrefill, onComposerPrefillHandled, body]);
   useEffect(() => {
     const urls = files.map((file) => isImage(file) ? URL.createObjectURL(file) : null);
     setPreviews(urls);
@@ -75,6 +100,7 @@ export function Composer({ conversationId, conversation, replyTarget = null, onR
   }, [files]);
   const submit = async (requestId = newRequestId(), retry = false) => {
     if (!body.trim() && !files.length) return;
+    const submittedContext = draftContext.current;
     setSending(true); setError(null);
     const payload = { kind: 'chat', body: body.trim() || undefined, reply_to: replyTarget?.id || undefined, client_request_id: requestId };
     try {
@@ -89,7 +115,9 @@ export function Composer({ conversationId, conversation, replyTarget = null, onR
         const onUploadProgress = (event) => setUploadProgress(event.total ? Math.round((event.loaded / event.total) * 100) : null);
         await sendAttachments(conversationId, formData, { clientRequestId: requestId, retry, onUploadProgress, optimisticMessage: { body: payload.body, reply_to: payload.reply_to, attachments: files.map((file, index) => ({ id: `local-${requestId}-${index}`, filename: file.name, content_type: file.type })) } });
       } else await sendMessage(conversationId, payload, { clientRequestId: requestId, retry });
-      setBody(''); setFiles([]); setFailed(null); onReplyTargetChange?.(null);
+      if (submittedContext === draftContext.current) {
+        setBody(''); setFiles([]); setFailed(null); onReplyTargetChange?.(null);
+      }
     } catch (sendError) {
       const message = extractApiErrorMessage(sendError);
       setError(files.length ? t('MessagingComposer.UPLOAD_ERROR', { message }) : t('MessagingComposer.SEND_ERROR', { message }));

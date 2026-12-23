@@ -64,7 +64,7 @@ function UsageLimit({ usageLimit, t, language }) {
   </Stack>;
 }
 
-export function ChatComposer({ value, onChange, onSend, onStop, onComposeStart, running = false, archived = false, connected = true, inputRef, sx, actions, layout = 'standard', context, permissions, notice, usageLimit = null, draftRequest, onDraftRequestApplied }) {
+export function ChatComposer({ value, onChange, onSend, onStop, onComposeStart, running = false, archived = false, connected = true, inputRef, sx, actions, layout = 'standard', context, permissions, notice, usageLimit = null, draftRequest, onDraftRequestApplied, placeholder, ariaLabel, hideEmptyActionsRow = false }) {
   const { t, i18n } = useTranslation();
   const [internalDraft, setInternalDraft] = React.useState('');
   const appliedDraftRequest = React.useRef(undefined);
@@ -107,17 +107,17 @@ export function ChatComposer({ value, onChange, onSend, onStop, onComposeStart, 
       <UsageLimit usageLimit={usageLimit} t={t} language={language} />
       <Stack direction="row" alignItems="flex-end" sx={CHAT_COMPOSER_INPUT_ROW_SX}>
         <TextField multiline maxRows={5} variant="outlined" sx={CHAT_COMPOSER_COMPACT_FIELD_SX} size="small" value={draft}
-          inputRef={inputRef} disabled={blocked} placeholder={t('Chat.message')}
-          slotProps={{ htmlInput: { 'aria-label': t('Chat.message') } }}
+          inputRef={inputRef} disabled={blocked} placeholder={placeholder ?? t('Chat.message')}
+          slotProps={{ htmlInput: { 'aria-label': ariaLabel || t('Chat.message') } }}
           onFocus={handleFocus} onChange={(event) => changeDraft(event.target.value)} onKeyDown={handleKeyDown} />
         {running
           ? <IconButton aria-label={t('Chat.stopAnswer')} title={t('Chat.stopAnswer')} sx={CHAT_COMPOSER_SEND_SX} onClick={onStop}><StopIcon /></IconButton>
           : <IconButton aria-label={t('Chat.send')} sx={CHAT_COMPOSER_SEND_SX} onClick={submit} disabled={!canSend}><SendIcon fontSize="small" /></IconButton>}
       </Stack>
-      <Stack direction="row" alignItems="center" sx={CHAT_COMPOSER_CONTEXT_ROW_SX}>
+      {(!hideEmptyActionsRow || context || permissions || actions) ? <Stack direction="row" alignItems="center" sx={CHAT_COMPOSER_CONTEXT_ROW_SX}>
         <Box sx={{ ...CHAT_COMPOSER_CONTEXT_SX, display: 'flex', alignItems: 'center' }}><Box sx={{ minWidth: 0, overflow: 'hidden' }}>{context}</Box>{permissions}</Box>
         {actions ? <Box sx={CHAT_COMPOSER_CONTEXT_ACTIONS_SX}>{actions}</Box> : null}
-      </Stack>
+      </Stack> : null}
     </Stack>
   );
 }

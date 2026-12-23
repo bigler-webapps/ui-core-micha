@@ -1,5 +1,18 @@
 # Changelog
 
+## 5.7.0 (2026-12-23) - UCM-CHAT-37
+
+An app can embed the shared chat as a single conversation with its own start and composer text. The new inputs are optional.
+
+### Moving an app over
+
+- Pass `hideChatNavigation` and choose the conversation with `activeChatId`. Connection notices still appear.
+- Pass `hideModelPicker` to remove model choice, including from the credit notice. The stored model is used while available, with the server's default as the fallback. Pass `hideChatPermissions` to hide the permission control.
+- Provide `renderEmptyChat({ chat, send, canSend })` for a conversation without messages. The composer stays at the bottom. Use `send(text)` on a user action and `canSend` to disable that action when sending is unavailable.
+- Pass localized `composerPlaceholder` and `composerAriaLabel` to `ChatWorkspace` to name the field in the app's own words.
+- On the messaging `Composer`, pass `composerPrefill={{ id, conversationId, text }}` and `onComposerPrefillHandled={({ id, applied }) => ...}`. Each new request ID can fill the matching conversation's empty field once. The person can edit and send the draft.
+- Without any new input one thing differs on the messaging `Composer`: a send that finishes after the conversation was changed no longer clears the field, the files or the reply target of the conversation now shown.
+
 ## 5.6.0 (2026-12-22) - UCM-AUTH-22
 
 Correction of "Verwaltung" after acceptance. New inputs are optional.

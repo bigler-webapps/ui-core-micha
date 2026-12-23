@@ -35,6 +35,104 @@ const state = () => JSON.parse(screen.getByTestId('cache').textContent);
 
 afterEach(() => { cleanup(); realtimeSubscribers.clear(); });
 
+describe('Composer prepared messages', () => {
+  const field = () => screen.getByLabelText('MessagingComposer.MESSAGE');
+
+  function setup(conversationId, composerPrefill) {
+    const api = makeApi();
+    const handled = vi.fn();
+    const tree = (id, prefill) => (
+      <React.StrictMode>
+        <MessagingProvider api={api} active={false}>
+          <Composer conversationId={id} composerPrefill={prefill} onComposerPrefillHandled={handled} />
+        </MessagingProvider>
+      </React.StrictMode>
+    );
+    const { rerender } = render(tree(conversationId, composerPrefill));
+    return { api, handled, update: (id, prefill) => rerender(tree(id, prefill)) };
+  }
+
+  it('fills the empty field once and sends only the edited text submitted by the person', async () => {
+    const request = { id: 'request-1', conversationId: 7, text: 'Prepared message' };
+    const { api, handled, update } = setup(7, request);
+    expect(field().value).toBe('Prepared message');
+    expect(handled.mock.calls).toEqual([[{ id: 'request-1', applied: true }]]);
+    expect(api.createMessage).not.toHaveBeenCalled();
+
+    api.createMessage.mockResolvedValue({ id: 88, conversation_id: 7, body: 'Edited message' });
+    typeAndSend('Edited message');
+    await waitFor(() => expect(field().value).toBe(''));
+    expect(api.createMessage.mock.calls[0][1].body).toBe('Edited message');
+    update(7, { ...request });
+    expect(field().value).toBe('');
+    expect(handled).toHaveBeenCalledTimes(1);
+
+    update(7, { ...request, id: 'request-2' });
+    expect(field().value).toBe('Prepared message');
+    expect(handled).toHaveBeenLastCalledWith({ id: 'request-2', applied: true });
+    expect(api.createMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps typed text, rejects that request once, and scopes a new draft to the selected conversation', () => {
+    const { api, handled, update } = setup(7);
+    fireEvent.change(field(), { target: { value: 'My draft' } });
+    const rejected = { id: 'request-1', conversationId: 7, text: 'Prepared message' };
+    update(7, rejected);
+    expect(field().value).toBe('My draft');
+    expect(handled).toHaveBeenLastCalledWith({ id: 'request-1', applied: false });
+    fireEvent.change(field(), { target: { value: '' } });
+    expect(field().value).toBe('');
+    expect(handled).toHaveBeenCalledTimes(1);
+
+    const next = { ...rejected, id: 'request-2', conversationId: 8 };
+    fireEvent.change(field(), { target: { value: 'Another draft' } });
+    update(7, next);
+    expect(field().value).toBe('Another draft');
+    update(8, next);
+    expect(field().value).toBe('Prepared message');
+    expect(handled).toHaveBeenLastCalledWith({ id: 'request-2', applied: true });
+    update(7, next);
+    expect(field().value).toBe('');
+    update(8, next);
+    expect(field().value).toBe('');
+    expect(handled).toHaveBeenCalledTimes(2);
+    expect(api.createMessage).not.toHaveBeenCalled();
+  });
+
+  it.each(['', '  \t\n'])('reports applied: false for a blank prefill (%j)', (text) => {
+    const { api, handled } = setup(7, { id: 'blank', conversationId: 7, text });
+    expect(field().value).toBe('');
+    expect(handled.mock.calls).toEqual([[{ id: 'blank', applied: false }]]);
+    expect(api.createMessage).not.toHaveBeenCalled();
+  });
+
+  it.each(['succeeds', 'fails'])('keeps the next conversation’s prefill when an earlier send %s', async (outcome) => {
+    const { api, handled, update } = setup(7);
+    let resolveSend;
+    let rejectSend;
+    api.createMessage.mockReturnValue(new Promise((resolve, reject) => {
+      resolveSend = resolve;
+      rejectSend = reject;
+    }));
+    typeAndSend('First conversation message');
+    expect(api.createMessage).toHaveBeenCalledTimes(1);
+
+    update(8, { id: 'next', conversationId: 8, text: 'Prepared for the next conversation' });
+    expect(handled).toHaveBeenLastCalledWith({ id: 'next', applied: true });
+    expect(field().value).toBe('Prepared for the next conversation');
+
+    await act(async () => {
+      if (outcome === 'succeeds') resolveSend({ id: 88, conversation_id: 7, body: 'First conversation message' });
+      else rejectSend(new Error('offline'));
+    });
+
+    expect(field().value).toBe('Prepared for the next conversation');
+    expect(screen.getByRole('button', { name: 'MessagingComposer.SEND' }).disabled).toBe(false);
+    if (outcome === 'fails') expect(screen.getByText('MessagingComposer.SEND_ERROR:offline')).toBeTruthy();
+    expect(api.createMessage).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Composer optimistic send and attachments', () => {
   it('reconciles REST then websocket confirmation into exactly one row', () => {
     const pending = { id: 'local-r1', conversation_id: 7, client_request_id: 'r1', status: 'pending' };

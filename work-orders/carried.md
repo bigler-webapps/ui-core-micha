@@ -87,6 +87,12 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-22 | UCM-AUTH-22 | src/people/PeopleRow.jsx | A column label that holds a control is repeated, hidden but focusable, in every wide row. | defect |
 | 2026-12-22 | UCM-AUTH-22 | tests/peoplePage.test.jsx, tests/peopleUsers.test.jsx | Not pinned: an app role name winning over a built-in one, the empty role, a failing own loader and its retry, the hidden column prefixes, the reverse settle order and a failing newer read, boolean, date and descending column sorting. | defect |
 | 2026-12-22 | UCM-AUTH-22 | src/people/peopleModel.js | Sorting calls the app's sort value and the role name on every comparison instead of once per person. | nit |
+| 2026-12-23 | UCM-CHAT-37 | src/messaging/Composer.jsx | Send error, failed state and sending state are not scoped per conversation: a send that fails after the conversation was changed shows its error in the conversation now shown (unchanged behaviour). | defect |
+| 2026-12-23 | UCM-CHAT-37 | src/chat/ChatWorkspace.jsx | With hideChatNavigation and no active chat the workspace renders nothing, with no loading or empty status; the app has to supply activeChatId. | defect |
+| 2026-12-23 | UCM-CHAT-37 | src/messaging/Composer.jsx | Handled prefill ids live in the component: a remounted Composer applies the same prefill again unless the app cleared it in onComposerPrefillHandled. | defect |
+| 2026-12-23 | UCM-CHAT-37 | src/chat/ChatWorkspace.jsx | The fallback header row (hidden navigation, permission or lost connection) has no bottom border and no wrapping like the title row, so the layout can shift. | nit |
+| 2026-12-23 | UCM-CHAT-37 | tests/messagingComposer.test.jsx | The stale-send test does not check that a later-conversation reply target and files survive. | nit |
+| 2026-12-23 | UCM-CHAT-37 | tests/chatPlainWindow.test.jsx | No test pins that the actions row is hidden when the composer has no actions. | nit |
 
 ## Resolved
 

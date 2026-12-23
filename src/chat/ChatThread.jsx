@@ -48,7 +48,7 @@ function Answer({ turn, tool, onRetry, chat, renderAnswerExtra, renderTurnError,
  * The turns of one chat. The streaming answer is simply the last turn in state `generating`; the caller keeps its text
  * up to date. `notice` is a connection or limit message shown under the last turn. `readOnly` (an archived chat) hides Retry.
  */
-export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = false, olderBusy = false, onLoadOlder, onRetry, readOnly = false, sx, chat, renderAnswerExtra, renderTurnError, summary = null, onNavigate, onSources }) {
+export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = false, olderBusy = false, onLoadOlder, onRetry, readOnly = false, sx, chat, renderAnswerExtra, renderTurnError, summary = null, onNavigate, onSources, emptyContent }) {
   const { t } = useTranslation();
   const [localTurnId, setLocalTurnId] = useState(null);
   const narrow = useMediaQuery('(max-width:899px)');
@@ -121,7 +121,9 @@ export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = 
         </Box>
       ) : null}
       {turns.length === 0 ? (
-        <Typography variant="h6" color="text.secondary" align="center">{t('Chat.emptyTitle')}</Typography>
+        emptyContent == null || emptyContent === false
+          ? <Typography variant="h6" color="text.secondary" align="center">{t('Chat.emptyTitle')}</Typography>
+          : emptyContent
       ) : null}
       {turns.map((turn, index) => {
         return (

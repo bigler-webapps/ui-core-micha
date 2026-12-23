@@ -77,13 +77,19 @@ const validCatalogue = (value) => {
  * calls; every function not given keeps its default), `scope` (passed when creating a chat),
  * `preloadedChats` (optional active-list response `{ scope, results, next }` already loaded for that exact scope), `sx`,
  * `renderTurnError({ turn, chat, retry })` (optional failed-turn message; return `null` to show the default alert),
+ * `hideModelPicker` hides the model choice, including the action in the credit notice. Sends use the stored choice
+ * or the server's default. `hideChatPermissions` hides the chat permissions control.
+ * `hideChatNavigation` hides the title, list and new-chat controls. Select the conversation with `activeChatId`.
+ * `renderEmptyChat({ chat, send, canSend })` replaces the default empty state and keeps the composer at the bottom.
+ * `send(text)` starts a turn when available and returns whether it started. Return `null` for the default empty state.
+ * `composerPlaceholder` and `composerAriaLabel` supply localized text for the message field.
  * `isChatInUse(chat)` (optional, UCM-CHAT-17: return `true` for a chat without messages that the app created on purpose, for example with
  * released excerpts; such a chat stays listed and "New chat" never reuses it. Read at every render and decision, so it also holds for a chat
  * that becomes in use while it is open and empty. Without it a chat without messages is hidden and reused, as in 4.29.0).
  */
 export const CHAT_WORKSPACE_SIDE_PANEL_SX = { borderLeft: 1, borderColor: 'divider', minHeight: 0, overflow: 'auto', contain: 'strict' };
 
-export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloadedChats, sx, unavailableReasonText, sidePanel, sidePanelLabel, renderAnswerExtra, renderTurnError, renderComposerExtra, composerLayout = 'standard', renderComposerContext, onAppFrame, onNavigate, activeChatId, onActiveChatChange, onComposeStart, composerPrefill, getSendContext, sendRequest, onSendRequestHandled, layout = 'viewport', compactBelow = 720, tokenBalance = null, usageToTokens, longChatTokens = 40000, isChatInUse, showReplyCaption = true, authorizationVersion }) {
+export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloadedChats, sx, unavailableReasonText, sidePanel, sidePanelLabel, renderAnswerExtra, renderTurnError, renderComposerExtra, composerLayout = 'standard', renderComposerContext, onAppFrame, onNavigate, activeChatId, onActiveChatChange, onComposeStart, composerPrefill, getSendContext, sendRequest, onSendRequestHandled, layout = 'viewport', compactBelow = 720, tokenBalance = null, usageToTokens, longChatTokens = 40000, isChatInUse, showReplyCaption = true, authorizationVersion, hideModelPicker = false, hideChatPermissions = false, hideChatNavigation = false, renderEmptyChat, composerPlaceholder, composerAriaLabel }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const viewportNarrow = useMediaQuery(theme.breakpoints.down('md'));
@@ -133,6 +139,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   currentChat.current = chat;
   const [listsLoaded, setListsLoaded] = useState(false);
   const [turns, setTurns] = useState([]);
+  const [chatHistory, setChatHistory] = useState(null);
   const [olderCursor, setOlderCursor] = useState(null);
   const [olderBusy, setOlderBusy] = useState(false);
   const [tool, setTool] = useState(null);
@@ -206,8 +213,11 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   if (!history.current) history.current = selectionHistory();
   const opaquePolicy = history.current.opaque || issued(chat?.selection);
   const chatCatalogue = sameChatId(catalogueChatId, chat?.id);
+  const hiddenOpaqueDefault = hideModelPicker && opaquePolicy && chatCatalogue && problem !== 'quota_exceeded'
+    ? validSelection(catalogue.entries, catalogue.default) : null;
   const selection = opaquePolicy && chat
     ? (chatCatalogue && !history.current.invalidated(chat.id) ? validSelection(catalogue.entries, chat.selection) : null)
+      || hiddenOpaqueDefault
     : validSelection(catalogue.entries, chat?.selection) || validSelection(catalogue.entries, catalogue.default);
   const activeEntry = catalogue.entries.find((entry) => entry.id === selection?.entry);
   const managedPolicy = catalogue.policy != null;
@@ -382,7 +392,10 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       refreshCatalogue(chat.id);
     } else if (!generalCatalogueRequested.current && chatWasShown.current) requestGeneralCatalogue();
   }, [chat?.id, refreshCatalogue, requestGeneralCatalogue]);
-  useEffect(() => { if (pickerOpen) refreshCatalogue(chat?.id); }, [pickerOpen]);
+  useEffect(() => {
+    if (hideModelPicker) setPickerOpen(false);
+    else if (pickerOpen) refreshCatalogue(chat?.id);
+  }, [pickerOpen, hideModelPicker]);
   useEffect(() => {
     const refreshIfForeground = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
@@ -448,7 +461,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     selectionUpdate.current += 1;
     setChangingChoice(false);
     composeChatRef.current = chat?.id ?? null;
-    setTurns([]); setOlderCursor(null); setTool(null); setProblem(null); setSidePanelOpen(false); setOpenedOnce(false); setSummary(null);
+    setTurns([]); setChatHistory(null); setOlderCursor(null); setTool(null); setProblem(null); setSidePanelOpen(false); setOpenedOnce(false); setSummary(null);
   }, [chat?.id]);
 
   const refreshTurns = useCallback(async (chatId, allLoaded = false, terminalId = null, revalidation = false) => {
@@ -500,10 +513,14 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
         });
         return chronological([...merged, ...current.filter((turn) => !incoming.has(turn.id))]);
       });
+      setChatHistory({ chatId, loaded: true });
       setOlderCursor(next); if (revision === socketRevision.current) setSummary(summary);
       if (collisions.size) refreshTurns(chatId, true, null, true);
     } catch {
-      if (epoch === historyEpoch.current && sameChatId(shownChatId.current, chatId) && !accessLost.current) setProblem('load_error');
+      if (epoch === historyEpoch.current && sameChatId(shownChatId.current, chatId) && !accessLost.current) {
+        setChatHistory({ chatId, loaded: false });
+        setProblem('load_error');
+      }
     }
   }, [api]);
 
@@ -797,14 +814,19 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   const legacyFallbackApplied = useRef(new Set());
   useEffect(() => {
     if (managedPolicy || opaquePolicy || !chat || catalogueChatId !== chat.id || !catalogue.entries.length
-      || legacyFallbackApplied.current.has(chat.id) || validSelection(catalogue.entries, chat.selection)) return;
+      || (hideModelPicker && Object.hasOwn(chat, 'model'))) return;
+    if (validSelection(catalogue.entries, chat.selection)) {
+      if (hideModelPicker) legacyFallbackApplied.current.delete(chat.id);
+      return;
+    }
+    if (legacyFallbackApplied.current.has(chat.id)) return;
     const served = validSelection(catalogue.entries, catalogue.default);
     const fallback = catalogue.entries.find((entry) => entry.default) || catalogue.entries[0];
     const next = served || (fallback && { entry: fallback.id, effort: initialEffort(fallback) });
     if (!next) return;
     legacyFallbackApplied.current.add(chat.id);
     updateChat(chat, { selection: next });
-  }, [chat, catalogue, catalogueChatId, managedPolicy, opaquePolicy, updateChat]);
+  }, [chat, catalogue, catalogueChatId, hideModelPicker, managedPolicy, opaquePolicy, updateChat]);
   const deleteChat = guarded(async (target) => {
     await api.deleteChat(target.id);
     setChats((current) => current.filter((item) => item.id !== target.id));
@@ -870,6 +892,8 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     return true;
   };
   const canSendFromSlot = Boolean(chat && !isArchived && socket.connected && !running && selectionReady);
+  const usageLimitReachedRef = useRef(usageLimitReached);
+  usageLimitReachedRef.current = usageLimitReached;
   // A slot may keep an old `send` around: read the latest availability, and close it right away after a send.
   const canSendRef = useRef(false);
   canSendRef.current = canSendFromSlot;
@@ -886,9 +910,11 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     ? (args) => renderAnswerExtra({ ...args, send: sendFromSlot, canSend: canSendFromSlot })
     : undefined;
   const retry = (turn) => {
+    const retrySelection = hideModelPicker && opaquePolicy
+      ? validSelection(catalogue.entries, turn.selection) || hiddenOpaqueDefault : turn.selection;
     if (!canSendRef.current || !sameChatId(shownChatId.current, chat?.id)
-      || (history.current.opaque && !issued(turn.selection))) return;
-    if (latestStartTurn.current(turn.user_text, turn.selection)) setTurns((current) => current.filter((item) => item.id !== turn.id));
+      || (history.current.opaque && !issued(retrySelection))) return;
+    if (latestStartTurn.current(turn.user_text, retrySelection)) setTurns((current) => current.filter((item) => item.id !== turn.id));
   };
 
   const noticeFor = () => {
@@ -897,6 +923,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       load_error: 'Chat.loadError', action_error: 'Chat.actionError',
     };
     if (problem === 'quota_exceeded' && !usageLimitReached) {
+      if (hideModelPicker) return { text: t('Chat.usageLimitWithoutChoice') };
       return { text: t('Chat.usageLimit', { model: activeEntry?.label || activeEntry?.model || '' }), action: { label: t('Chat.changeModel'), onClick: () => setPickerOpen(true) } };
     }
     if (problem === 'connection_lost') return { text: t('Chat.connectionLost'), action: { label: t('Chat.reconnect'), onClick: socket.reconnect } };
@@ -905,7 +932,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     return null;
   };
 
-  const list = (
+  const list = hideChatNavigation ? null : (
     <ChatList
       chats={chats.filter((item) => !emptyIds.has(item.id) || inUse(item))}
       archivedChats={archived.filter((item) => !emptyIds.has(item.id) || inUse(item))}
@@ -921,6 +948,19 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       onLoadMore={loadMoreChats}
     />
   );
+  const showList = !hideChatNavigation && listVisible;
+  const reconnecting = socket.status === 'connecting' && openedOnce;
+  const sidePanelButton = chat && sidePanel && narrow ? <Button color="inherit" onClick={() => setSidePanelOpen(true)}>{sidePanelLabel || t('Chat.sidePanel')}</Button> : null;
+  const reconnectingStatus = reconnecting ? <Chip role={hideChatNavigation ? 'status' : undefined} size="small" color="warning" variant="outlined" label={t('Chat.reconnecting')} /> : null;
+  const emptyConversation = turns.length === 0 && !isArchived;
+  let emptyContent = null;
+  if (renderEmptyChat && chat && emptyConversation) {
+    if (!sameChatId(chatHistory?.chatId, chat.id)) emptyContent = <></>;
+    else if (chatHistory.loaded && !olderCursor && !summary) {
+      emptyContent = renderEmptyChat({ chat, send: (text) => !usageLimitReachedRef.current && sendFromSlot(text), canSend: canSendFromSlot && !usageLimitReached });
+    }
+  }
+  const centerEmptyChat = emptyConversation && (emptyContent == null || emptyContent === false);
 
   const notConfigured = status === 'not_configured' || problem === 'not_configured';
   const unavailable = status === 'unavailable' || problem === 'unavailable';
@@ -944,31 +984,35 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   }
 
   return (
-    <Box ref={rootRef} sx={{ display: 'grid', gridTemplateColumns: narrow ? 'minmax(0, 1fr)' : `${listVisible ? 'minmax(240px, 320px) ' : ''}minmax(0, 1fr)${chat && (sidePanel || sourcesTurn) ? ' minmax(240px, 320px)' : ''}`, height: '100%', minHeight: 480, border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden', bgcolor: 'background.paper', ...sx }}>
-      {!narrow && listVisible ? <Box sx={{ borderRight: 1, borderColor: 'divider', minHeight: 0 }}>{list}</Box> : null}
+    <Box ref={rootRef} sx={{ display: 'grid', gridTemplateColumns: narrow ? 'minmax(0, 1fr)' : `${showList ? 'minmax(240px, 320px) ' : ''}minmax(0, 1fr)${chat && (sidePanel || sourcesTurn) ? ' minmax(240px, 320px)' : ''}`, height: '100%', minHeight: 480, border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden', bgcolor: 'background.paper', ...sx }}>
+      {!narrow && showList ? <Box sx={{ borderRight: 1, borderColor: 'divider', minHeight: 0 }}>{list}</Box> : null}
       <Stack sx={{ minWidth: 0, minHeight: 0 }}>
-        <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.5, py: 0.5, borderBottom: 1, borderColor: 'divider', minHeight: narrow ? 44 : 56 }}>
+        {!hideChatNavigation ? <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.5, py: 0.5, borderBottom: 1, borderColor: 'divider', minHeight: narrow ? 44 : 56 }}>
           {narrow || !listVisible ? <IconButton ref={attachListToggle} aria-label={t('Chat.chats')} onClick={narrow ? () => setListOpen(true) : toggleList}><MenuIcon /></IconButton> : null}
           {!narrow && !listVisible ? <Button color="inherit" onClick={createChat}>{t('Chat.newChat')}</Button> : null}
           <Typography noWrap sx={{ flex: 1, fontWeight: 600 }}>{chat ? (chat.title || t('Chat.untitled')) : ''}</Typography>
-          {socket.status === 'connecting' && openedOnce ? <Chip size="small" color="warning" variant="outlined" label={t('Chat.reconnecting')} /> : null}
-          {chat && sidePanel && narrow ? <Button color="inherit" onClick={() => setSidePanelOpen(true)}>{sidePanelLabel || t('Chat.sidePanel')}</Button> : null}
-        </Stack>
+          {reconnectingStatus}
+          {sidePanelButton}
+        </Stack> : (reconnectingStatus || sidePanelButton) && <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.5, py: 0.5 }}>
+          {reconnectingStatus}
+          {sidePanelButton}
+        </Stack>}
         {chat ? (
-          <Stack sx={{ minHeight: 0, minWidth: 0, flex: 1, justifyContent: turns.length === 0 && !isArchived ? 'center' : undefined }}>
-            <ChatThread sx={turns.length === 0 && !isArchived ? { flex: '0 1 auto', contain: 'layout' } : undefined} turns={turns} chat={chat} renderAnswerExtra={answerExtra} renderTurnError={renderTurnError} tool={tool} notice={noticeFor()} hasOlder={Boolean(olderCursor)} olderBusy={olderBusy} onLoadOlder={loadOlder} onRetry={retry} readOnly={isArchived} summary={summary} onNavigate={onNavigate} onSources={setSourcesTurn} />
+          <Stack sx={{ minHeight: 0, minWidth: 0, flex: 1, justifyContent: centerEmptyChat ? 'center' : undefined }}>
+            <ChatThread sx={centerEmptyChat ? { flex: '0 1 auto', contain: 'layout' } : undefined} emptyContent={emptyContent} turns={turns} chat={chat} renderAnswerExtra={answerExtra} renderTurnError={renderTurnError} tool={tool} notice={noticeFor()} hasOlder={Boolean(olderCursor)} olderBusy={olderBusy} onLoadOlder={loadOlder} onRetry={retry} readOnly={isArchived} summary={summary} onNavigate={onNavigate} onSources={setSourcesTurn} />
             {isArchived ? <Stack direction="row" alignItems="center" gap={1} sx={{ p: 2 }}><Chip size="small" label={t('Chat.archived')} /><Button size="small" onClick={() => updateChat(chat, { archived: false })}>{t('Chat.restore')}</Button></Stack> : null}
             {renderComposerExtra ? <Box key={chat.id}>{renderComposerExtra({ chat })}</Box> : null}
-            {composerLayout !== 'compact' && longChat ? <Alert severity="info" action={<Button color="inherit" size="small" onClick={createChat}>{t('Chat.newConversation')}</Button>}>{t('Chat.longChat')}</Alert> : null}
-            {!isArchived ? <ChatComposer sx={{ width: '100%', maxWidth: 720, px: { md: 2.5 }, mx: 'auto', boxSizing: 'border-box' }} key={`composer-${chat.id}`} permissions={chat.id !== PENDING_ID ? <ChatGroupGrants key={String(chat.id)} chatId={chat.id} api={api} /> : null} layout={composerLayout} onComposeStart={composeStart} context={composerLayout === 'compact' ? renderComposerContext?.({ chat }) : undefined}
+            {composerLayout !== 'compact' && longChat ? <Alert severity="info" action={hideChatNavigation ? undefined : <Button color="inherit" size="small" onClick={createChat}>{t('Chat.newConversation')}</Button>}>{t(hideChatNavigation ? 'Chat.longChatShort' : 'Chat.longChat')}</Alert> : null}
+            {!isArchived ? <ChatComposer sx={{ width: '100%', maxWidth: 720, px: { md: 2.5 }, mx: 'auto', boxSizing: 'border-box' }} key={`composer-${chat.id}`} permissions={!hideChatPermissions && chat.id !== PENDING_ID ? <ChatGroupGrants key={String(chat.id)} chatId={chat.id} api={api} /> : null} layout={composerLayout} onComposeStart={composeStart} context={composerLayout === 'compact' ? renderComposerContext?.({ chat }) : undefined}
+              placeholder={composerPlaceholder} ariaLabel={composerAriaLabel} hideEmptyActionsRow={hideModelPicker || hideChatPermissions}
               notice={composerLayout === 'compact' && longChat && !dismissedComposerNotices.has(`${chat.id}:long-chat`) ? {
-                id: 'long-chat', text: t('Chat.longChatShort'), action: t('Chat.newChat'), onAction: createChat,
+                id: 'long-chat', text: t('Chat.longChatShort'), action: hideChatNavigation ? undefined : t('Chat.newChat'), onAction: createChat,
                 onDismiss: () => setDismissedComposerNotices((current) => new Set(current).add(`${chat.id}:long-chat`)),
               } : null}
               draftRequest={draftRequest?.chatId === chat.id ? draftRequest : null} onDraftRequestApplied={onDraftRequestApplied} onSend={(text) => startTurn(text)} onStop={() => socket.send({ type: 'stop' })} running={running} archived={isArchived} connected={socket.connected && Boolean(selectionReady || running)} inputRef={composerInputRef} usageLimit={usageLimit}
-              actions={<ModelPicker entries={opaquePolicy && !chatCatalogue ? [] : catalogue.entries} selection={selection} managed={managedPolicy || opaquePolicy} disabled={isArchived || running || (catalogueLoading && !chatCatalogue)} open={pickerOpen} onOpenChange={setPickerOpen} onChange={(next) => updateChat(chat, { selection: next })} balance={tokenBalance} shortLabel={composerLayout === 'compact'} />} /> : null}
+              actions={hideModelPicker ? null : <ModelPicker entries={opaquePolicy && !chatCatalogue ? [] : catalogue.entries} selection={selection} managed={managedPolicy || opaquePolicy} disabled={isArchived || running || (catalogueLoading && !chatCatalogue)} open={pickerOpen} onOpenChange={setPickerOpen} onChange={(next) => updateChat(chat, { selection: next })} balance={tokenBalance} shortLabel={composerLayout === 'compact'} />} /> : null}
           </Stack>
-        ) : (
+        ) : hideChatNavigation ? null : (
           <Stack alignItems="center" justifyContent="center" spacing={2} sx={{ flex: 1, p: 3 }}>
             <Typography color="text.secondary" align="center">{t('Chat.selectChat')}</Typography>
             <Button variant="contained" onClick={createChat}>{t('Chat.newChat')}</Button>
@@ -978,7 +1022,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       {chat && !narrow && (sourcesTurn || sidePanel) ? <Box key={chat.id} sx={CHAT_WORKSPACE_SIDE_PANEL_SX}>{sourcesTurn ? <ChatSourcesPanel turn={sourcesTurn} onClose={() => setSourcesTurn(null)} /> : sidePanel(chat)}</Box> : null}
       {narrow ? <Drawer anchor="bottom" open={Boolean(sourcesTurn)} onClose={() => setSourcesTurn(null)}>{sourcesTurn ? <ChatSourcesPanel turn={sourcesTurn} onClose={() => setSourcesTurn(null)} /> : null}</Drawer> : null}
       {narrow && chat && sidePanel ? <Drawer anchor="right" open={sidePanelOpen} onClose={() => setSidePanelOpen(false)} slotProps={{ paper: { 'aria-label': sidePanelLabel || t('Chat.sidePanel') } }}><Box key={chat.id}>{sidePanel(chat)}</Box></Drawer> : null}
-      {narrow ? <Drawer open={listOpen} onClose={() => setListOpen(false)} slotProps={{ paper: { sx: { width: 'min(320px, 86vw)' } } }}>{list}</Drawer> : null}
+      {narrow && !hideChatNavigation ? <Drawer open={listOpen} onClose={() => setListOpen(false)} slotProps={{ paper: { sx: { width: 'min(320px, 86vw)' } } }}>{list}</Drawer> : null}
     </Box>
   );
 }

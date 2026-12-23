@@ -305,6 +305,16 @@ closed for that chat until the page reloads, and another chat shows it again. `r
 above the composer. Without `composerLayout` the composer is unchanged. `ChatComposer` takes the same `layout`,
 `context` and `notice` props directly; `ModelPicker` takes `shortLabel`.
 
+## Shared chat as a single conversation
+
+Pass `hideChatNavigation` to remove the title row, chat list and new-chat controls. Supply `activeChatId` to choose the conversation. `hideModelPicker` removes the model chooser and the chooser action in the credit notice. Sending uses the conversation's stored model when available, with the server's default as the fallback. `hideChatPermissions` removes the permission control. The server continues to enforce access.
+
+Use `renderEmptyChat={({ chat, send, canSend }) => ...}` to replace the start of an empty conversation and keep the composer at the bottom. Call `send(text)` from an action such as a starter question, and disable it when `canSend` is false. The function returns whether a turn started. Return `null` to use the default start. Pass localized `composerPlaceholder` and `composerAriaLabel` to name the message field. Standalone `ChatComposer` accepts `placeholder` and `ariaLabel`.
+
+## Messaging composer drafts
+
+Pass `composerPrefill={{ id, conversationId, text }}` to the messaging `Composer` to prepare an editable draft. It fills an empty field once when the conversation ID matches, and `onComposerPrefillHandled({ id, applied })` reports whether it was applied. Use a fresh request ID to offer the same text again. A conversation switch clears the draft, and sending requires the person's action.
+
 ## Shared chat: limit, links, tool steps, estimates
 
 Since 4.22.0, with django-core-micha's DCM-CHAT-16 data:
