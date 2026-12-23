@@ -21,8 +21,9 @@ const TABLE_SX = {
   '& th[scope="row"]': { fontWeight: 400 },
   '& td': { fontWeight: 600 },
   '& tbody:last-of-type tr:last-of-type > *': { borderBottom: 0 },
+  // The name column; the fixed layout takes its width from the first row.
+  '& th:first-of-type': { width: '40%' },
 };
-const NAME_COLUMN_SX = { width: '40%' };
 
 /** A model id as a product name (`claude-opus-5-5` is "Claude Opus 5.5"); other keys only lose their separators. */
 const prettified = (key) => {
@@ -59,7 +60,7 @@ export function TokenPricesSection({ me, labels = {}, sx }) {
 
   const speechHead = (
     <TableRow>
-      <TableCell component="th" scope="col" id={speechHeadId} sx={NAME_COLUMN_SX}>{t('Billing.PRICES_SPEECH')}</TableCell>
+      <TableCell component="th" scope="col" id={speechHeadId}>{t('Billing.PRICES_SPEECH')}</TableCell>
       <TableCell component="th" scope="col" id={speechUnitHeadId} colSpan={2} align="right">{t('Billing.PRICES_SPEECH_UNIT')}</TableCell>
     </TableRow>
   );
@@ -71,7 +72,7 @@ export function TokenPricesSection({ me, labels = {}, sx }) {
           <>
             <TableHead>
               <TableRow>
-                <TableCell component="th" scope="col" id={modelHeadId} sx={NAME_COLUMN_SX}>{t('Billing.PRICES_MODEL')}</TableCell>
+                <TableCell component="th" scope="col" id={modelHeadId}>{t('Billing.PRICES_MODEL')}</TableCell>
                 <TableCell component="th" scope="col" id={inputHeadId} align="right">{t('Billing.PRICES_INPUT')}</TableCell>
                 <TableCell component="th" scope="col" id={outputHeadId} align="right">{t('Billing.PRICES_OUTPUT')}</TableCell>
               </TableRow>
