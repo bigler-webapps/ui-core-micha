@@ -6,7 +6,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { SubscriptionPage } from '../src/billing/SubscriptionPage';
 import { formatCount } from '../src/billing/format';
 import {
-  PERIOD_END, httpError, makeApi, meFixture, memberMe, memberTeamFixture, receivedInvitationFixture, teamBodyFixture,
+  PERIOD_END, httpError, makeApi, meFixture, memberMe, memberTeamFixture, personalSubscriptionMe, receivedInvitationFixture,
+  teamBodyFixture,
 } from './billingTestKit';
 
 vi.mock('react-i18next', async () => (await import('./billingTestKit')).reactI18nextMock);
@@ -44,6 +45,10 @@ const PEOPLE = [
 ];
 
 const byOwner = (team, invitations = []) => ({ projects_by_owner: true, team, invitations });
+
+const PAYER_OWN = 'Zählen, wenn das gemeinsame Guthaben nicht reicht, und in Projekten anderer.';
+const HOLDER_OWN = 'Zählen in Ihren eigenen Projekten und wenn das gemeinsame Guthaben nicht reicht.';
+const NEED_ANY = 'Token allein geben keinen Zugang. Dafür braucht es die Testphase, ein Abo oder einen Platz.';
 
 function setup({ me = payerMe(), teams = [byOwner(payerTeam())], api: methods = {}, ...props } = {}) {
   const getTeam = vi.fn();
@@ -319,7 +324,7 @@ describe('holder of a seat', () => {
     const balance = region('Guthaben');
     expect(within(balance).getByText(`${formatCount(1450, 'de-CH')} Token`)).toBeTruthy();
     expect(within(balance).getByText('Zählt in den Projekten von Maria Muster.')).toBeTruthy();
-    expect(within(balance).getByText('Zählen in Ihren eigenen Projekten.')).toBeTruthy();
+    expect(within(balance).getByText(HOLDER_OWN)).toBeTruthy();
     expect(screen.queryByText('project/17')).toBeNull();
     // No offer of an own subscription, but tokens can be bought.
     noRegion('Abo wählen');
@@ -397,6 +402,119 @@ describe('holder of a seat', () => {
     fireEvent.click(within(invitation).getByRole('button', { name: 'Annehmen' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe('Annehmen nicht möglich: Sie haben schon einen Platz');
+  });
+});
+
+describe('when own tokens count', () => {
+  const grant = (origin, amount, remaining, expiresAt) => ({ source: 'package', origin, amount, remaining, expires_at: expiresAt });
+
+  it('tells the payer once, beside the statement on expiry, also when the own tokens come in several parts', async () => {
+    const grants = [grant('trial', 30, 12, PERIOD_END), grant('package', 500, 60, null)];
+    const me = {
+      ...payerMe(), trial: { state: 'active', ends_at: PERIOD_END, tokens_remaining: 12 }, balance: 72, tokens: { balance: 72, grants },
+    };
+    setup({ me });
+    await findRegion('Personen im Abo');
+    const balance = region('Guthaben');
+
+    expect(within(balance).getByText('Token der Testphase')).toBeTruthy();
+    expect(within(balance).getByText('Gekaufte Token')).toBeTruthy();
+    expect(within(balance).getAllByText(PAYER_OWN)).toHaveLength(1);
+    expect(within(balance).getByText('Verfallen am 3. Januar 2099')).toBeTruthy();
+    expect(within(balance).getByText('Verfallen nicht.')).toBeTruthy();
+    expect(within(balance).queryByText(HOLDER_OWN)).toBeNull();
+    // Same meter: the sentence stands beside the statement on expiry.
+    expect(within(balance).getByText(PAYER_OWN).parentElement).toBe(within(balance).getByText('Verfallen am 3. Januar 2099').parentElement);
+  });
+
+  it('tells the holder of a seat once, beside the statement on expiry', async () => {
+    setup({ me: holderMe(), teams: [byOwner(holderTeam()), byOwner(null)] });
+    await findRegion('Platz');
+    const balance = region('Guthaben');
+
+    expect(within(balance).getAllByText(HOLDER_OWN)).toHaveLength(1);
+    expect(within(balance).getByText('Verfallen nicht.')).toBeTruthy();
+    expect(within(balance).queryByText(PAYER_OWN)).toBeNull();
+    expect(within(balance).getByText(HOLDER_OWN).parentElement).toBe(within(balance).getByText('Verfallen nicht.').parentElement);
+  });
+
+  it('puts the sentence on the first part with tokens when the first own part is empty', async () => {
+    const me = {
+      ...payerMe(),
+      trial: { state: 'active', ends_at: PERIOD_END, tokens_remaining: 0 },
+      balance: 60,
+      tokens: { balance: 60, grants: [grant('package', 500, 60, null)] },
+    };
+    setup({ me });
+    await findRegion('Personen im Abo');
+    const balance = region('Guthaben');
+
+    expect(within(balance).getByText('Token der Testphase')).toBeTruthy();
+    expect(within(balance).getAllByText(PAYER_OWN)).toHaveLength(1);
+    const bought = within(balance).getByText('Gekaufte Token').parentElement;
+    expect(within(bought).getByText(PAYER_OWN)).toBeTruthy();
+    expect(within(bought).getByText('Verfallen nicht.')).toBeTruthy();
+  });
+
+  it('tells the payer whose subscription is scheduled for cancellation', async () => {
+    const me = {
+      ...payerMe(),
+      purchases: [{ id: 21, kind: 'team_monthly', status: 'cancel_scheduled', period_end: PERIOD_END, product_id: 'team-monthly' }],
+    };
+    setup({ me });
+    await findRegion('Personen im Abo');
+
+    expect(within(region('Guthaben')).getAllByText(PAYER_OWN)).toHaveLength(1);
+  });
+
+  it('says nothing without a shared balance: subscription for one person, payer without a pool figure', async () => {
+    setup({ me: personalSubscriptionMe({ catalogue: catalogue() }), teams: [byOwner(null)] });
+    await findRegion('Anderes Abo');
+    expect(within(region('Guthaben')).queryByText(/nicht reicht/)).toBeNull();
+
+    cleanup();
+    setup({ teams: [byOwner(payerTeam({ pool_balance: undefined }))] });
+    await findRegion('Personen im Abo');
+    expect(within(region('Guthaben')).queryByText('Gemeinsames Guthaben')).toBeNull();
+    expect(within(region('Guthaben')).queryByText(/nicht reicht/)).toBeNull();
+  });
+
+  it('says nothing for the parts of an older core', async () => {
+    setup({ teams: [{ team: payerTeam(), invitations: [] }] });
+    await within(await findRegion('Guthaben')).findByText('Gemeinsames Guthaben');
+    expect(within(region('Guthaben')).queryByText(/nicht reicht/)).toBeNull();
+
+    cleanup();
+    setup({ me: holderMe(), teams: [{ team: memberTeamFixture({ name: 'Forschung Nord' }), invitations: [] }] });
+    await findRegion('Team');
+    // The region has its content before the absence counts.
+    expect(within(await findRegion('Guthaben')).getAllByText(/Token/).length).toBeGreaterThan(0);
+    expect(within(region('Guthaben')).queryByText(/nicht reicht/)).toBeNull();
+  });
+});
+
+describe('note on access before the seat data are there', () => {
+  const deferred = () => {
+    let resolve;
+    const promise = new Promise((done) => { resolve = done; });
+    return { promise, resolve };
+  };
+  const hint = () => screen.queryByText(NEED_ANY, { selector: 'p' });
+
+  it('shows the holder of a seat the note on the page and in the purchase only until the data are there', async () => {
+    const answer = deferred();
+    setup({ me: holderMe(), api: { getTeam: vi.fn(() => answer.promise) } });
+    const packs = await findRegion('Token kaufen');
+    expect(within(packs).getByText(NEED_ANY)).toBeTruthy();
+
+    fireEvent.click(within(packs).getByRole('button', { name: 'Kaufen: 500 Token' }));
+    expect(within(screen.getByRole('dialog')).getByText(NEED_ANY)).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Zurück' }));
+
+    answer.resolve(byOwner(holderTeam()));
+    await findRegion('Platz');
+    await waitFor(() => expect(hint()).toBeNull());
+    expect(screen.queryByText(/Token allein geben keinen Zugang/)).toBeNull();
   });
 });
 

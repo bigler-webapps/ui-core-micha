@@ -97,26 +97,31 @@ describe('tokens and trial', () => {
 
 describe('failed team load', () => {
   // Everything the page says about access once it knows about seats and memberships.
-  const STATEMENTS = /Kein Abo|Ohne Abo|Das Guthaben ruht|keinen Zugang|Mit der Testphase erhalten|sobald die Testphase/;
+  // The one statement left is the note that tokens alone give no access, for who has neither subscription nor trial.
+  const STATEMENTS = /Kein Abo|Ohne Abo|Das Guthaben ruht|Mit der Testphase erhalten|sobald die Testphase/;
+  const NOTE = 'Token allein geben keinen Zugang. Dafür braucht es die Testphase, ein Abo oder einen Platz.';
   const own = { balance: 40, tokens: { balance: 40, grants: [{ remaining: 40, expires_at: null }] } };
 
   it.each([
-    ['an ended subscription', endedMe(own)],
-    ['neither subscription nor trial', meFixture({ trial: null, ...own })],
-    ['an unused trial', meFixture()],
-    ['an unused trial and own tokens', meFixture(own)],
-    ['a running subscription', personalSubscriptionMe()],
-  ])('says nothing about the access and offers no subscription with %s', async (label, answer) => {
+    ['an ended subscription', endedMe(own), true],
+    ['neither subscription nor trial', meFixture({ trial: null, ...own }), true],
+    ['an unused trial', meFixture(), true],
+    ['an unused trial and own tokens', meFixture(own), true],
+    ['a running subscription', personalSubscriptionMe(), false],
+  ])('says nothing more about the access than the note on tokens and offers no subscription with %s', async (label, answer, note) => {
     setup({ me: answer, api: { getTeam: vi.fn().mockRejectedValue({ response: { status: 500 } }) } });
     const alert = await screen.findByRole('alert');
 
     expect(alert.textContent).toContain('Team konnte nicht geladen werden');
     expect(within(alert).getByRole('button', { name: 'Erneut versuchen' })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(STATEMENTS);
+    expect(document.body.textContent.includes(NOTE)).toBe(note);
     noRegion('Abo wählen');
     noRegion('Anderes Abo');
     fireEvent.click(buttons('Kaufen', region('Token kaufen'))[0]);
-    expect(screen.getByRole('dialog').textContent).not.toContain('keinen Zugang');
+    const dialog = screen.getByRole('dialog').textContent;
+    if (note) expect(dialog).toContain(NOTE);
+    else expect(dialog).not.toContain('keinen Zugang');
   });
 
   it('offers no way to a team it knows nothing about', async () => {
@@ -139,7 +144,7 @@ describe('subscription card', () => {
     expect(content(card)).not.toContain('CHF');
     expect(content(card)).toContain('300 Token pro Monat');
     expect(content(card)).toContain('Verlängert am3. Januar 2099');
-    expect(within(card).getByText('Rückerstattung über Stripe/Link')).toBeTruthy();
+    expect(within(card).queryByText('Rückerstattung über Stripe/Link')).toBeNull();
     expect(within(card).getByRole('button', { name: 'Abo kündigen' })).toBeTruthy();
     noRegion('Testphase');
     expect(screen.queryByRole('img')).toBeNull();
@@ -215,7 +220,8 @@ describe('billing details of the core', () => {
     const price_card_audio = { speechmatics: { usd_per_audio_second: 0.0000667, tokens_per_audio_second: 60 / 1800 } };
     setup({ me: meFixture({ price_card_audio }), tokenPriceLabels: { speechmatics: 'Speechmatics' } });
     const prices = await findRegion('Tokenpreise');
-    expect(content(prices)).toContain('Transkription 30 Minuten Speechmatics60 Token');
+    const row = within(prices).getByRole('rowheader', { name: 'Speechmatics' }).closest('tr');
+    expect(within(row).getByRole('cell').textContent).toBe('60 Token');
   });
 
   const oneTeamProduct = meFixture();
@@ -298,11 +304,11 @@ describe('prices and legal footer', () => {
     });
     const prices = await findRegion('Tokenpreise');
 
-    expect(within(prices).getByText('Token pro Mio. Token')).toBeTruthy();
     expect(within(prices).getByText('Assistent')).toBeTruthy();
     expect(within(prices).getByText('Text small')).toBeTruthy();
     expect(within(prices).queryByText('audio-transcribe')).toBeNull();
-    expect(content(prices)).toContain(`300 Token / Mio. Eingabe · ${count(1500)} Token / Mio. Ausgabe`);
+    const row = within(prices).getByRole('rowheader', { name: 'Assistent' }).closest('tr');
+    expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['300 Token', `${count(1500)} Token`]);
     expect(screen.getByText('Preise in CHF inkl. MWST')).toBeTruthy();
     expect(screen.getByText('Verkäuferin: Beispiel AG, Basel')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'AGB' }).getAttribute('href')).toBe('/agb');

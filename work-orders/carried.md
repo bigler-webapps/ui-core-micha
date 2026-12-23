@@ -97,8 +97,6 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-23 | UCM-BILL-20 | src/billing/subscription/TokenPricesSection.jsx | A version of three or more single digits is joined only pairwise ("claude-opus-5-5-1" reads as "Claude Opus 5.5 1"). | nit |
 | 2026-12-23 | UCM-BILL-20 | tests/billingPriceDisplay.test.jsx | The hidden team offer without a EUR price is pinned only by the button count, and the edge cases of the model name rule (longer versions, upper-case family, empty key) are unpinned. | nit |
 | 2026-12-23 | UCM-BILL-21 | src/billing/subscription/BalanceSection.jsx | The holder of a seat sees no date for the shared balance, which ends with the month: `team/` serves a member no such date, so this needs the server first (BILL21-07). | defect |
-| 2026-12-23 | UCM-BILL-21 | src/billing/SubscriptionPage.jsx | While `team/` loads or after it failed, token packages stay buyable without the sentence that tokens alone give no access (BILL21-05). The page does not know then whether the person holds a seat. | defect |
-| 2026-12-23 | UCM-BILL-21 | src/i18n/billingTranslations.ts | French mixes "tu" (new texts) and "vous" (older texts) on the same page; there is no separate informal French variant. | defect |
 | 2026-12-23 | UCM-BILL-21 | src/i18n/billingTranslations.ts | A failed `team/` load reads "Team konnte nicht geladen werden" also in apps where projects count by owner. | nit |
 | 2026-12-23 | UCM-BILL-21 | tests/billingPageLayout.test.jsx | The scene matrix does not open the dialog and panel scenes in all three currencies; price, tax and seller before payment are asserted in CHF only. | nit |
 | 2026-12-23 | UCM-BILL-21 | src/billing/SubscriptionPage.jsx | In an app without offers, a token payer without subscription or trial sees a "Kein Abo" block for something the app does not sell. | nit |
@@ -119,6 +117,10 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-23 | UCM-BILL-21 | src/billing/SubscriptionPage.jsx | Without priced models or speech routes, "Gut zu wissen" sits alone in the left column at desktop width. | nit |
 | 2026-12-23 | UCM-BILL-21 | src/billing/subscription/AccessPanel.jsx | Without a balance side the panel region is still named "Ihr Zugang und Ihr Guthaben". | nit |
 | 2026-12-23 | UCM-BILL-21 | src/billing/subscription/PanelButton.jsx | Disabled buttons on the coloured panel keep dark grey default colours and are hard to read while a request runs. | nit |
+| 2026-12-23 | UCM-BILL-22 | src/billing/subscription/BalanceSection.jsx | With a trial part that has an expiry line and further own tokens, the sentence on when own tokens count stands only under the trial tokens and reads as a rule for them alone. | nit |
+| 2026-12-23 | UCM-BILL-22 | tests/billingSeats.test.jsx | No case covers a payer with a shared balance whose subscription has ended or was refunded, so the running-or-cancelled condition of the payer sentence is not pinned. | nit |
+| 2026-12-23 | UCM-BILL-22 | tests/billingPageLayout.test.jsx | The model cells' header ids are checked only positively; a cell naming both input and output, or no row header, would pass. | nit |
+| 2026-12-23 | UCM-BILL-22 | tests/billingTranslations.test.js | The French "vous" check is a word list; informal imperatives outside it (Réessaie, Ajoute, Saisis) would pass. | nit |
 
 ## Resolved
 
@@ -141,3 +143,5 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-23 | a4618314 | UCM-BILL-16 | UCM-BILL-21 | A rejecting host onChanged after accept or decline stays an unhandled rejection without a notice (as before this WO); the test that pins it swaps the process unhandledRejection listeners. |
 | 2026-12-23 | 1939b6cf | UCM-BILL-16 | UCM-BILL-21 | The cancel dialog stays busy until both reloads settle, without a time limit of its own. |
 | 2026-12-23 | cf74341c | UCM-BILL-18 | UCM-BILL-21 | CapLine gives the meter an aria-label equal to the visible text next to it, so screen readers announce the figures twice (as before this WO). |
+| 2026-12-23 | 2c185059 | UCM-BILL-21 | UCM-BILL-22 | While `team/` loads or after it failed, token packages stay buyable without the sentence that tokens alone give no access (BILL21-05). The page does not know then whether the person holds a seat. |
+| 2026-12-23 | c89c2d7d | UCM-BILL-21 | UCM-BILL-22 | French mixes "tu" (new texts) and "vous" (older texts) on the same page; there is no separate informal French variant. |

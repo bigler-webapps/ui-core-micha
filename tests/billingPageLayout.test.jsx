@@ -5,11 +5,12 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { SubscriptionPage } from '../src/billing/SubscriptionPage';
+import { TokenPricesSection } from '../src/billing/subscription/TokenPricesSection';
 import { ATTEMPT_KEY } from '../src/billing/CheckoutStatus';
 import { transcriptionHours } from '../src/billing/billingState';
 import { formatCount } from '../src/billing/format';
 import { SCENE_NAMES, SCENE_PAYMENT, SCENE_PRICE_LABELS, createSceneApi } from '../dev/billingScenes';
-import { PERIOD_END, makeApi, meFixture } from './billingTestKit';
+import { PERIOD_END, makeApi, meFixture, personalSubscriptionMe, trialActiveMe } from './billingTestKit';
 
 vi.mock('react-i18next', async () => (await import('./billingTestKit')).reactI18nextMock);
 
@@ -33,6 +34,9 @@ const noRegion = (name) => expect(screen.queryByRole('region', { name })).toBeNu
 const precedes = (first, second) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 const bars = () => document.querySelectorAll('[role="progressbar"]').length;
 const PANEL = 'Ihr Zugang und Ihr Guthaben';
+// The cells of the row that starts with the given row header.
+const rowCells = (table, name) => within(within(table).getByRole('rowheader', { name }).closest('tr'))
+  .getAllByRole('cell').map((cell) => cell.textContent);
 
 function openScene(name, props = {}) {
   if (name in SCENE_PAYMENT) window.sessionStorage.setItem(ATTEMPT_KEY, 'harness-scene');
@@ -238,11 +242,13 @@ describe('offers and buying', () => {
     expect(within(info).getByText('Verkäuferin: Beispiel AG, Basel')).toBeTruthy();
     expect(within(info).getByRole('link', { name: 'AGB' }).getAttribute('href')).toBe('/agb');
     expect(within(info).getByRole('link', { name: 'Datenschutz' }).getAttribute('href')).toBe('/datenschutz');
-    const prices = content(region('Tokenpreise'));
-    for (const text of [
-      'Standardmodell200 Token / Mio. Eingabe · 800 Token / Mio. Ausgabe', 'Spitzenmodell500 Token / Mio. Eingabe',
-      'Transkription 30 Minuten ElevenLabs90 Token', 'Transkription 30 Minuten Speechmatics60 Token',
-    ]) expect(prices).toContain(text);
+    const prices = region('Tokenpreise');
+    expect(within(prices).getAllByRole('rowheader').map((cell) => cell.textContent))
+      .toEqual(['Standardmodell', 'Spitzenmodell', 'ElevenLabs', 'Speechmatics']);
+    expect(rowCells(prices, 'Standardmodell')).toEqual(['200 Token', '800 Token']);
+    expect(rowCells(prices, 'Spitzenmodell')).toEqual(['500 Token', `${count(2000)} Token`]);
+    expect(rowCells(prices, 'ElevenLabs')).toEqual(['90 Token']);
+    expect(rowCells(prices, 'Speechmatics')).toEqual(['60 Token']);
   });
 });
 
@@ -460,5 +466,185 @@ describe('transcription hours', () => {
     // 300 tokens are five minutes; 2000 are a good half hour.
     expect(within(plans).getAllByText(/Stunden? Transkription/).map((line) => line.textContent))
       .toEqual(['Mindestens 0.5 Stunden Transkription']);
+  });
+});
+
+describe('note before buying tokens while the seat data are missing', () => {
+  const NEED_ANY = 'Token allein geben keinen Zugang. Dafür braucht es die Testphase, ein Abo oder einen Platz.';
+  const NEED_TRIAL = 'Token allein geben keinen Zugang. Sie brauchen zusätzlich die Testphase oder ein Abo.';
+  const never = () => vi.fn(() => new Promise(() => {}));
+  const failing = () => vi.fn().mockRejectedValue({ response: { status: 500 } });
+
+  function show(me, getTeam) {
+    render(<SubscriptionPage api={makeApi({ getMe: vi.fn().mockResolvedValue(me), getTeam })} navigate={vi.fn()} />);
+  }
+
+  it.each([
+    ['while the data load', never, false],
+    ['after they failed to load', failing, true],
+  ])('says %s on the page and in the purchase that tokens give no access, and lets the person buy', async (label, getTeam, settles) => {
+    show(meFixture(), getTeam());
+    const packs = await findRegion(PACKS);
+    if (settles) await screen.findByRole('alert');
+    expect(within(packs).getByText(NEED_ANY)).toBeTruthy();
+
+    fireEvent.click(within(packs).getByRole('button', { name: 'Kaufen: 500 Token' }));
+    const dialog = screen.getByRole('dialog', { name: '500 Token kaufen?' });
+    expect(content(dialog)).toContain(NEED_ANY);
+    expect(within(dialog).getByRole('button', { name: 'Weiter zur Zahlung' }).disabled).toBe(false);
+  });
+
+  it('applies the present texts once the data are there', async () => {
+    show(meFixture(), vi.fn().mockResolvedValue({ team: null, invitations: [] }));
+    await findRegion(PLANS);
+    // An open dialog hides the page from the accessibility tree, so the page is read before it opens.
+    const packs = region(PACKS);
+    await waitFor(() => expect(content(region(PACKS))).toContain(NEED_TRIAL));
+    expect(content(packs)).toContain(NEED_TRIAL);
+    expect(content(packs)).not.toContain(NEED_ANY);
+
+    fireEvent.click(within(packs).getByRole('button', { name: 'Kaufen: 500 Token' }));
+    expect(content(screen.getByRole('dialog'))).toContain(NEED_TRIAL);
+    expect(content(screen.getByRole('dialog'))).not.toContain(NEED_ANY);
+  });
+
+  it.each([
+    ['a running subscription', personalSubscriptionMe],
+    ['a running trial', trialActiveMe],
+  ])('never shows it with %s', async (label, makeMe) => {
+    show(makeMe(), never());
+    const packs = await findRegion(PACKS);
+    expect(content(packs)).not.toContain('keinen Zugang');
+
+    fireEvent.click(within(packs).getByRole('button', { name: 'Kaufen: 500 Token' }));
+    expect(content(screen.getByRole('dialog'))).not.toContain('keinen Zugang');
+  });
+});
+
+describe('legal links', () => {
+  // The page is read first: an open dialog hides it from the accessibility tree.
+  const openPurchase = async () => {
+    const plans = await findRegion(PLANS);
+    const info = region('Gut zu wissen');
+    return {
+      info,
+      buy: () => {
+        fireEvent.click(within(plans).getByRole('button', { name: 'Abonnieren: Monatsabo Team' }));
+        return screen.getByRole('dialog', { name: 'Monatsabo Team abonnieren?' });
+      },
+    };
+  };
+
+  it('puts "Widerruf" beside the other links in "Gut zu wissen" and in the purchase', async () => {
+    openScene('aboneu', { legal: { ...LEGAL, cancellationHref: '/widerruf' } });
+    const { info, buy } = await openPurchase();
+    expect(within(info).getByRole('link', { name: 'Widerruf' }).getAttribute('href')).toBe('/widerruf');
+    expect(within(info).getByRole('link', { name: 'AGB' }).getAttribute('href')).toBe('/agb');
+
+    const dialog = buy();
+    expect(within(dialog).getByRole('link', { name: 'Widerruf' }).getAttribute('href')).toBe('/widerruf');
+    expect(within(dialog).getByRole('link', { name: 'AGB' }).getAttribute('href')).toBe('/agb');
+  });
+
+  it.each([
+    ['without the input', LEGAL],
+    ['with an unsafe address', { ...LEGAL, cancellationHref: 'javascript:alert(1)' }],
+    ['with a blank address', { ...LEGAL, cancellationHref: '  ' }],
+  ])('shows no link "Widerruf" %s', async (label, legal) => {
+    openScene('aboneu', { legal });
+    const { info, buy } = await openPurchase();
+    expect(within(info).queryByRole('link', { name: 'Widerruf' })).toBeNull();
+    expect(within(info).getByRole('link', { name: 'AGB' })).toBeTruthy();
+
+    const dialog = buy();
+    expect(within(dialog).queryByRole('link', { name: 'Widerruf' })).toBeNull();
+    expect(within(dialog).getByRole('link', { name: 'AGB' })).toBeTruthy();
+  });
+});
+
+describe('labels of the panel', () => {
+  it('leaves out the group beside "Guthaben" and the refund line, and keeps the rule on refunds in "Gut zu wissen"', async () => {
+    openScene('abo');
+    await findRegion(SEATS);
+
+    expect(within(region('Guthaben')).queryByText('User')).toBeNull();
+    expect(content(region(PANEL))).not.toContain('Stripe/Link');
+    expect(within(region('Gut zu wissen')).getByText('Rückerstattungen laufen über Stripe/Link.')).toBeTruthy();
+  });
+});
+
+describe('token prices as a table', () => {
+  const models = {
+    price_card: {
+      standard: { tokens_per_million_input: 200, tokens_per_million_output: 800 },
+      top: { tokens_per_million_input: 500, tokens_per_million_output: 2000 },
+    },
+  };
+  const speech = { price_card_audio: { elevenlabs: { tokens_per_audio_second: 3 / 60 }, speechmatics: { tokens_per_audio_second: 2 / 60 } } };
+  const labels = SCENE_PRICE_LABELS;
+  const heads = (table) => within(table).getAllByRole('columnheader').map((cell) => cell.textContent);
+  const rowHeads = (table) => within(table).queryAllByRole('rowheader').map((cell) => cell.textContent);
+  const table = () => screen.getByRole('table', { name: 'Tokenpreise' });
+
+  it('has a row per model with input and output in columns of their own, then a row per provider for 30 minutes', () => {
+    render(<TokenPricesSection me={{ ...models, ...speech }} labels={labels} />);
+
+    expect(heads(table())).toEqual(['Modell', '1 Mio. Eingabe', '1 Mio. Ausgabe', 'Transkription', '30 Minuten']);
+    expect(rowHeads(table())).toEqual(['Standardmodell', 'Spitzenmodell', 'ElevenLabs', 'Speechmatics']);
+    expect(rowCells(table(), 'Standardmodell')).toEqual(['200 Token', '800 Token']);
+    expect(rowCells(table(), 'Spitzenmodell')).toEqual(['500 Token', `${count(2000)} Token`]);
+    expect(rowCells(table(), 'ElevenLabs')).toEqual(['90 Token']);
+    expect(rowCells(table(), 'Speechmatics')).toEqual(['60 Token']);
+    // The prices of a provider span the two price columns.
+    expect(within(table()).getByRole('rowheader', { name: 'ElevenLabs' }).closest('tr').querySelector('td').colSpan).toBe(2);
+  });
+
+  it('ties the cells to their own heads, so a transcription price is not read under Eingabe or Ausgabe', () => {
+    render(<TokenPricesSection me={{ ...models, ...speech }} labels={labels} />);
+    const idsOf = (cell) => (cell.getAttribute('headers') ?? '').split(' ').filter(Boolean);
+    const headCell = (name) => within(table()).getByRole('columnheader', { name });
+    const cellOf = (rowName, index = 0) => within(within(table()).getByRole('rowheader', { name: rowName }).closest('tr')).getAllByRole('cell')[index];
+
+    const speechCell = cellOf('ElevenLabs');
+    expect(idsOf(speechCell)).toContain(headCell('30 Minuten').id);
+    expect(idsOf(speechCell)).not.toContain(headCell('1 Mio. Eingabe').id);
+    expect(idsOf(speechCell)).not.toContain(headCell('1 Mio. Ausgabe').id);
+    expect(idsOf(speechCell)).toContain(within(table()).getByRole('rowheader', { name: 'ElevenLabs' }).id);
+
+    expect(idsOf(cellOf('Standardmodell', 0))).toContain(headCell('1 Mio. Eingabe').id);
+    expect(idsOf(cellOf('Standardmodell', 1))).toContain(headCell('1 Mio. Ausgabe').id);
+    expect(idsOf(cellOf('Standardmodell', 0))).not.toContain(headCell('30 Minuten').id);
+    expect(idsOf(within(table()).getByRole('rowheader', { name: 'Standardmodell' }))).toEqual([headCell('Modell').id]);
+    expect(idsOf(within(table()).getByRole('rowheader', { name: 'ElevenLabs' }))).toEqual([headCell('Transkription').id]);
+  });
+
+  it('shows a dash for a model whose output price is missing', () => {
+    render(<TokenPricesSection me={{ price_card: { standard: { tokens_per_million_input: 200 } } }} labels={labels} />);
+
+    expect(rowCells(table(), 'Standardmodell')).toEqual(['200 Token', '–']);
+  });
+
+  it('leaves out the transcription rows and their head without transcription', () => {
+    render(<TokenPricesSection me={models} labels={labels} />);
+
+    expect(heads(table())).toEqual(['Modell', '1 Mio. Eingabe', '1 Mio. Ausgabe']);
+    expect(rowHeads(table())).toEqual(['Standardmodell', 'Spitzenmodell']);
+    expect(screen.queryByText('Transkription')).toBeNull();
+    expect(screen.queryByText('30 Minuten')).toBeNull();
+  });
+
+  it('leaves out the model rows and their head without models', () => {
+    render(<TokenPricesSection me={speech} labels={labels} />);
+
+    expect(heads(table())).toEqual(['Transkription', '30 Minuten']);
+    expect(rowHeads(table())).toEqual(['ElevenLabs', 'Speechmatics']);
+    expect(screen.queryByText('Modell')).toBeNull();
+    expect(screen.queryByText('1 Mio. Eingabe')).toBeNull();
+  });
+
+  it('shows nothing without models and transcription', () => {
+    render(<TokenPricesSection me={{ price_card: {}, price_card_audio: {} }} />);
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Tokenpreise' })).toBeNull();
   });
 });

@@ -19,6 +19,7 @@ export function LegalFooter({ currency, legal = {}, sx }) {
   const { t } = useTranslation();
   const terms = safeHref(legal.termsHref);
   const privacy = safeHref(legal.privacyHref);
+  const cancellation = safeHref(legal.cancellationHref);
 
   return (
     <Box component="footer" sx={[FOOTER_SX, ...(Array.isArray(sx) ? sx : [sx])]}>
@@ -26,6 +27,7 @@ export function LegalFooter({ currency, legal = {}, sx }) {
       {legal.seller ? <span>{t('Billing.LEGAL_SELLER', { seller: legal.seller })}</span> : null}
       {terms ? <Link href={terms}>{t('Billing.LEGAL_TERMS')}</Link> : null}
       {privacy ? <Link href={privacy}>{t('Billing.LEGAL_PRIVACY')}</Link> : null}
+      {cancellation ? <Link href={cancellation}>{t('Billing.LEGAL_CANCELLATION')}</Link> : null}
     </Box>
   );
 }

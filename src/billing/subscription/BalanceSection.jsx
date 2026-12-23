@@ -9,8 +9,7 @@ import { PURCHASE_KINDS, PURCHASE_STATUSES } from '../wire';
 import { ownBalanceParts, sharedBalance, sharedPlanTokens } from './balanceParts';
 
 const SIDE_SX = { px: { xs: 2, sm: 3 }, py: { xs: 1, sm: 1 }, minWidth: 0 };
-const HEAD_SX = { display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: 1, pt: 1.5 };
-const HEAD_TITLE_SX = { fontWeight: 600 };
+const HEAD_SX = { fontWeight: 600, pt: 1.5 };
 const NOTICE_SX = { mt: 1.5 };
 const METER_SX = { py: 2, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0, pt: 1 } };
 const LABEL_SX = { fontWeight: 500 };
@@ -129,6 +128,17 @@ export function BalanceSection({ me, subscription, team, byOwner = false, hasAcc
     return trial?.state === 'used' || me.balance > 0 ? t('Billing.BALANCE_RESTS') : null;
   };
 
+  // When own tokens pay, said once for all parts and only where projects count by their owner and a shared balance
+  // is shown.
+  let ownWhen = null;
+  if (shared && byOwner) {
+    if (isPayer && (running || cancelled)) ownWhen = t('Billing.BALANCE_OWN_PAYER');
+    else if (team.role === 'member') ownWhen = t('Billing.BALANCE_OWN_MEMBER');
+  }
+
+  // The sentence stands beside an expiry statement: on the first part that has one, else on the first part.
+  const whenIndex = Math.max(0, parts.findIndex((part) => expiryNotes(part).length > 0));
+
   const meters = [
     ...(shared ? [{ key: 'shared', label: t('Billing.BALANCE_SHARED'), amount: shared.amount, total: shared.total, notes: sharedNotes() }] : []),
     ...parts.map((part, index) => ({
@@ -139,7 +149,7 @@ export function BalanceSection({ me, subscription, team, byOwner = false, hasAcc
       notes: [
         ...expiryNotes(part),
         ...planNotes(part),
-        byOwner && team?.role === 'member' && ['own', 'bought', 'total'].includes(part.key) ? t('Billing.BALANCE_OWN_MEMBER') : null,
+        index === whenIndex ? ownWhen : null,
         index === parts.length - 1 ? accessNote() : null,
       ].filter(Boolean),
     })),
@@ -147,10 +157,7 @@ export function BalanceSection({ me, subscription, team, byOwner = false, hasAcc
 
   return (
     <Box component="section" aria-label={t('Billing.BALANCE_TITLE')} sx={SIDE_SX}>
-      <Box sx={HEAD_SX}>
-        <Typography variant="subtitle1" component="h2" sx={HEAD_TITLE_SX}>{t('Billing.BALANCE_TITLE')}</Typography>
-        <Typography variant="body2" component="span" color="text.secondary">{t('Billing.GROUP_USER')}</Typography>
-      </Box>
+      <Typography variant="subtitle1" component="h2" sx={HEAD_SX}>{t('Billing.BALANCE_TITLE')}</Typography>
       {empty ? (
         <Box sx={NOTICE_SX}>
           <BillingNotice severity="warning">

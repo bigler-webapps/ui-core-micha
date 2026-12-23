@@ -129,15 +129,18 @@ export function SubscriptionPage({
   const trial = isUser && tokens && !blocked ? trialOf(me) : null;
   const stale = refreshError || (teamState === 'ready' && teamError);
 
-  // Only a loaded team answer allows to say anything about the access; a failed load does not.
+  // Only a loaded team answer tells whether a seat or membership gives access; a failed load does not.
   const teamReady = teamState === 'ready';
   const member = isUser && team?.role === 'member';
   const holdsSeat = member && byOwner;
   // A running subscription, a running trial, or a seat or membership: tokens alone give no access.
   const hasAccess = blocked || trialOf(me)?.state === 'active' || member;
-  const accessHint = isUser && tokens && teamReady && !hasAccess
-    ? t(trialOf(me)?.state === 'available' ? 'Billing.TOKENS_NEED_TRIAL' : 'Billing.TOKENS_NEED_SUB')
-    : null;
+  // Until the team answer is there a seat cannot be ruled out, so the note names all three ways to access.
+  let accessHint = null;
+  if (isUser && tokens && !hasAccess) {
+    if (!teamReady) accessHint = t('Billing.TOKENS_NEED_ANY');
+    else accessHint = t(trialOf(me)?.state === 'available' ? 'Billing.TOKENS_NEED_TRIAL' : 'Billing.TOKENS_NEED_SUB');
+  }
   const paysTokens = isUser && tokens;
   const showTrial = trial !== null && (trial.state !== 'used' || (!subscription && !holdsSeat));
   const onColour = blocked || member || trial?.state === 'active' || (trial?.state === 'available' && !subscription);

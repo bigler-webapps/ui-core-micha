@@ -25,6 +25,22 @@ describe('billing informal German translations', () => {
     });
   });
 
+  it('words when own tokens pay, the note before buying tokens and the link "Widerruf" in German', () => {
+    const own = billingTranslations['Billing.BALANCE_OWN_MEMBER'];
+    expect(own.de).toBe('Zählen in Ihren eigenen Projekten und wenn das gemeinsame Guthaben nicht reicht.');
+    expect(own.de_informal).toBe('Zählen in deinen eigenen Projekten und wenn das gemeinsame Guthaben nicht reicht.');
+    const payer = billingTranslations['Billing.BALANCE_OWN_PAYER'];
+    for (const text of [payer.de, payer.de_informal]) {
+      expect(text).toBe('Zählen, wenn das gemeinsame Guthaben nicht reicht, und in Projekten anderer.');
+    }
+    const note = billingTranslations['Billing.TOKENS_NEED_ANY'];
+    for (const text of [note.de, note.de_informal]) {
+      expect(text).toBe('Token allein geben keinen Zugang. Dafür braucht es die Testphase, ein Abo oder einen Platz.');
+    }
+    const link = billingTranslations['Billing.LEGAL_CANCELLATION'];
+    expect([link.de, link.de_informal]).toEqual(['Widerruf', 'Widerruf']);
+  });
+
   it('changes every formal address to informal German and resolves the aggregate variant', () => {
     const withFormalAddress = Object.entries(billingTranslations)
       .filter(([, value]) => /\b(?:Sie|Ihr|Ihre|Ihren|Ihnen)\b/.test(value.de));

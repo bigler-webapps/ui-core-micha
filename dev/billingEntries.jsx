@@ -441,7 +441,12 @@ function SubscriptionEntry() {
         api={api}
         back={{ href: '#billing-subscription' }}
         defaultCurrency={['usd', 'eur'].includes(query.waehrung) ? query.waehrung : 'chf'}
-        legal={{ seller: 'Beispiel AG, Basel', termsHref: '#billing-subscription', privacyHref: '#billing-subscription' }}
+        legal={{
+          seller: 'Beispiel AG, Basel',
+          termsHref: '#billing-subscription',
+          privacyHref: '#billing-subscription',
+          cancellationHref: '#billing-subscription',
+        }}
         tokenPriceLabels={query.fixture ? SCENE_PRICE_LABELS : PRICE_LABELS}
         projectLabel={projectName}
         onManageTeam={() => window.location.assign(`${window.location.pathname}?rolle=zahler#billing-team`)}

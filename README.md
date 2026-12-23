@@ -132,10 +132,13 @@ enforces all permissions.
 below it the persons of the subscription, what can be bought, the token prices and "Gut zu wissen", or the monthly usage
 for users who do not pay with tokens. All props are optional: `api`, `defaultCurrency` (`'chf' | 'usd' | 'eur'`),
 `back` (`{ href, onClick, label }`, the way back in the head of the page; none without it), `legal`
-(`{ seller, termsHref, privacyHref, notice }`, `notice` replaces the kit's sentence on the notice period before a
-payment and in "Gut zu wissen"), `tokenPriceLabels` (key to label), `projectLabel(ref)`, `onManageTeam()`,
-`onChanged()`, `navigate(url)` (default `window.location.assign`) and `sx`. `tokenPriceLabels` also names the speech
-routes, which are priced for 30 minutes. The former `featureLabels` is ignored: offers list no features any more.
+(`{ seller, termsHref, privacyHref, cancellationHref, notice }`; the three hrefs are relative or http(s) addresses,
+an unsafe or missing one shows no link, and `cancellationHref` is the link "Widerruf" next to the others in "Gut zu
+wissen" and in the purchase; `notice` replaces the kit's sentence on the notice period before a payment and in
+"Gut zu wissen"), `tokenPriceLabels` (key to label), `projectLabel(ref)`, `onManageTeam()`, `onChanged()`,
+`navigate(url)` (default `window.location.assign`) and `sx`. The token prices are one table: a row per model with
+input and output per million tokens, then a row per speech route with the price of 30 minutes; `tokenPriceLabels` names
+the rows of both. The former `featureLabels` is ignored: offers list no features any more.
 The paid price, the refund date and the end of an inviting team's period appear when the core delivers them.
 The `prices` of a catalogue entry are integers in minor units (`{ chf: 1000 }` is CHF 10.00). A Claude or GPT model
 id without a label in `tokenPriceLabels` reads as a product name (`claude-opus-5-5` as "Claude Opus 5.5").

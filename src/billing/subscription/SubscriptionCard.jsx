@@ -62,7 +62,6 @@ export function SubscriptionCard({
         {date ? <PanelFact label={t(view.date)} value={date} /> : null}
         {/* A cancelled subscription also says what follows its end, in the words of the question before cancelling. */}
         {status === PURCHASE_STATUSES.CANCEL_SCHEDULED && afterEnd ? <PanelFact label={afterEnd} /> : null}
-        {live ? <PanelFact label={t('Billing.REFUND_VIA_STRIPE')} /> : null}
       </PanelFacts>
       {live ? (
         <Box sx={ACTIONS_SX}>

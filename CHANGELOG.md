@@ -1,5 +1,22 @@
 # Changelog
 
+## 5.9.0 (2026-12-23) - UCM-BILL-22
+
+The subscription page says what a person needs to know about tokens before spending or buying them, and follows the approved design where 5.8.0 left it.
+
+- Where projects count by their owner, the own tokens say when they pay: for the payer of a subscription with seats "Zählen, wenn das gemeinsame Guthaben nicht reicht, und in Projekten anderer.", for the holder of a seat "Zählen in deinen eigenen Projekten und wenn das gemeinsame Guthaben nicht reicht." The sentence stands once, beside the statement on expiry, and is missing without a shared balance.
+- While the data about seats load or after they failed to load, a person who pays with tokens and has neither a running subscription nor a running trial reads on the page and in the purchase that tokens alone give no access and that this takes the trial, a subscription or a seat. Buying stays possible.
+- New optional `legal.cancellationHref` beside `termsHref` and `privacyHref`, checked the same way. The link "Widerruf" stands with the other legal links in "Gut zu wissen" and in the purchase; without the input nothing is shown.
+- The token prices are one table: a row per model with input and output per million tokens in columns of their own, then a row per transcription provider with the price of 30 minutes. At 375 px it does not scroll sideways.
+- Gone: the group label ("User") beside "Guthaben" and the line "Rückerstattung über Stripe/Link" in the panel. The rule on refunds stays in "Gut zu wissen". The group label stays in the usage view and in the administration.
+- French: all texts of `billingTranslations` address the person with "vous".
+
+Moving an app over:
+
+- Pass `legal.cancellationHref` (the app's page on withdrawal and refunds) to show the link "Widerruf".
+- The keys `Billing.REFUND_VIA_STRIPE`, `Billing.PRICES_PER_ACTION`, `Billing.PRICE_ROW` and `Billing.PRICE_AUDIO_LABEL` are removed; new keys are `Billing.TOKENS_NEED_ANY`, `Billing.BALANCE_OWN_PAYER`, `Billing.LEGAL_CANCELLATION` and `Billing.PRICES_MODEL`, `_INPUT`, `_OUTPUT`, `_SPEECH`, `_SPEECH_UNIT`. `Billing.BALANCE_OWN_MEMBER` has a new wording. An app that overrides `Billing.*` keys takes them over with `uiCoreTranslations`.
+- An app that tests the token prices by their text rows reads the table instead (`table`, `row`, `columnheader`, `rowheader`).
+
 ## 5.8.0 (2026-12-23) - UCM-BILL-21, UCM-CHAT-27
 
 ### UCM-CHAT-27
