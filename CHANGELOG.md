@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### UCM-CHAT-27
+
+The message field of the shared chat shows one focus frame.
+
+- The field draws no outline of its own, also not on focus. Before, the theme's focus rule drew a second frame inside the input row, and the first letter of the placeholder lay on it. The frame of the row with its glow stays the sign of keyboard focus.
+
 ## 5.7.1 (2026-12-23) - UCM-CHAT-38, UCM-BILL-20
 
 ### UCM-BILL-20

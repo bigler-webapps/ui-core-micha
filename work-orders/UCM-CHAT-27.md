@@ -77,3 +77,9 @@ Register through `wo.py`; land on `main` without raising the version, so that no
 Gate #1 approved by the operator 2026-12-23 (chat "AUTH-Aufgaben koordinieren": "UCM-CHAT kannst du hier auch aufnehmen, alles ist freigegeben ausser UCM-BILL-21"). The approval covers the order as written, including its Tier 1.
 
 ## Completion
+
+- Change: the field removes its outline as a whole (`display: none`) instead of `border: 0`, which the theme's focus rule overrode. Entry under "Unreleased"; no version change.
+- UCM-CHAT-27-T1: pass, light and dark kit theme, `tests/chatCompactComposer.test.jsx`. With the old `border: 0` both new cases fail. Gate `frontend`: affected set green, 2 files, 26 tests, tree `a2f3102+76cb70c6`.
+- Browser look 2026-12-23, preview `#chat-surface`: with the old style the second frame was reproduced (1280 px, light, the first letter on it). With the change: 375 and 1280 px, light and dark, at rest and focused, no outline of the field, the row frame with its glow on focus, the placeholder clear. The kit theme of this scene is light only, so dark used a temporary URL parameter in `dev/main.jsx`, reverted. Hover and disabled were not looked at; the rule has no state condition.
+- Self-check (Tier 1, no independent review): own diff read, one style, one test, the changelog entry.
+- Part B: accurate

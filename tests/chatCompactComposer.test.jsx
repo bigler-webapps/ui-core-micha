@@ -13,6 +13,17 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => ({
 vi.mock('@mui/icons-material/MoreVert', () => ({ default: () => null }));
 
 import { ChatComposer } from '../src/chat/ChatComposer';
+import { createAppTheme } from '../src/theme/createAppTheme';
+import { ThemeProvider } from '@mui/material';
+
+it.each(['light', 'dark'])('draws no outline around the focused message field in the %s kit theme (UCM-CHAT-27-T1)', (mode) => {
+  render(<ThemeProvider theme={createAppTheme({ palette: { mode, primary: { main: '#3D5A99' } } })}><ChatComposer layout="compact" /></ThemeProvider>);
+  const input = screen.getByRole('textbox', { name: 'Nachricht' });
+  act(() => input.focus());
+  const root = input.closest('.MuiOutlinedInput-root');
+  expect(root.className).toContain('Mui-focused');
+  expect(getComputedStyle(root.querySelector('.MuiOutlinedInput-notchedOutline')).display).toBe('none');
+});
 
 it.each(['standard', 'compact'])('gates the single %s action and keeps Shift+Enter for line breaks', (layout) => {
   const onSend = vi.fn();
