@@ -59,7 +59,7 @@
       "type": "V",
       "actor": "user",
       "state": "payer of the subscription for several persons, seats free",
-      "criterion": "Price, monthly tokens, renewal date and Abo kündigen; Personen im Abo lists the seats taken of the seats available with the open invitation counted in, each other person with a control to take the seat back, and offers Platz vergeben; own tokens and shared balance.",
+      "criterion": "One panel on top: price, renewal date and Abo kündigen; the shared balance as number and bar with the date of the next credit, the own tokens below it. Personen im Abo names the seats taken of the seats available with the open invitation counted in, one card per person, each other person with a control to take the seat back, and a card Platz vergeben with the free seats.",
       "route": "/?fixture=abo#billing-subscription",
       "widths": [
         375,
@@ -72,7 +72,7 @@
       "type": "V",
       "actor": "user",
       "state": "payer of the subscription for several persons, prices and offers",
-      "criterion": "Packages of tokens with price and a button to buy; the other plan with the reason why it cannot be chosen yet; token prices with one row per model and per transcription provider; Gut zu wissen.",
+      "criterion": "Packages of tokens as cards with price, hours of transcription and a button to buy; the other plan with the reason why it cannot be chosen yet; token prices with one row per model and per transcription provider; Gut zu wissen.",
       "route": "/?fixture=abo#billing-subscription",
       "widths": [
         375,
@@ -98,7 +98,7 @@
       "type": "V",
       "actor": "user",
       "state": "subscription for one person",
-      "criterion": "Price, monthly tokens, renewal date and Abo kündigen; own tokens with the part that expires; no Personen im Abo; the plan for several persons is named with the reason why it cannot be chosen yet.",
+      "criterion": "One panel on top: price, renewal date and Abo kündigen; what is left of the monthly tokens as number and bar with the date of the next credit, bought tokens below it; no Personen im Abo; the plan for several persons is named with the reason why it cannot be chosen yet.",
       "route": "/?fixture=aboeinzel#billing-subscription",
       "widths": [
         375,
@@ -163,7 +163,7 @@
       "type": "V",
       "actor": "user",
       "state": "new account",
-      "criterion": "The trial comes first with its size and that it is free, then the subscriptions for one person and for several persons with price and tokens; tokens can be bought, with the note that coding also needs the trial or a subscription.",
+      "criterion": "The trial comes first with its size and that it is free, then the subscriptions for one person and for several persons as cards with price, tokens, persons and hours of transcription; tokens can be bought, with the note that coding also needs the trial or a subscription.",
       "route": "/?fixture=aboneu#billing-subscription",
       "widths": [
         375,
