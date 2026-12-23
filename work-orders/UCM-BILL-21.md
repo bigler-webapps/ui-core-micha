@@ -102,4 +102,6 @@ Register through `wo.py`; a push of `src/**` with a higher version publishes to 
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-23 (chat "AUTH-Aufgaben koordinieren": "Freigeben", in answer to the question about UCM-BILL-21 with its start after the new dcm version and its release on npm; the removals under "Replaces / removes" were named in that question).
+
 ## Completion
