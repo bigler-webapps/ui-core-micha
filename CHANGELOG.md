@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 5.7.1 (2026-12-23) - UCM-CHAT-38, UCM-BILL-20
 
 ### UCM-BILL-20
 
