@@ -78,4 +78,6 @@ Register through `wo.py`; land on ucm `main`, confirm the version on npm. After 
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-23 (coordination chat "Koordination Umsetzung Aufträge": the operator pasted the table of DCM-CHAT-49, UCM-CHAT-38, UCM-BILL-20 and DCM-PRIV-16 with their start order and asked to coordinate the implementation)
+
 ## Completion
