@@ -10,7 +10,7 @@ import { ATTEMPT_KEY } from '../src/billing/CheckoutStatus';
 import { transcriptionHours } from '../src/billing/billingState';
 import { formatCount } from '../src/billing/format';
 import { SCENE_NAMES, SCENE_PAYMENT, SCENE_PRICE_LABELS, createSceneApi } from '../dev/billingScenes';
-import { PERIOD_END, makeApi, meFixture, personalSubscriptionMe, trialActiveMe } from './billingTestKit';
+import { PERIOD_END, makeApi, meFixture, personalSubscriptionMe, purchaseFacts, trialActiveMe } from './billingTestKit';
 
 vi.mock('react-i18next', async () => (await import('./billingTestKit')).reactI18nextMock);
 
@@ -108,6 +108,8 @@ const SCENES = {
   },
   abowahl: { present: ['Testphase', PLANS, PACKS], absent: [SEATS], texts: [] },
   kaufen: { present: [SEATS, PACKS], absent: [PLANS], texts: [] },
+  kaufenteam: { present: ['Testphase', PLANS, PACKS], absent: [SEATS], texts: [] },
+  kauffehler: { present: ['Testphase', PLANS, PACKS], absent: [SEATS], texts: [] },
   zahlung: { present: [SEATS, PACKS], absent: [PLANS], texts: ['Die Zahlung wird bestätigt.'] },
   zahlungfehler: { present: [SEATS, PACKS], absent: [PLANS], texts: ['Die Zahlung ist fehlgeschlagen.'] },
   nutzung: { present: ['Nutzung diesen Monat'], absent: [PANEL, SEATS, PLANS, PACKS, 'Tokenpreise'], texts: [] },
@@ -208,10 +210,13 @@ describe('offers and buying', () => {
 
     fireEvent.click(within(plans).getByRole('button', { name: 'Abonnieren: Monatsabo Team' }));
     const dialog = screen.getByRole('dialog', { name: 'Monatsabo Team abonnieren?' });
-    for (const text of [
-      'CHF 39.00 / Monat', `${count(1500)} Token pro Monat`, 'Plätze: 5, einer davon für Sie',
-      'Kündbar: jederzeit, auf das Ende des Abrechnungsmonats', 'Preise in CHF inkl. MWST', 'Verkäuferin: Beispiel AG, Basel',
-    ]) expect(content(dialog)).toContain(text);
+    expect(within(dialog).getByText('CHF 39.00')).toBeTruthy();
+    expect(within(dialog).getByText('pro Monat')).toBeTruthy();
+    expect(within(dialog).getByText('inkl. MWST')).toBeTruthy();
+    expect(purchaseFacts(dialog)).toEqual([
+      ['Token', `${count(1500)} pro Monat`], ['Plätze', '5, einer davon für Sie'],
+      ['Kündigung', 'jederzeit, auf das Ende des Abrechnungsmonats'], ['Verkäuferin', 'Beispiel AG, Basel'],
+    ]);
   });
 
   // The awaited region stands only once the team answer, which decides about the access, has arrived.
@@ -227,9 +232,8 @@ describe('offers and buying', () => {
     fireEvent.click(within(region(PACKS)).getByRole('button', { name: 'Kaufen: 500 Token' }));
     const dialog = screen.getByRole('dialog', { name: '500 Token kaufen?' });
 
-    expect(content(dialog)).toContain('CHF 8.00');
-    expect(content(dialog)).toContain('Gutschrift auf: Eigene Token');
-    expect(content(dialog)).toContain('Verkäuferin: Beispiel AG, Basel');
+    expect(within(dialog).getByText('CHF 8.00')).toBeTruthy();
+    expect(purchaseFacts(dialog)).toEqual([['Token', '500'], ['Gutschrift auf', 'Eigene Token'], ['Verkäuferin', 'Beispiel AG, Basel']]);
     if (hint) expect(content(dialog)).toContain(hint);
     else expect(content(dialog)).not.toContain('keinen Zugang');
   });
@@ -280,9 +284,9 @@ describe('statements about access and notice', () => {
 
     fireEvent.click(within(plans).getByRole('button', { name: 'Abonnieren: Monatsabo Team' }));
 
-    const dialog = content(screen.getByRole('dialog'));
-    expect(dialog).toContain(notice);
-    expect(dialog).not.toContain('Kündbar: jederzeit');
+    const dialog = screen.getByRole('dialog');
+    expect(purchaseFacts(dialog).find(([label]) => label === 'Kündigung')).toEqual(['Kündigung', notice]);
+    expect(content(dialog)).not.toContain('jederzeit');
   });
 });
 

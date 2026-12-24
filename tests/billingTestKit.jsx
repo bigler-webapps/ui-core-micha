@@ -126,3 +126,41 @@ export function makeApi(overrides = {}) {
 }
 
 export const httpError = (status, detail) => ({ response: { status, data: { detail } } });
+
+/** The rows of label and value of an open purchase, as `[label, value]` pairs in their order. */
+export const purchaseFacts = (dialog) => Array.from(dialog.querySelectorAll('dl > div'), (row) => [
+  row.querySelector('dt').textContent, row.querySelector('dd').textContent,
+]);
+
+/**
+ * Stubs `window.matchMedia` for a viewport width in px (min-width and max-width queries). Returns a function that
+ * changes the width and tells every listener, as a turned phone or a resized browser does. The caller deletes
+ * `window.matchMedia` afterwards.
+ */
+export function mockViewport(width) {
+  let current = width;
+  const lists = [];
+  const matches = (query) => {
+    const max = /max-width:\s*([\d.]+)px/.exec(query);
+    const min = /min-width:\s*([\d.]+)px/.exec(query);
+    return (!max || current <= Number(max[1])) && (!min || current >= Number(min[1]));
+  };
+  window.matchMedia = (query) => {
+    const listeners = new Set();
+    const list = {
+      media: query,
+      get matches() { return matches(query); },
+      addListener: (listener) => listeners.add(listener),
+      removeListener: (listener) => listeners.delete(listener),
+      addEventListener: (type, listener) => listeners.add(listener),
+      removeEventListener: (type, listener) => listeners.delete(listener),
+      notify: () => listeners.forEach((listener) => listener({ matches: matches(query), media: query })),
+    };
+    lists.push(list);
+    return list;
+  };
+  return (next) => {
+    current = next;
+    lists.forEach((list) => list.notify());
+  };
+}

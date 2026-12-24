@@ -388,8 +388,8 @@ describe('checkout', () => {
 
     fireEvent.click(buttons('Abonnieren', plans)[0]);
     const dialog = screen.getByRole('dialog');
-    expect(content(dialog)).toContain('USD 11.00 / Monat');
-    expect(content(dialog)).toContain('Zahlung in USD');
+    expect(within(dialog).getByText('USD 11.00')).toBeTruthy();
+    expect(content(dialog).match(/USD/g)).toHaveLength(1);
     fireEvent.click(button('Weiter zur Zahlung', dialog));
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());

@@ -1,5 +1,21 @@
 # Changelog
 
+## 5.13.0 - 2026-12-24
+
+The purchase before the payment page shows at one glance what a person buys, what it costs and how to go on. No change to payments, prices or rights.
+
+- From 600 px the purchase slides in from the right as before; below 600 px it is a compact window in the middle, as high as its content. Both hold the same content in the same order, scroll inside when it does not fit, and keep the state (a running request, locked buttons, a shown error) when the width changes.
+- The price comes first, as the strongest element: "CHF 39.00" with "pro Monat" for a subscription, the price alone for a package, and "inkl. MWST" below it. The currency stands once in the dialog.
+- The facts are rows of label and value, read as pairs by a screen reader: Token, Plätze (with an older core Mitglieder "bis 5"), Kündigung (`legal.notice` replaces the value) and Verkäuferin; for a package Token, Gutschrift auf and Verkäuferin. A row without a value is left out.
+- After the rows come the note on access, the sentence on the payment page and, directly below, the buttons "Zurück" and "Weiter zur Zahlung", aligned right. A failed start shows its message above the buttons.
+- AGB, Datenschutz and Widerruf stand at the bottom (in the foot of the side panel); no usable address, no line.
+- Preview scenes `kaufenteam` and `kauffehler`.
+- Fixed: under React's strict mode (development builds) a failed start of the payment left the buttons locked without a message, and a successful one did not go on to the payment page.
+
+Removed:
+
+- The side panel over the full screen on a phone as the form of the purchase, the buttons at the foot of the side panel, the line "Zahlung in CHF" and the second and third naming of the currency ("Preise in CHF inkl. MWST") inside the purchase. The keys `Billing.PAY_IN_CURRENCY` and `Billing.BUY_CREDIT_TO` are gone; `Billing.BUY_SEATS` and `Billing.BUY_NOTICE` now hold the value without the label.
+
 ## 5.12.0 - 2026-12-24
 
 The chat of the core reads like the messengers people know, and the list of chats shows what is new at a glance. Needs django-core-micha 5.8.0 for the new parts; an older server keeps working as before.

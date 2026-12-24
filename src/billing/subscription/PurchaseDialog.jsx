@@ -1,15 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Button, Stack, Typography } from '@mui/material';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Dialog, DialogContent, DialogTitle, useMediaQuery } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
 import { PeopleSidePanel } from '../../people/PeopleSidePanel';
-import { BillingNotice } from '../BillingCard';
 import { ATTEMPT_KEY } from '../CheckoutStatus';
 import { priceOf } from '../billingState';
 import { errorCode, errorStatus } from '../errors';
 import { formatCount, formatMoney } from '../format';
 import { isTrustedPaymentUrl } from '../safeUrl';
 import { PURCHASE_KINDS } from '../wire';
-import { LegalFooter } from './LegalFooter';
+import { LegalLinks, hasLegalLinks } from './LegalFooter';
+import { PurchaseBody } from './PurchaseBody';
 import { subscriptionName } from './SubscriptionCard';
 
 // 409 answers that no repetition can change; the page reports them and reloads.
@@ -17,6 +18,9 @@ const REFUSALS = {
   already_subscribed: 'Billing.SUB_ERR_ALREADY',
   already_in_team: 'Billing.SUB_ERR_IN_TEAM',
 };
+
+const PANEL_LEGAL_SX = { flex: 1, justifyContent: 'center' };
+const WINDOW_LEGAL_SX = { flex: 'none', justifyContent: 'center', borderTop: 1, borderColor: 'divider', px: 3, py: 1.5 };
 
 const rememberAttempt = (reference) => {
   if (!reference) return;
@@ -28,37 +32,51 @@ const rememberAttempt = (reference) => {
 };
 
 /**
- * Confirms one product in a side panel and hands over to the payment page. Before the payment stand price, tokens,
- * seats, notice period, tax and seller. `accessHint` says that tokens alone give no access.
+ * Confirms one product before the payment page: a side panel from the right from 600 px, a compact window in the
+ * middle below. Both hold the same content, so the state of a running request survives a change of the width. Before
+ * the payment stand price with tax, the facts (tokens, seats, notice, seller) and the legal links. `accessHint` says
+ * that tokens alone give no access.
  */
 export function PurchaseDialog({
   api, offer, currency, legal = {}, byOwner = false, accessHint = null, navigate, allowedHosts, onStart, onRefused, onClose,
 }) {
   const { t, i18n } = useTranslation();
+  const theme = useTheme();
+  const compact = useMediaQuery(theme.breakpoints.down('sm'), { noSsr: true });
+  const titleId = useId();
   // 'leaving': the browser is on its way to the payment page, so only "Zurück" stays usable.
   const [phase, setPhase] = useState('idle');
   const [failed, setFailed] = useState(false);
-  // A late checkout answer must not redirect after the panel is gone (leaving the page, another account).
+  // A late checkout answer must not redirect after the dialog is gone (leaving the page, another account). The effect
+  // sets the flag on every run: React's strict mode runs it, cleans it up and runs it again.
   const mounted = useRef(true);
-  useEffect(() => () => { mounted.current = false; }, []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   const isPackage = offer.kind === PURCHASE_KINDS.PACKAGE;
   const isTeam = offer.kind === PURCHASE_KINDS.TEAM;
   const count = (value) => formatCount(value, i18n.language);
-  const money = formatMoney(priceOf(offer, currency), currency, i18n.language);
+  const tokens = Number.isFinite(offer.tokens) ? count(offer.tokens) : null;
   const seats = isTeam && Number.isFinite(offer.max_members) ? count(offer.max_members) : null;
   const title = isPackage
     ? t('Billing.BUY_PACKAGE_TITLE', { tokens: count(offer.tokens) })
     : t('Billing.BUY_SUBSCRIBE_TITLE', { name: subscriptionName(t, { kind: offer.kind, product: offer }) });
-  const summary = isPackage ? money : [
-    t('Billing.PRICE_PER_MONTH', { price: money }),
-    Number.isFinite(offer.tokens) ? t('Billing.TOKENS_MONTHLY', { tokens: count(offer.tokens) }) : null,
-    seats !== null && !byOwner ? t('Billing.OFFER_MAX_MEMBERS', { max: seats }) : null,
-  ].filter(Boolean).join(' · ');
-  const lines = [
-    isPackage ? t('Billing.BUY_CREDIT_TO') : null,
-    seats !== null && byOwner ? t('Billing.BUY_SEATS', { max: seats }) : null,
-    isPackage ? null : legal.notice || t('Billing.BUY_NOTICE'),
+  const seller = [t('Billing.BUY_LABEL_SELLER'), legal.seller];
+  // A notice of blanks is none: the kit's sentence must not give way to an empty line before a payment.
+  const notice = typeof legal.notice === 'string' ? legal.notice.trim() : legal.notice;
+  const rows = isPackage ? [
+    [t('Billing.BUY_LABEL_TOKENS'), tokens],
+    [t('Billing.BUY_LABEL_CREDIT'), t('Billing.BUY_CREDIT_OWN')],
+    seller,
+  ] : [
+    [t('Billing.BUY_LABEL_TOKENS'), tokens === null ? null : t('Billing.BUY_VALUE_PER_MONTH', { amount: tokens })],
+    seats === null ? null : byOwner
+      ? [t('Billing.BUY_LABEL_SEATS'), t('Billing.BUY_SEATS', { max: seats })]
+      : [t('Billing.BUY_LABEL_MEMBERS'), t('Billing.BUY_MEMBERS_UP_TO', { max: seats })],
+    [t('Billing.BUY_LABEL_NOTICE'), notice || t('Billing.BUY_NOTICE')],
+    seller,
   ].filter(Boolean);
 
   const proceed = async () => {
@@ -84,29 +102,37 @@ export function PurchaseDialog({
     }
   };
 
+  const close = phase === 'pending' ? undefined : onClose;
+  const body = (
+    <PurchaseBody
+      price={formatMoney(priceOf(offer, currency), currency, i18n.language)}
+      recurring={!isPackage}
+      rows={rows}
+      accessHint={accessHint}
+      failed={failed}
+      phase={phase}
+      onProceed={proceed}
+      onClose={onClose}
+    />
+  );
+
+  if (compact) {
+    return (
+      <Dialog open maxWidth="xs" fullWidth aria-labelledby={titleId} onClose={close}>
+        <DialogTitle id={titleId}>{title}</DialogTitle>
+        <DialogContent>{body}</DialogContent>
+        <LegalLinks legal={legal} sx={WINDOW_LEGAL_SX} />
+      </Dialog>
+    );
+  }
   return (
     <PeopleSidePanel
       open
       title={title}
-      onClose={phase === 'pending' ? undefined : onClose}
-      actions={(
-        <>
-          <Button variant="contained" disabled={phase !== 'idle'} onClick={proceed}>{t('Billing.BUY_CONTINUE')}</Button>
-          <Button variant="outlined" disabled={phase === 'pending'} onClick={onClose}>{t('Billing.BACK')}</Button>
-        </>
-      )}
+      onClose={close}
+      actions={hasLegalLinks(legal) ? <LegalLinks legal={legal} sx={PANEL_LEGAL_SX} /> : undefined}
     >
-      <Stack spacing={1.5}>
-        <Typography variant="body1">{summary}</Typography>
-        {lines.map((line) => <Typography key={line} variant="body2">{line}</Typography>)}
-        {accessHint ? <Typography variant="body2">{accessHint}</Typography> : null}
-        <Typography variant="body2" color="text.secondary">
-          {t('Billing.PAY_IN_CURRENCY', { currency: currency.toUpperCase() })}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">{t('Billing.BUY_PAYMENT_NOTE')}</Typography>
-        <LegalFooter currency={currency} legal={legal} />
-        {failed ? <BillingNotice severity="error">{t('Billing.SUB_ERR_CHECKOUT')}</BillingNotice> : null}
-      </Stack>
+      {body}
     </PeopleSidePanel>
   );
 }

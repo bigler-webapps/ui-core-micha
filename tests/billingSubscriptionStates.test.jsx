@@ -8,8 +8,9 @@ import { formatCount, formatDate } from '../src/billing/format';
 import {
   PERIOD_END, cancelScheduledMe, endedMe, makeApi, meFixture, memberMe, memberTeamFixture, noOffersMe, operatorMe,
   personalSubscriptionMe, privilegedMe, receivedInvitationFixture, refundedMe, teamBodyFixture, trialActiveMe,
-  trialUsedMe,
+  purchaseFacts, trialUsedMe,
 } from './billingTestKit';
+import { describePurchaseForms } from './billingPurchaseFormCases';
 
 vi.mock('react-i18next', async () => (await import('./billingTestKit')).reactI18nextMock);
 afterEach(() => {
@@ -330,21 +331,60 @@ describe('purchase dialog', () => {
     return answer;
   };
 
+  const NOTICE = 'jederzeit, auf das Ende des Abrechnungsmonats';
+
   it.each([
-    ['SUB-V24', 'chf', 'Abonnieren', 0, 'Monatsabo abonnieren?', 'CHF 9.00 / Monat · 300 Token pro Monat', 'Zahlung in CHF'],
-    ['SUB-V25', 'usd', 'Abonnieren', 1, 'Monatsabo Team abonnieren?', `USD 48.00 / Monat · ${formatCount(2000, 'de-CH')} Token pro Monat · bis 5 Mitglieder`, 'Zahlung in USD'],
-    ['SUB-V27', 'chf', 'Kaufen', 0, '500 Token kaufen?', 'CHF 8.00', 'Zahlung in CHF'],
-  ])('%s describes the product before paying', async (row, currency, action, index, title, summary, payment) => {
+    ['SUB-V24', 'chf', 'Abonnieren', 0, 'Monatsabo abonnieren?', 'CHF 9.00', [['Token', '300 pro Monat'], ['Kündigung', NOTICE]]],
+    ['SUB-V25', 'usd', 'Abonnieren', 1, 'Monatsabo Team abonnieren?', 'USD 48.00',
+      [['Token', `${formatCount(2000, 'de-CH')} pro Monat`], ['Mitglieder', 'bis 5'], ['Kündigung', NOTICE]]],
+    ['SUB-V27', 'chf', 'Kaufen', 0, '500 Token kaufen?', 'CHF 8.00', [['Token', '500'], ['Gutschrift auf', 'Eigene Token']]],
+  ])('%s describes the product before paying', async (row, currency, action, index, title, price, expectedRows) => {
     setup({ me: withTeamLimit(), defaultCurrency: currency });
     fireEvent.click(buttons(action, await findRegion(action === 'Kaufen' ? 'Token kaufen' : 'Abo wählen'))[index]);
 
     const dialog = screen.getByRole('dialog', { name: title });
-    expect(content(dialog)).toContain(summary);
-    expect(content(dialog)).toContain(payment);
+    expect(within(dialog).getByText(price)).toBeTruthy();
+    expect(within(dialog).getByText('inkl. MWST')).toBeTruthy();
+    expect(purchaseFacts(dialog)).toEqual(expectedRows);
+    expect(content(dialog)).not.toContain('Zahlung in');
+    // The currency stands once in the dialog, in the price.
+    expect(content(dialog).match(/CHF|USD|EUR/g)).toHaveLength(1);
     expect(within(dialog).getByRole('button', { name: 'Zurück' })).toBeTruthy();
     expect(within(dialog).getByRole('button', { name: 'Weiter zur Zahlung' })).toBeTruthy();
   });
+
+  const bySeat = () => vi.fn().mockResolvedValue({ projects_by_owner: true, team: null, invitations: [] });
+  const SELLER = 'Beispiel AG, Basel';
+
+  it('names the seats, the notice of the app and the seller, and shows the price per month', async () => {
+    const notice = 'Kündbar bis 14 Tage vor Monatsende.';
+    setup({ me: withTeamLimit(), legal: { seller: SELLER, notice }, api: { getTeam: bySeat() } });
+    fireEvent.click(buttons('Abonnieren', await findRegion('Abo wählen'))[1]);
+
+    const dialog = screen.getByRole('dialog', { name: 'Monatsabo Team abonnieren?' });
+    expect(within(dialog).getByText('CHF 39.00')).toBeTruthy();
+    expect(within(dialog).getByText('pro Monat')).toBeTruthy();
+    expect(purchaseFacts(dialog)).toEqual([
+      ['Token', `${count(2000)} pro Monat`], ['Plätze', '5, einer davon für Sie'], ['Kündigung', notice], ['Verkäuferin', SELLER],
+    ]);
+  });
+
+  it('leaves out the row of the seller without one and puts the note on access after the rows', async () => {
+    setup({ me: withTeamLimit(), api: { getTeam: bySeat() } });
+    const packs = await findRegion('Token kaufen');
+    await findRegion('Abo wählen');
+    fireEvent.click(buttons('Kaufen', packs)[0]);
+
+    const dialog = screen.getByRole('dialog', { name: '500 Token kaufen?' });
+    expect(purchaseFacts(dialog).map(([label]) => label)).toEqual(['Token', 'Gutschrift auf']);
+    const hint = within(dialog).getByText(/Token allein geben keinen Zugang/);
+    expect(precedes(dialog.querySelector('dl'), hint)).toBe(true);
+    expect(precedes(hint, within(dialog).getByText(/Sie bezahlen auf der Seite des Zahlungsanbieters/))).toBe(true);
+    expect(precedes(hint, within(dialog).getByRole('button', { name: 'Zurück' }))).toBe(true);
+  });
 });
+
+describePurchaseForms();
 
 describe('invitation', () => {
   const invitation = (overrides) => receivedInvitationFixture({ team_name: 'Forschung Nord', ...overrides });

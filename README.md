@@ -135,10 +135,14 @@ for users who do not pay with tokens. All props are optional: `api`, `defaultCur
 (`{ seller, termsHref, privacyHref, cancellationHref, notice }`; the three hrefs are relative or http(s) addresses,
 an unsafe or missing one shows no link, and `cancellationHref` is the link "Widerruf" next to the others in "Gut zu
 wissen" and in the purchase; `notice` replaces the kit's sentence on the notice period before a payment and in
-"Gut zu wissen"), `tokenPriceLabels` (key to label), `projectLabel(ref)`, `onManageTeam()`, `onChanged()`,
+"Gut zu wissen"; `seller` is the row "Verkäuferin" of the purchase, left out without it), `tokenPriceLabels` (key to label), `projectLabel(ref)`, `onManageTeam()`, `onChanged()`,
 `navigate(url)` (default `window.location.assign`) and `sx`. The token prices are one table: a row per model with
 input and output per million tokens, then a row per speech route with the price of 30 minutes; `tokenPriceLabels` names
 the rows of both. The former `featureLabels` is ignored: offers list no features any more.
+The purchase opens as a side panel from the right from 600 px and as a compact window in the middle below, with the
+same content: the price with "inkl. MWST" (the currency stands once, in the price), the facts as label and value
+(Token, Plätze or Mitglieder, Kündigung, Verkäuferin; for a package Token, Gutschrift auf and Verkäuferin), the note on access, the
+sentence on the payment page and the buttons "Zurück" and "Weiter zur Zahlung". The legal links stand at the bottom.
 The paid price, the refund date and the end of an inviting team's period appear when the core delivers them.
 The `prices` of a catalogue entry are integers in minor units (`{ chf: 1000 }` is CHF 10.00). A Claude or GPT model
 id without a label in `tokenPriceLabels` reads as a product name (`claude-opus-5-5` as "Claude Opus 5.5").

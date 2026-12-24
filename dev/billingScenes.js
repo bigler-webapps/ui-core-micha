@@ -90,6 +90,8 @@ const SCENES = {
   }),
   abowahl: () => SCENES.abotest(),
   kaufen: running,
+  kaufenteam: () => SCENES.aboneu(),
+  kauffehler: () => SCENES.aboneu(),
   zahlung: running,
   zahlungfehler: running,
   nutzung: () => withoutPlan([], {
@@ -104,7 +106,11 @@ export const isScene = (name) => SCENE_NAMES.includes(name);
 /** What is opened after loading, as a person would: `seat`, `cancel`, or the name of the product to buy. */
 export const SCENE_OPENS = {
   aboplatz: 'seat', abokuendigen: 'cancel', abowahl: 'Monatsabo Einzel', kaufen: '500 Token',
+  kaufenteam: 'Monatsabo Team', kauffehler: 'Monatsabo Team',
 };
+
+/** The text key of the button a person presses in the opened dialog, for a scene that shows the outcome. */
+export const SCENE_PRESSES = { kauffehler: 'Billing.BUY_CONTINUE' };
 
 /** The status of the payment attempt the page finds after returning from the payment page. */
 export const SCENE_PAYMENT = { zahlung: 'open', zahlungfehler: 'failed' };
@@ -178,7 +184,9 @@ export function createSceneApi(name) {
       state.grants = [...state.grants, grant('trial', 30, 30, TRIAL_UNTIL)];
       return answer(state.trial);
     },
-    startCheckout: () => answer({ url: 'https://checkout.stripe.com/harness', attempt: { reference: 'harness-scene' } }),
+    startCheckout: () => (name === 'kauffehler'
+      ? Promise.reject(new Error('The payment could not be started.'))
+      : answer({ url: 'https://checkout.stripe.com/harness', attempt: { reference: 'harness-scene' } })),
     resolveCheckoutAttempt: (reference) => answer({ attempt: { reference, status: SCENE_PAYMENT[name] ?? 'open' } }),
   };
 }

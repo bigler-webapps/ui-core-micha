@@ -53,7 +53,10 @@ describe('offer prices', () => {
       expect(offers().map(content).join(' ')).toContain(price);
       fireEvent.click(offerButtons()[index]);
       const dialog = screen.getByRole('dialog');
-      expect(content(dialog)).toContain(price);
+      // An offer names the period after a slash, the purchase dialog in words beside the amount.
+      const [amount, period] = price.split(' / ');
+      expect(within(dialog).getByText(amount)).toBeTruthy();
+      expect(Boolean(within(dialog).queryByText('pro Monat'))).toBe(Boolean(period));
       fireEvent.click(within(dialog).getByRole('button', { name: 'Zurück' }));
     });
   });

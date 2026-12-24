@@ -10,7 +10,7 @@ import { TeamManagement } from '../src/billing/TeamManagement';
 import { UserListComponent } from '../src/components/UserListComponent';
 import { createUiCoreTranslations } from '../src/i18n/uiCoreTranslations';
 import { createAppTheme } from '../src/theme/createAppTheme';
-import { SCENE_OPENS, SCENE_PAYMENT, SCENE_PRICE_LABELS, createSceneApi, isScene } from './billingScenes';
+import { SCENE_OPENS, SCENE_PAYMENT, SCENE_PRESSES, SCENE_PRICE_LABELS, createSceneApi, isScene } from './billingScenes';
 import { setHarnessUsers } from './mockTransport';
 
 // The billing surfaces with the synthetic actors of the prototype. The mocked answers have the shapes of
@@ -351,7 +351,9 @@ function sceneSteps(fixture) {
   if (!opens) return [];
   if (opens === 'seat') return [press(() => document.querySelector(`button[aria-label="${t('Billing.SEAT_GIVE')}"]`))];
   if (opens === 'cancel') return [inSection('Billing.SUB_CARD', 'Billing.SUB_CANCEL')];
-  return [offerButton(opens)];
+  const steps = [offerButton(opens)];
+  if (SCENE_PRESSES[fixture]) steps.push(inDialog(SCENE_PRESSES[fixture]));
+  return steps;
 }
 
 const OFFER_DIALOGS = { 'kaufen-einzel': 'Monatsabo Einzel', 'kaufen-team': 'Monatsabo Team', 'kaufen-p1': '500 Token' };
