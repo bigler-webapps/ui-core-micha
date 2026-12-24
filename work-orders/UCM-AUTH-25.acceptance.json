@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "wo": "UCM-AUTH-25",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": {
+    "user": {}
+  },
+  "criteria": [
+    {
+      "id": "UCM-AUTH-25-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/myAccountDeletion.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-25-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/messagingDeletedAccount.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-25-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/myAccountPage.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-25-T4",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/authFormOfAddress.test.js"
+    },
+    {
+      "id": "ACC-D01",
+      "type": "V",
+      "actor": "user",
+      "state": "row opened, nothing open",
+      "criterion": "Konto löschen is the last row of Einstellungen and shows no state. Opened it says what is deleted, that this cannot be undone, and what stays without the name. Below it stand a field for the password and one red button Konto löschen.",
+      "route": "/?fixture=loeschen#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/loeschen/jg"
+    },
+    {
+      "id": "ACC-D02",
+      "type": "V",
+      "actor": "user",
+      "state": "something open",
+      "criterion": "The opened row lists one line per open matter with a name, one sentence and a button that leads there. There is no field for a password and no red button.",
+      "route": "/?fixture=loeschenoffen#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/loeschenoffen/jg"
+    },
+    {
+      "id": "ACC-D03",
+      "type": "V",
+      "actor": "user",
+      "state": "wrong password",
+      "criterion": "Above the marked field for the password stands a message that the password is not correct. The red button is still there.",
+      "route": "/?fixture=loeschenfalsch#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/loeschenfalsch/jg"
+    },
+    {
+      "id": "ACC-D04",
+      "type": "V",
+      "actor": "user",
+      "state": "account without a password",
+      "criterion": "The opened row has no field and no red button. One sentence asks to confirm first, below it stands the outlined button Mit Google bestätigen.",
+      "route": "/?fixture=loeschengoogle#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/loeschengoogle/jg"
+    },
+    {
+      "id": "ACC-D06",
+      "type": "V",
+      "actor": "user",
+      "state": "confirmed with Google",
+      "criterion": "The same row is open, a message says Mit Google bestätigt and below it stands the red button Konto löschen.",
+      "route": "/?fixture=loeschenbestaetigt#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/loeschenbestaetigt/jg"
+    },
+    {
+      "id": "ACC-D05",
+      "type": "V",
+      "actor": "user",
+      "state": "after deleting",
+      "criterion": "The sign-in page with a message above the fields that the account is deleted and that a confirmation comes by e-mail.",
+      "route": "/?fixture=geloescht#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/geloescht/jg"
+    }
+  ]
+}
