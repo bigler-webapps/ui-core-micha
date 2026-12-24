@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "wo": "UCM-MSG-21",
+  "criteria": [
+    {
+      "id": "UCM-MSG-21-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/messagingHistory.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-MSG-21-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/messagingComposer.test.jsx",
+        "tests/messagingComposerChunk5.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-MSG-21-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/messagingAnnouncement.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-MSG-21-T4",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/messagingPollRendering.test.jsx",
+        "tests/messagingReactionMerge.test.jsx",
+        "tests/messagingMessageActions.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-MSG-21-T5",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/messagingReadTicksTooltip.test.jsx",
+        "tests/messagingLastMessagePreview.test.jsx",
+        "tests/MessagingProvider.test.jsx",
+        "tests/messagingUnreadLifecycle.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-MSG-21-T6",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/messagingExports.test.js",
+        "tests/messagingContractConformance.test.js",
+        "tests/messagingApi.test.js",
+        "tests/i18nAggregate.test.js",
+        "tests/i18nGermanVariant.test.js"
+      ]
+    }
+  ]
+}
