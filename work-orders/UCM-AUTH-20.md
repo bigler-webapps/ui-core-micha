@@ -33,7 +33,6 @@ WO-Format: 2
 ## Tier · precondition / gate
 - Tier: 2 (new logic and a redesign behind a minor release; who gets in is decided by the server in DCM-AUTH-18).
 - Effort: 7/10.
-- Set aside by the operator on 2026-12-22; it starts only on the operator's word.
 - Precondition: DCM-AUTH-18 published, UCM-AUTH-21 landed. With an older server the pages work, without opening an account with Google.
 
 ## Risks
@@ -100,6 +99,8 @@ Row UCM-AUTH-20. The push to `main` publishes the next minor version (normal flo
 
 ## Gate record
 
-Set aside by the operator 2026-12-22 (message in the Expertenchat: "Wir lassen für den Moment AUTH-20 weg"). Not approved.
+Set aside by the operator 2026-12-22 (message in the Expertenchat: "Wir lassen für den Moment AUTH-20 weg").
+
+Gate #1 approved by the operator 2026-12-24 (message in the Expertenchat: "Ja, freigeben", for DCM-AUTH-18 and UCM-AUTH-20 together; including registration by link, QR code and address ending).
 
 ## Completion
