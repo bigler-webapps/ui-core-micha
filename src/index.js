@@ -190,6 +190,8 @@ export { messagingTranslations } from './i18n/messagingTranslations';
 export { chatTranslations } from './i18n/chatTranslations';
 export { billingTranslations } from './i18n/billingTranslations';
 export { receiptsTranslations } from './i18n/receiptsTranslations';
+// Offline part: only its texts are exported here; the rest is in '@micha.bigler/ui-core-micha/offline'.
+export { offlineTranslations } from './i18n/offlineTranslations';
 export { ReceiptCaptureCard } from './receipts/ReceiptCaptureCard';
 export { ReceiptReviewDialog } from './receipts/ReceiptReviewDialog';
 export { ReceiptPicker } from './receipts/ReceiptPicker';

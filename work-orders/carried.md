@@ -121,6 +121,7 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-23 | UCM-BILL-22 | tests/billingSeats.test.jsx | No case covers a payer with a shared balance whose subscription has ended or was refunded, so the running-or-cancelled condition of the payer sentence is not pinned. | nit |
 | 2026-12-23 | UCM-BILL-22 | tests/billingPageLayout.test.jsx | The model cells' header ids are checked only positively; a cell naming both input and output, or no row header, would pass. | nit |
 | 2026-12-23 | UCM-BILL-22 | tests/billingTranslations.test.js | The French "vous" check is a word list; informal imperatives outside it (Réessaie, Ajoute, Saisis) would pass. | nit |
+| 2026-12-24 | UCM-PWA-1 | src/offline/data/content.js | Listing and eviction load every saved value with getAll only to read name, times and priority; with many or large pieces that costs memory and time. A separate metadata store or a cursor would avoid it. | nit |
 
 ## Resolved
 

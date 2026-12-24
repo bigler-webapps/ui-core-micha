@@ -302,6 +302,69 @@ it('kit integration is sound', async () => {
 
 `pages` controls which additional kit pages render (default: `LoginPage`, `SignUpPage`, `PasswordInvitePage`); `LoginPage` itself always renders once more for the error-text check regardless of what `pages` contains. Run this check on its own in its test file — it stubs the kit's shared `apiClient` transport for its duration, so a test running real requests through `apiClient` at the same time would see them intercepted too.
 
+## Offline: an app that opens and stays useful without a network (opt-in)
+
+An app switches on one shared part and gets: opening without a network, content saved per account, a queue for
+actions, and calm notices. What is saved and what may be done without a network stays the app's decision. An app that
+does not switch it on registers, saves and shows nothing, and gets no larger. The server side is
+`django-core-micha` (`docs/design/offline.md`).
+
+What an app copies. The three worker files, verbatim, from `node_modules/@micha.bigler/ui-core-micha/dist/notifications/serviceWorker/`
+into its `public/`: `sw.js`, `sw-offline.js` (offline on) and `sw-offline-off.js` (offline off). The server delivers the
+chosen one at `/sw.js`. Copy all three every time the package is updated; the check below tells when a copy is old.
+
+What an app switches on and calls (everything from `@micha.bigler/ui-core-micha/offline`):
+
+```js
+import { enableOffline, saveContent, getContent, enqueueAction, OfflineNotice } from '@micha.bigler/ui-core-micha/offline';
+
+enableOffline();                       // once at start-up: registers the worker, sends the queue, watches the network
+await saveContent('event:12', data, { expiresAt, priority: 1, files: { map: '/media/map.pdf' } });
+const piece = await getContent('event:12');           // { value, savedAt, files, ... } or null; needs no network
+const result = await enqueueAction({ thing: 'task:42', url: '/api/tasks/42/done/', data: { done: true } });
+if (!result.queued) { /* nothing waits: send it yourself, as without this part */ }
+
+<OfflineNotice actionWord={{ one: 'Häkchen', other: 'Häkchen' }} items={['Programm lesen', 'Packliste abhaken']} />
+```
+
+- Build: in the Vite configuration add `offlineManifestPlugin` from `@micha.bigler/ui-core-micha/offline-vite` (it runs in
+  Node, so it is its own sub-path and not part of the React entry). It names the parts of the build for the worker.
+- Account: the shared sign-in reports who is signed in and removes everything at sign-out, for another person and for a
+  refused session. An app with its own sign-in calls `setOfflineAccount(id)` and `removeOfflineData()`.
+- Texts: `offlineTranslations` (de du, en, fr, sw with singular and plural) is in `uiCoreTranslations` and exported from
+  the root. The words of the app (its actions, areas) come from the app: `actionWord` is a text, `{ one, other }` or
+  `(count) => text`; `items` and `text` are the app's own sentences.
+- Components: `OfflineNotice` (bar below the header, the window it opens and the short message after reconnecting;
+  `top` is the header height, default 64), or each alone: `OfflineBar`, `OfflineWindow`, `OfflineReconnectNotice`.
+  `OfflineNeedCard` / `NeedsNetwork` are the card for a page or area that needs a network. `OfflineButton` (a `Button`,
+  or any component through `component`) shows a button as not available without a network, with its reason: grey,
+  still focusable, ignores click/Enter/Space, reason in a tooltip and read by a screen reader.
+- Hooks: `useOnline()`, `useContentAge(names?)` (`{ savedAt, ageMs }`) and `useWaitingCount()`. Network state counts a
+  missing answer (no response, timeout from `apiClient`, a queue send that failed, `reportNetworkFailure()` for your own
+  requests) and not only what the device reports; it says "no network" after a short gap (`NETWORK_GAP_MS`) that has not
+  healed.
+- Ended actions: `listQueueResults()` / `acknowledgeQueueResult(id)`. `OfflineReconnectNotice` tells the person about
+  actions that were sent, refused, overtaken or gone, and forgets them when it is closed.
+
+Check in the app's tests (Node only, from its own sub-path so no browser bundle pulls it in):
+
+```js
+import { checkOfflineSetup } from '@micha.bigler/ui-core-micha/offline-check';
+
+it('offline setup is sound', async () => {
+  const { findings } = await checkOfflineSetup({ publicDirectory: 'public', buildDirectory: 'dist', base: '/static/' });
+  expect(findings).toEqual([]);
+});
+```
+
+It lists which of the three worker files are missing or differ from the installed version, and whether every part the
+built pages name exists in the build.
+
+Rollback rule. An app that is live with this part is never put back by only removing the files: devices that saved the app
+would keep an old version and old content. Switch off through the server setting `DCM_OFFLINE_SAVING=False` first. The
+server then delivers `sw-offline-off.js`, which removes everything saved by itself, without the page and without
+unregistering (push stays subscribed). Only after the devices have taken that worker, files may be removed.
+
 ## Dashboard primitives
 
 `StatTile` (a bordered KPI tile) and `SoftChip` (a soft tinted annotation/status chip, tones derived from `theme.palette[tone]`) live under `src/components/` and are exported from the package root.

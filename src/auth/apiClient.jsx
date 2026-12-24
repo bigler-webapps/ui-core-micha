@@ -2,6 +2,7 @@ import axios from "axios";
 import i18next from "i18next";
 import { CSRF_URL } from "./authConfig";
 import { requestReauth } from "./reauth";
+import { reportOfflineAccountEnded } from "../offline/data/sessionHook";
 
 const apiClient = axios.create({
   withCredentials: true,
@@ -202,8 +203,11 @@ apiClient.interceptors.response.use(
     // (would otherwise trigger a CORS preflight on cross-origin requests).
     const skipRedirect = error?.config?.skipAuthRedirect === true;
 
-    if (isAuthStatus && isNotAuthenticated && !skipRedirect) {
-      redirectToLoginOnce();
+    if (isAuthStatus && isNotAuthenticated) {
+      // The server says the session is not authenticated: whatever is saved on the device for the account goes.
+      // A network error, a timeout, a 5xx and a 403 without this signal (permission, CSRF) never get here.
+      if (!needsReauth) void reportOfflineAccountEnded();
+      if (!skipRedirect) redirectToLoginOnce();
     }
     return Promise.reject(error);
   }

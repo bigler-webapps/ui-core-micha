@@ -7,6 +7,7 @@ import { chatTranslations } from './chatTranslations';
 import { messagingTranslations } from './messagingTranslations';
 import { notificationsTranslations } from './notificationsTranslations';
 import { receiptsTranslations } from './receiptsTranslations';
+import { offlineTranslations } from './offlineTranslations';
 import { onboardingTranslations } from './onboardingTranslations';
 import { privacyTranslations } from './privacyTranslations';
 import { sectionNavTranslations } from './sectionNavTranslations';
@@ -21,6 +22,7 @@ export const uiCoreTranslations = {
   ...externalAiTranslations,
   ...messagingTranslations,
   ...notificationsTranslations,
+  ...offlineTranslations,
   ...receiptsTranslations,
   ...onboardingTranslations,
   ...privacyTranslations,

@@ -1,6 +1,6 @@
 {
   "name": "@micha.bigler/ui-core-micha",
-  "version": "5.10.0",
+  "version": "5.11.0",
   "main": "dist/index.js",
   "module": "dist/index.js",
   "exports": {
@@ -8,7 +8,10 @@
     "./charts": "./dist/entries/charts.js",
     "./chat": "./dist/entries/chat.js",
     "./markdown": "./dist/entries/markdown.js",
-    "./e2e": "./dist/entries/e2e.js"
+    "./e2e": "./dist/entries/e2e.js",
+    "./offline": "./dist/entries/offline.js",
+    "./offline-vite": "./dist/offline/shell/vitePlugin.js",
+    "./offline-check": "./dist/testing/checkOfflineSetup.js"
   },
   "files": [
     "dist",
@@ -25,7 +28,17 @@
     "./src/theme/fonts.js",
     "./dist/theme/fonts.js",
     "./src/notifications/serviceWorker/sw.js",
-    "./dist/notifications/serviceWorker/sw.js"
+    "./dist/notifications/serviceWorker/sw.js",
+    "./src/notifications/serviceWorker/sw-offline.js",
+    "./dist/notifications/serviceWorker/sw-offline.js",
+    "./src/notifications/serviceWorker/sw-offline-off.js",
+    "./dist/notifications/serviceWorker/sw-offline-off.js",
+    "./src/offline/data/accountSession.js",
+    "./dist/offline/data/accountSession.js",
+    "./src/offline/data/content.js",
+    "./dist/offline/data/content.js",
+    "./src/offline/data/queue.js",
+    "./dist/offline/data/queue.js"
   ],
   "repository": {
     "type": "git",

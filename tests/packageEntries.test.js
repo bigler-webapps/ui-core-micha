@@ -23,6 +23,17 @@ const resolveSource = (base) => {
   return null;
 };
 
+// Every module a file loads at start: `import x from`, `import './x'`, `export ... from` and `require(...)`.
+// A dynamic `import()` is not one of them.
+function staticSpecifiers(source) {
+  const patterns = [
+    /^\s*(?:import|export)\b[^;'"]*?\bfrom\s*['"]([^'"]+)['"]/gm,
+    /^\s*import\s*['"]([^'"]+)['"]/gm,
+    /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
+  ];
+  return patterns.flatMap((pattern) => [...source.matchAll(pattern)].map(([, specifier]) => specifier));
+}
+
 function crawl(entry) {
   const visited = new Set();
   const bareSpecifiers = new Set();
@@ -50,6 +61,20 @@ function crawl(entry) {
 const optionalPeers = ['@mui/x-charts', 'react-markdown', 'remark-gfm'];
 
 describe('package sub-path entries', () => {
+  it('sees every static way to load a module and lets a dynamic import() pass', () => {
+    const source = [
+      "import a from 'one';",
+      "import { b,\n  c } from 'two';",
+      "import './three';",
+      "export * from 'four';",
+      "export { d } from 'five';",
+      "const e = require('six');",
+      "const f = await import('./seven');",
+      "// import g from 'eight';",
+    ].join('\n');
+    expect(staticSpecifiers(source).sort()).toEqual(['five', 'four', 'one', 'six', 'two', './three'].sort());
+  });
+
   it('keeps the exact public privacy export list without the removed details panel', () => {
     const source = fs.readFileSync(path.join(root, 'src/index.js'), 'utf8');
     const privacySection = source.slice(source.indexOf('// --- 11. Privacy choices'));
@@ -91,6 +116,17 @@ describe('package sub-path entries', () => {
     expect(crawl('src/entries/chat.js').bareSpecifiers).toContain('react-markdown');
   });
 
+  it('adds no offline code to the main entry except the sign-in hook and the texts', () => {
+    const main = crawl('src/index.js');
+    const relative = (file) => path.relative(root, file).replaceAll('\\', '/');
+    const files = [...main.visited].map(relative);
+    expect(files.filter((file) => file.startsWith('src/offline/') || file.endsWith('checkOfflineSetup.js') || file.includes('serviceWorker'))).toEqual(['src/offline/data/sessionHook.js']);
+    expect(files).toContain('src/i18n/offlineTranslations.ts');
+    // The hook holds no content and imports nothing statically; the data part is loaded only when something is saved.
+    expect(staticSpecifiers(fs.readFileSync(path.join(root, 'src/offline/data/sessionHook.js'), 'utf8'))).toEqual([]);
+    expect(crawl('src/entries/offline.js').visited.size).toBeGreaterThan(10);
+  });
+
   it('imports the main entry when optional peers are unavailable', async () => {
     const unavailable = () => { throw new Error('not installed'); };
     vi.resetModules();
@@ -121,6 +157,13 @@ describe('package sub-path entries', () => {
       ['../src/entries/charts', ['ActivityOverview', 'BarChart', 'CHARTS_KIT_SX_REGISTRY', 'ChartFrame', 'LineChart', 'ScatterChart', 'ScatterReferenceCurve', 'ScatterReferenceLine', 'TimeSeriesChart', 'scaleBubbleRadius']],
       ['../src/entries/chat', ['CHAT_KIT_SX_REGISTRY', 'ChatComposer', 'ChatGroupGrants', 'ChatList', 'ChatThread', 'ChatWorkspace', 'createChatApi', 'defaultChatApi', 'ModelPicker', 'useChatSocket']],
       ['../src/entries/markdown', ['MarkdownReply']],
+      ['../src/entries/offline', [
+        'NETWORK_GAP_MS', 'NeedsNetwork', 'OFFLINE_KIT_SX_REGISTRY','OfflineBar', 'OfflineButton', 'OfflineNeedCard', 'OfflineNotice', 'OfflineReconnectNotice', 'OfflineWindow',
+        'acknowledgeQueueResult', 'enableOffline', 'enableOfflineShell', 'enqueueAction', 'flushQueue', 'getContent', 'getQueueCount', 'getSavedAccount',
+        'isNetworkUp', 'isOfflineStorageAvailable', 'isOfflineSwitchedOff', 'listContent', 'listQueueResults', 'listWaitingActions', 'removeContent',
+        'removeOfflineData', 'reportNetworkFailure', 'reportNetworkSuccess', 'saveContent', 'setOfflineAccount', 'startNetworkWatch', 'startQueueSync',
+        'subscribeContent', 'subscribeQueue', 'useContentAge', 'useOnline', 'useWaitingCount',
+      ]],
     ];
 
     vi.doMock('@mui/icons-material', iconsBarrelStub);
@@ -138,12 +181,23 @@ describe('package sub-path entries', () => {
   it('maps every sub-path in package.json to an emitted entry and declares the peers accordingly', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
     const { exports: exportsMap } = manifest;
-    expect(Object.keys(exportsMap).sort()).toEqual(['.', './charts', './chat', './e2e', './markdown']);
+    expect(Object.keys(exportsMap).sort()).toEqual(['.', './charts', './chat', './e2e', './markdown', './offline', './offline-check', './offline-vite']);
     expect(exportsMap['.']).toBe('./dist/index.js');
-    for (const name of ['charts', 'chat', 'e2e', 'markdown']) {
+    for (const name of ['charts', 'chat', 'e2e', 'markdown', 'offline']) {
       expect(exportsMap[`./${name}`]).toBe(`./dist/entries/${name}.js`);
       // The build emits dist/<path>.js from src/<path>.js (tsconfig.build.json rootDir src).
       expect(fs.existsSync(path.join(root, 'src', 'entries', `${name}.js`))).toBe(true);
+    }
+    // The build helper and the app check run in Node; each is one file with no import of page code.
+    expect(exportsMap['./offline-vite']).toBe('./dist/offline/shell/vitePlugin.js');
+    expect(exportsMap['./offline-check']).toBe('./dist/testing/checkOfflineSetup.js');
+    const staticImports = (file) => staticSpecifiers(fs.readFileSync(path.join(root, file), 'utf8'));
+    expect(staticImports('src/offline/shell/vitePlugin.js')).toEqual([]);
+    expect(staticImports('src/testing/checkOfflineSetup.js').length).toBeGreaterThan(0);
+    expect(staticImports('src/testing/checkOfflineSetup.js').every((specifier) => specifier.startsWith('node:'))).toBe(true);
+    // The modules that register themselves when loaded must survive tree shaking, and so must the worker files.
+    for (const file of ['notifications/serviceWorker/sw-offline.js', 'notifications/serviceWorker/sw-offline-off.js', 'offline/data/accountSession.js', 'offline/data/content.js', 'offline/data/queue.js']) {
+      expect(manifest.sideEffects).toEqual(expect.arrayContaining([`./src/${file}`, `./dist/${file}`]));
     }
     expect(manifest.files).toEqual(['dist', 'README.md', 'CHANGELOG.md']);
 

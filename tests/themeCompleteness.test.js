@@ -18,11 +18,13 @@ import {
 import { BASELINE_PALETTE } from '../src/theme/tokens';
 import { CHARTS_KIT_SX_REGISTRY } from '../src/components/charts/kitSxRegistry';
 import { CHAT_KIT_SX_REGISTRY } from '../src/chat/kitSxRegistry';
+import { OFFLINE_KIT_SX_REGISTRY } from '../src/offline/ui/kitSxRegistry';
 
 const FULL_KIT_COMPONENT_SX_REGISTRY = [
   ...KIT_COMPONENT_SX_REGISTRY,
   ...CHARTS_KIT_SX_REGISTRY,
   ...CHAT_KIT_SX_REGISTRY,
+  ...OFFLINE_KIT_SX_REGISTRY,
 ];
 
 function sourceFiles(directory) {

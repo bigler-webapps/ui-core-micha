@@ -7,6 +7,12 @@ import React, {
 } from 'react';
 import { ensureCsrfToken } from './apiClient'; // <--- IMPORT ADDED
 import {
+  isSessionRefusal,
+  registerOfflineSessionProbe,
+  reportOfflineAccount,
+  reportOfflineAccountEnded,
+} from '../offline/data/sessionHook';
+import {
   fetchAuthMethods,
   fetchCurrentUser,
   fetchBootstrap,
@@ -111,10 +117,15 @@ export const AuthProvider = ({ children, bootstrap = false }) => {
         const data = userResult.value;
         if (isMounted) {
           setUser(mapUserFromApi(data));
+          if (data?.id != null) reportOfflineAccount(data.id);
         }
       } catch (err) {
-        // Silent failure on 401/403 is expected (user not logged in)
-        if (isMounted) setUser(null);
+        // Silent failure on 401/403 is expected (user not logged in). Only that answer, never a missing
+        // network, a timeout or a server error, means that saved content has no owner any more.
+        if (isMounted) {
+          if (isSessionRefusal(err)) reportOfflineAccountEnded();
+          setUser(null);
+        }
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -135,6 +146,9 @@ export const AuthProvider = ({ children, bootstrap = false }) => {
           setAuthMethods((prev) => ({ ...prev, ...methods }));
         }
         setUser(mappedUser);
+        // An answer without a user is the server saying that nobody is signed in.
+        if (!mappedUser) reportOfflineAccountEnded();
+        else if (mappedUser.id != null) reportOfflineAccount(mappedUser.id);
         setBootstrapExtensions(data?.extensions && typeof data.extensions === 'object'
           ? data.extensions : {});
         setNotificationSeed(mappedUser && data?.notifications
@@ -161,9 +175,22 @@ export const AuthProvider = ({ children, bootstrap = false }) => {
     setNotificationSeed(null);
   };
 
+  // Lets the offline queue ask the server who is signed in before it sends, without touching `user`.
+  useEffect(() => registerOfflineSessionProbe(async () => {
+    try {
+      const data = await fetchCurrentUser();
+      if (data?.id != null) await reportOfflineAccount(data.id);
+    } catch (err) {
+      if (isSessionRefusal(err)) await reportOfflineAccountEnded();
+      else throw err;
+    }
+  }), []);
+
   const login = (userData) => {
     const mapped = mapUserFromApi(userData);
     if (user && mapped.id !== user.id) clearBootstrapData();
+    // Another person signing in removes what the previous one left on the device.
+    if (mapped.id != null) reportOfflineAccount(mapped.id);
     setUser((prev) => ({
       ...prev,
       ...mapped,
@@ -172,16 +199,22 @@ export const AuthProvider = ({ children, bootstrap = false }) => {
 
   const refreshUser = async () => {
     const data = await fetchCurrentUser();
-    if (data) setUser(mapUserFromApi(data));
+    if (data) {
+      setUser(mapUserFromApi(data));
+      if (data.id != null) reportOfflineAccount(data.id);
+    }
   };
 
   const logout = async () => {
+    // Starts at once and needs no network; the sign-out request runs beside it.
+    const dataRemoved = reportOfflineAccountEnded();
     try {
       await logoutSession();
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error('Error during logout:', error);
     } finally {
+      await dataRemoved;
       clearBootstrapData();
       setUser(null);
     }

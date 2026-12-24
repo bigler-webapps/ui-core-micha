@@ -1,5 +1,19 @@
 # Changelog
 
+## 5.11.0 (2026-12-24) - UCM-PWA-1
+
+Apps can open and stay useful without a network. One shared part gives opening without a network, content saved per account, a queue for actions and calm notices. What is saved and what may be done without a network stays the app's decision.
+
+- New: sub-path `@micha.bigler/ui-core-micha/offline` with `enableOffline`, saved content (`saveContent`, `getContent`, `listContent`, `removeContent`), the account calls (`setOfflineAccount`, `removeOfflineData`), the queue (`enqueueAction`, `flushQueue`, `listQueueResults`, ...), the hooks `useOnline`, `useContentAge` and `useWaitingCount`, and the notices `OfflineNotice` (bar, window, message after reconnecting), `OfflineNeedCard`, `NeedsNetwork` and `OfflineButton`.
+- New: worker files `sw-offline.js` and `sw-offline-off.js` beside `sw.js` (unchanged); an app copies all three verbatim into `public/`. `sw-offline-off.js` creates its marker before it removes anything, keeps the marker, and finishes a removal that was cut short when a page says hello.
+- New: sub-path `/offline-vite` (the build helper, Node only) and `/offline-check` (`checkOfflineSetup` for an app's tests, Node only).
+- New: texts `Offline.*` as `offlineTranslations` (de du, en, fr, sw, singular and plural); exported from the root and part of `uiCoreTranslations`.
+- Changed: `package.json` `sideEffects` lists the new worker files and the offline modules that register at import.
+
+Moving an app over:
+
+- Additive: an app that does not call `enableOffline` registers, saves and shows nothing. To use it, the server needs the matching django-core-micha, the app copies the three worker files, adds `offlineManifestPlugin` to its build and calls `enableOffline()`. Roll back only through the server setting `DCM_OFFLINE_SAVING=False`, never by removing files alone.
+
 ## 5.10.0 (2026-12-24) - UCM-CHART-20
 
 An app can show how it is used: how many people open it and its areas, from the numbers that django-core-micha 5.6.0 counts.
