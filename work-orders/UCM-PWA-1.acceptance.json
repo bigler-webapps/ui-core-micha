@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "wo": "UCM-PWA-1",
+  "criteria": [
+    {
+      "id": "UCM-PWA-1-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/offlineWorker.test.js"
+      ]
+    },
+    {
+      "id": "UCM-PWA-1-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/offlineStore.test.js"
+      ]
+    },
+    {
+      "id": "UCM-PWA-1-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/offlineQueue.test.js"
+      ]
+    },
+    {
+      "id": "UCM-PWA-1-T4",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/offlineNotices.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-PWA-1-T5",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/notificationServiceWorker.test.js",
+        "tests/AuthContext.test.jsx",
+        "tests/i18nAggregate.test.js",
+        "tests/i18nGermanVariant.test.js"
+      ]
+    }
+  ]
+}
