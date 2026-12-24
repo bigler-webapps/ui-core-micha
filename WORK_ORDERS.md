@@ -9,6 +9,7 @@ Repository token: `UCM`. New IDs use `UCM-<STREAM>-<n>`; existing IDs remain unc
 | `ONB-*` | Onboarding wizard (steps, conditions, persistence) |
 | `PERF-*` | Performance improvements |
 | `NOTIF-*` | Shared notifications platform (dcm register is canonical; this repo's rows are its ucm-side WOs) |
+| `PWA-*` | Apps that stay useful without a network, device side: app shell, content per account, queue, notices (server side: `django-core-micha` `PWA-*`). |
 | `CHART-*` | Shared chart / data-viz kit (`ChartFrame` + MUI X-Charts presets + neutral palette/formatters) |
 | `THEME-*` | Shared MUI theme baseline (`createAppTheme` factory, token surfaces, completeness assertion) |
 | `DES-*` | Design documentation and technical references shared with workspace design guidance |
