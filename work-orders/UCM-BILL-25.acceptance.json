@@ -45,7 +45,7 @@
       "type": "V",
       "actor": "user",
       "state": "purchase of the subscription for one person",
-      "criterion": "A compact window in the middle, as high as its content. The price CHF 9.00 with pro Monat is its strongest element, small below it inkl. MWST. Rows of label and value: Token, Kündigung, Verkäuferin. Then the sentence on the payment provider, directly below it Zurück and Weiter zur Zahlung, at the bottom AGB, Datenschutz and Widerruf in one line.",
+      "criterion": "At 1280 px a panel at the right edge with a close button, at 375 px a window in the middle as high as its content. The price CHF 9.00 with pro Monat is the largest text, inkl. MWST small under it. Rows Token, Kündigung, Verkäuferin with label and value. After the sentence on the payment provider directly Zurück and Weiter zur Zahlung. AGB, Datenschutz, Widerruf in one line at the end.",
       "route": "/?fixture=abowahl#billing-subscription",
       "widths": [
         375,
@@ -58,7 +58,7 @@
       "type": "V",
       "actor": "user",
       "state": "purchase of the subscription for several persons",
-      "criterion": "Same window with the price CHF 39.00 and pro Monat. Rows of label and value: Token, Plätze with 5 and the own seat, Kündigung, Verkäuferin. CHF appears once in the window.",
+      "criterion": "Same form at each width as in the design. Price CHF 39.00 with pro Monat. Rows of label and value: Token, Plätze with 5 and the own seat, Kündigung, Verkäuferin. CHF appears once in the dialog. The buttons follow directly after the sentence on the payment provider, not at the foot of the panel.",
       "route": "/?fixture=kaufenteam#billing-subscription",
       "widths": [
         375,
@@ -71,7 +71,7 @@
       "type": "V",
       "actor": "user",
       "state": "purchase of 500 tokens",
-      "criterion": "Same window with the price CHF 8.00 alone, small below it inkl. MWST. Rows of label and value: Token, Gutschrift auf, Verkäuferin. Buttons and legal links as in the other purchases.",
+      "criterion": "Same form at each width as in the design. Price CHF 8.00 alone, small under it inkl. MWST. Rows of label and value: Token, Gutschrift auf, Verkäuferin. Buttons directly after the sentence on the payment provider, legal links in one line at the end.",
       "route": "/?fixture=kaufen#billing-subscription",
       "widths": [
         375,
@@ -84,7 +84,7 @@
       "type": "V",
       "actor": "user",
       "state": "the start of the payment failed",
-      "criterion": "The window stays open. The message Zahlung nicht möglich. Bitte erneut versuchen. stands above the buttons, both buttons can be used, and price, rows and legal links are still there.",
+      "criterion": "The dialog stays open. The message Zahlung nicht möglich. Bitte erneut versuchen. stands directly above the buttons, both buttons can be used, and price, rows and legal links are still there.",
       "route": "/?fixture=kauffehler#billing-subscription",
       "widths": [
         375,
