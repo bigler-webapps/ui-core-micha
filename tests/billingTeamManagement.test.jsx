@@ -325,14 +325,14 @@ describe('TeamManagement states', () => {
 
   it.each(['ended', 'refunded'])('shows neither the plan nor a renewal for a team purchase that is %s', async (status) => {
     await open(teamApi([teamBodyFixture()]), { me: teamPlanMe(status) });
-    const pool = section('Teampool');
+    const pool = section('Gemeinsames Guthaben');
     expect(pool.queryByText('Monatsabo Team')).toBeNull();
     expect(pool.queryByText('Verlängert am')).toBeNull();
   });
 
   it('names the team plan and its renewal in the pool card from me/, and the payer address when given', async () => {
     await open(teamApi([teamBodyFixture()]), { me: teamPlanMe('active'), payerEmail: 'maria@example.test' });
-    const pool = section('Teampool');
+    const pool = section('Gemeinsames Guthaben');
     expect(pool.getByText('Monatsabo Team')).toBeTruthy();
     expect(pool.getByText('Verlängert am')).toBeTruthy();
     expect(pool.getByText('3. Januar 2099')).toBeTruthy();
@@ -341,11 +341,11 @@ describe('TeamManagement states', () => {
 
   it('reads Gekündigt per for a scheduled cancellation and shows the pool balance only without me/', async () => {
     const view = await open(teamApi([teamBodyFixture()]), { me: teamPlanMe('cancel_scheduled') });
-    expect(section('Teampool').getByText('Gekündigt per')).toBeTruthy();
+    expect(section('Gemeinsames Guthaben').getByText('Gekündigt per')).toBeTruthy();
     view.unmount();
 
     await open(teamApi([teamBodyFixture()]));
-    expect(section('Teampool').queryByText('Monatsabo Team')).toBeNull();
-    expect(section('Teampool').queryByText('Verlängert am')).toBeNull();
+    expect(section('Gemeinsames Guthaben').queryByText('Monatsabo Team')).toBeNull();
+    expect(section('Gemeinsames Guthaben').queryByText('Verlängert am')).toBeNull();
   });
 });

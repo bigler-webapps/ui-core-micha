@@ -18,6 +18,15 @@ describe('billingTranslations', () => {
   // Second person singular: pronouns, possessives and the imperatives that the page used before.
   const TU_FORM = /(^|[^\p{L}])(tu|te|toi|ton|ta|tes|rends|invite|recharge|choisis|essaie|vérifie|peux|veux|es|prends|sois|clique)([^\p{L}]|$)|(^|[^\p{L}])(t['’]|n['’]as([^\p{L}]|$))/iu;
 
+  it('names the shared balance the same way everywhere, never a team pool', () => {
+    for (const [key, value] of Object.entries(billingTranslations)) {
+      expect(Object.values(value).join(' '), key).not.toMatch(/team ?-?pool|réserve d’équipe|akiba ya timu/i);
+    }
+    for (const key of ['TEAM_POOL', 'PAYING_SOURCE_TEAM_POOL', 'PROJECT_BALANCE_POOL']) {
+      expect(billingTranslations[`Billing.${key}`], key).toEqual(billingTranslations['Billing.BALANCE_SHARED']);
+    }
+  });
+
   it('addresses the person with "vous" in every French text', () => {
     for (const [key, value] of Object.entries(billingTranslations)) {
       expect(value.fr, `${key}.fr`).not.toMatch(TU_FORM);

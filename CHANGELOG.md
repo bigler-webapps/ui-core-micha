@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.9.1 (2026-12-24) - UCM-BILL-23
+
+The balance of a subscription with seats has one name everywhere: "Gemeinsames Guthaben" (en "Shared balance", fr "Solde commun", sw "Salio la pamoja") instead of "Teampool". Wording only, in all languages; the keys and their placeholders stay.
+
+- Changed: `Billing.TEAM_POOL`, `Billing.PAYING_SOURCE_TEAM_POOL`, `Billing.PROJECT_VIA_TEAM`, `Billing.PROJECT_BALANCE_POOL`, `Billing.PROJECT_POOL_AND_OWN_EMPTY`, `Billing.PROJECT_POOL_EMPTY` and `Billing.PROJECT_POOL_NOTE`.
+
+Moving an app over:
+
+- An app that overrides these keys to avoid "Teampool" can drop the overrides. An app that tests the old wording adapts its tests.
+
 ## 5.9.0 (2026-12-23) - UCM-BILL-22
 
 The subscription page says what a person needs to know about tokens before spending or buying them, and follows the approved design where 5.8.0 left it.

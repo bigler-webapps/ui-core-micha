@@ -529,7 +529,8 @@ describe('older core without projects by owner', () => {
     noRegion('Platz');
     noRegion('Personen im Abo');
     // The team card already shows the shared balance there.
-    expect(screen.queryByText('Gemeinsames Guthaben')).toBeNull();
+    expect(within(section).getByText('Gemeinsames Guthaben')).toBeTruthy();
+    expect(screen.getAllByText('Gemeinsames Guthaben')).toHaveLength(1);
   });
 
   it('does not tell the payer that the shared balance counts in the own projects', async () => {

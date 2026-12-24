@@ -10,8 +10,8 @@ vi.mock('react-i18next', async () => (await import('./billingTestKit')).reactI18
 afterEach(cleanup);
 
 const REF = 'project/18';
-const POOL_EMPTY = 'Teampool aufgebraucht – dieser Aufruf wird aus Ihren eigenen Tokens bezahlt.';
-const POOL_NOTE = 'Reicht der Teampool für einen Aufruf nicht aus, wird dieser aus Ihren eigenen Tokens bezahlt.';
+const POOL_EMPTY = 'Gemeinsames Guthaben aufgebraucht – dieser Aufruf wird aus Ihren eigenen Token bezahlt.';
+const POOL_NOTE = 'Reicht das gemeinsame Guthaben für einen Aufruf nicht aus, wird dieser aus Ihren eigenen Token bezahlt.';
 
 const sourceAnswer = (source, balance) => ({ sources: { [REF]: { source, balance } } });
 const projectApi = (team, answer, overrides = {}) => makeApi({
@@ -29,7 +29,7 @@ const toggle = () => screen.queryByRole('button', { name: /Team (binden|lösen)/
 
 describe('PayingSourceBadge', () => {
   it.each([
-    ['team_pool', 'Teampool'],
+    ['team_pool', 'Gemeinsames Guthaben'],
     ['own_tokens', 'Eigene Tokens'],
     ['own_account', 'Eigenes Konto'],
   ])('names %s', (source, label) => {
@@ -63,7 +63,7 @@ describe('ProjectBillingSection', () => {
     expect(screen.getByText('212 Token')).toBeTruthy();
 
     fireEvent.click(button('Ans Team binden'));
-    await screen.findByText('Teampool · Team Muster');
+    await screen.findByText('Gemeinsames Guthaben · Team Muster');
     await screen.findByRole('button', { name: 'Vom Team lösen' });
     expect(api.bindProject).toHaveBeenCalledWith(REF);
     expect(onChanged).toHaveBeenCalledTimes(1);
@@ -97,7 +97,7 @@ describe('ProjectBillingSection', () => {
   it('shows a member the team pool and what happens when it runs short', async () => {
     await open(projectApi(memberTeamFixture({ projects: [REF] }), sourceAnswer('team_pool', 1450)), { canBind: true });
 
-    expect(screen.getByText('Teampool · Team Muster')).toBeTruthy();
+    expect(screen.getByText('Gemeinsames Guthaben · Team Muster')).toBeTruthy();
     expect(screen.getByText(/^1.450 Token$/)).toBeTruthy();
     expect(screen.getByText(POOL_NOTE)).toBeTruthy();
     expect(screen.queryByText(POOL_EMPTY)).toBeNull();
@@ -107,9 +107,9 @@ describe('ProjectBillingSection', () => {
   it('says that a member pays with own tokens when the pool is empty', async () => {
     await open(projectApi(memberTeamFixture({ projects: [REF], pool_balance: 0 }), sourceAnswer('own_tokens', 140)));
 
-    expect(screen.getByText('Teampool')).toBeTruthy();
+    // The badge of the card and the line with the balance.
+    expect(screen.getAllByText('Gemeinsames Guthaben')).toHaveLength(2);
     expect(screen.getByText('Eigene Tokens')).toBeTruthy();
-    expect(screen.getByText('Guthaben Teampool')).toBeTruthy();
     expect(screen.getByText('0 Token')).toBeTruthy();
     expect(screen.getByText('Guthaben Eigene Tokens')).toBeTruthy();
     expect(screen.getByText('140 Token')).toBeTruthy();
@@ -121,7 +121,7 @@ describe('ProjectBillingSection', () => {
 
     expect(screen.getAllByText('0 Token')).toHaveLength(2);
     expect(screen.queryByText(POOL_EMPTY)).toBeNull();
-    expect(screen.getByRole('alert').textContent).toContain('Teampool aufgebraucht und keine eigenen Tokens');
+    expect(screen.getByRole('alert').textContent).toContain('Gemeinsames Guthaben aufgebraucht und keine eigenen Token');
   });
 
   it('shows neither balance nor button for an own account', async () => {
@@ -192,7 +192,7 @@ describe('ProjectBillingSection', () => {
     // Pool balance and own balance: with no own tokens both lines read "0 Token".
     expect(screen.getAllByText('0 Token')).toHaveLength(own === 0 ? 2 : 1);
     expect(screen.getAllByText(`${own} Token`).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Teampool aufgebraucht/)).toBeNull();
+    expect(screen.queryByText(/Gemeinsames Guthaben aufgebraucht/)).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByRole('status')).toBeNull();
   });
@@ -235,7 +235,7 @@ describe('ProjectBillingSection', () => {
 
     fireEvent.click(button('Ans Team binden'));
     expect((await screen.findByRole('status')).textContent).toContain('Abrechnung konnte nicht geladen werden');
-    expect(screen.getByText('Teampool · Team Muster')).toBeTruthy();
+    expect(screen.getByText('Gemeinsames Guthaben · Team Muster')).toBeTruthy();
     expect(button('Ans Team binden')).toBeTruthy();
     fireEvent.click(button('Erneut versuchen'));
 
