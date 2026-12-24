@@ -97,4 +97,6 @@ Register through `wo.py`; a push of `src/**` with a higher version publishes to 
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-24 (chat "Maana UX Redesign", reply "Ja, starten" to the question whether to release UCM-BILL-25 and start its implementation, with a new ucm version on npm; the side panel on the desktop and the window on the phone were shown as drawn at 2218768).
+
 ## Completion
