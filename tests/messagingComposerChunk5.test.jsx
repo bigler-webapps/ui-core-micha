@@ -7,6 +7,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key, options) => 
 vi.mock('../src/notifications/realtime', () => ({ useRealtime: () => ({ subscribe: () => () => {}, onReconnect: () => () => {} }) }));
 
 import { Composer } from '../src/messaging/Composer';
+import { resetComposerDrafts } from '../src/messaging/composerDrafts';
 import { MessagingProvider } from '../src/messaging/MessagingProvider';
 
 function makeApi() {
@@ -23,6 +24,7 @@ function messageInput() { return screen.getByLabelText('MessagingComposer.MESSAG
 function imageFile(name = 'photo.png') { return new File(['image'], name, { type: 'image/png' }); }
 
 beforeEach(() => {
+  resetComposerDrafts();
   URL.createObjectURL = vi.fn((file) => `blob:${file.name}`);
   URL.revokeObjectURL = vi.fn();
 });
@@ -89,25 +91,44 @@ describe('Composer chunk 5 behavior', () => {
     expect(fallback.name).toBe('large.png'); expect(fallback.type).toBe('image/png');
   });
 
-  it('inserts the selected emoji at the current cursor position', async () => {
-    // MSG-6i: the Composer's own picker is now a wider curated grid
-    // (IconButton per emoji), decoupled from ReactionBar's 5-entry
-    // QUICK_EMOJIS -- role is "button", not "menuitem".
-    renderComposer(); fireEvent.change(messageInput(), { target: { value: 'abCD' } });
-    messageInput().setSelectionRange(2, 2);
-    fireEvent.click(screen.getByRole('button', { name: 'MessagingComposer.ADD_EMOJI' }));
-    fireEvent.click(await screen.findByRole('button', { name: '👍' }));
-    await waitFor(() => expect(messageInput().value).toBe('ab👍CD'));
+  it('has no emoji choice, and keeps typed emojis as they are', async () => {
+    const api = makeApi(); renderComposer(api);
+    fireEvent.click(screen.getByRole('button', { name: 'MessagingComposer.ADD' }));
+    expect(screen.queryByRole('button', { name: 'MessagingComposer.ADD_EMOJI' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'MessagingComposer.ADD_EMOJI' })).toBeNull();
+    fireEvent.keyDown(document.activeElement || document.body, { key: 'Escape' });
+    fireEvent.change(messageInput(), { target: { value: 'ab👍CD' } });
+    fireEvent.click(screen.getByRole('button', { name: 'MessagingComposer.SEND' }));
+    await waitFor(() => expect(api.createMessage).toHaveBeenCalledTimes(1));
+    expect(api.createMessage.mock.calls[0][1].body).toBe('ab👍CD');
   });
 
-  it('disables poll composing while an image is staged and resets drafts for a new conversation', async () => {
+  it('keeps the draft and staged files of each chat apart and restores them after changing chats', async () => {
     const api = makeApi(); const view = renderComposer(api, 7);
+    const show = (id) => view.rerender(<MessagingProvider api={api} active={false}><Composer conversationId={id} /></MessagingProvider>);
     fireEvent.change(attachmentInput(), { target: { files: [imageFile()] } });
-    expect(screen.getByRole('button', { name: 'MessagingPoll.CREATE' }).disabled).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'MessagingComposer.REMOVE_ATTACHMENT:photo.png' }));
-    expect(screen.getByRole('button', { name: 'MessagingPoll.CREATE' }).disabled).toBe(false);
     fireEvent.change(messageInput(), { target: { value: 'unsent draft' } });
-    view.rerender(<MessagingProvider api={api} active={false}><Composer conversationId={8} /></MessagingProvider>);
+    show(8);
     await waitFor(() => expect(messageInput().value).toBe(''));
+    expect(screen.queryByRole('img', { name: 'photo.png' })).toBeNull();
+    show(7);
+    expect(messageInput().value).toBe('unsent draft');
+    expect(screen.getByRole('img', { name: 'photo.png' })).toBeTruthy();
+  });
+
+  it('keeps files and text after a failed upload and retries with the same request id', async () => {
+    const api = makeApi(); api.uploadAttachments.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ id: 2, conversation_id: 7 });
+    renderComposer(api);
+    fireEvent.change(attachmentInput(), { target: { files: [imageFile()] } });
+    fireEvent.change(messageInput(), { target: { value: 'with photo' } });
+    fireEvent.click(screen.getByRole('button', { name: 'MessagingComposer.SEND' }));
+    await screen.findByRole('alert');
+    expect(screen.getByRole('img', { name: 'photo.png' })).toBeTruthy();
+    expect(messageInput().value).toBe('with photo');
+    const first = api.uploadAttachments.mock.calls[0][1].get('client_request_id');
+    fireEvent.click(screen.getByRole('button', { name: 'MessagingComposer.RETRY' }));
+    await waitFor(() => expect(api.uploadAttachments).toHaveBeenCalledTimes(2));
+    expect(api.uploadAttachments.mock.calls[1][1].get('client_request_id')).toBe(first);
+    await waitFor(() => expect(screen.queryByRole('img', { name: 'photo.png' })).toBeNull());
   });
 });

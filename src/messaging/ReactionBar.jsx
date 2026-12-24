@@ -2,21 +2,25 @@ import { Alert, Chip, Stack } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { extractApiErrorMessage, useMessaging } from './MessagingProvider';
+import { extractApiErrorMessage, useOptionalMessaging } from './MessagingProvider';
 
-export const QUICK_EMOJIS = ['👍', '❤️', '😂', '🎉', '👀'];
+/** The one reaction a person sends: a thumb. There is no row of emojis to choose from. */
+export const REACTION_EMOJI = '👍';
 
-/** Compact aggregate reactions; MessageBubble opens the quick picker from its action menu. */
+/**
+ * Reactions under a bubble: emoji and count, the own one marked and taken back by a tap.
+ * Reactions of earlier times (any emoji) are shown the same way. `expanded` and
+ * `onExpandedChange` are still accepted but have no effect: the menu of the message
+ * offers the thumb.
+ */
+// eslint-disable-next-line no-unused-vars
 export function ReactionBar({ message, expanded = false, onExpandedChange, sx }) {
   const { t } = useTranslation();
-  const { toggleReaction } = useMessaging();
+  // A bubble used without a provider shows its reactions but cannot change them.
+  const toggleReaction = useOptionalMessaging()?.toggleReaction;
   const [error, setError] = useState(null);
-  // Tracks in-flight emoji toggles for this message so a rapid double-click
-  // can't fire two concurrent requests for the same emoji — toggleReaction's
-  // rollback-on-failure reverts to a pre-optimistic snapshot, which would
-  // silently discard a second, already-succeeded change if both were in
-  // flight. Disabling the chip while its own request is pending removes the
-  // race instead of trying to make concurrent toggles safe.
+  // Tracks in-flight toggles for this message so a rapid double-click can't fire two
+  // concurrent requests for the same emoji (the rollback of the first would discard the second).
   const [pending, setPending] = useState(() => new Set());
   const reactions = message?.reactions || [];
   const react = async (emoji, active = false) => {
@@ -27,17 +31,11 @@ export function ReactionBar({ message, expanded = false, onExpandedChange, sx })
     catch (reactionError) { setError(t('MessagingReactions.ERROR', { message: extractApiErrorMessage(reactionError) })); }
     finally { setPending((current) => { const next = new Set(current); next.delete(emoji); return next; }); }
   };
+  if (!reactions.length && !error) return null;
   return <Stack spacing={0.5} aria-label={t('MessagingReactions.LABEL')} sx={sx}>
     {reactions.length > 0 && <Stack direction="row" spacing={0.5} flexWrap="wrap">
-      {reactions.map((reaction) => <Chip key={reaction.emoji} size="small" disabled={pending.has(reaction.emoji)} color={reaction.reacted ? 'primary' : 'default'} label={`${reaction.emoji} ${reaction.count || 0}`} onClick={() => react(reaction.emoji, Boolean(reaction.reacted))} aria-label={t('MessagingReactions.TOGGLE', { emoji: reaction.emoji, count: reaction.count || 0 })} />)}
+      {reactions.map((reaction) => <Chip key={reaction.emoji} size="small" disabled={!toggleReaction || pending.has(reaction.emoji)} color={reaction.reacted ? 'primary' : 'default'} label={`${reaction.emoji} ${reaction.count || 0}`} onClick={() => react(reaction.emoji, Boolean(reaction.reacted))} aria-pressed={Boolean(reaction.reacted)} aria-label={t('MessagingReactions.TOGGLE', { emoji: reaction.emoji, count: reaction.count || 0 })} />)}
     </Stack>}
-    {expanded && <Stack direction="row" spacing={0.25} flexWrap="wrap">{QUICK_EMOJIS.map((emoji) => {
-      // A quick-emoji already reflected in the aggregate row must toggle it
-      // off, not re-add it — otherwise clicking an already-reacted emoji here
-      // optimistically double-increments the count before the API call.
-      const existing = reactions.find((reaction) => reaction.emoji === emoji);
-      return <Chip key={emoji} size="small" disabled={pending.has(emoji)} color={existing?.reacted ? 'primary' : 'default'} label={emoji} onClick={() => { react(emoji, Boolean(existing?.reacted)); onExpandedChange?.(false); }} />;
-    })}</Stack>}
     {error && <Alert severity="error" role="alert">{error}</Alert>}
   </Stack>;
 }

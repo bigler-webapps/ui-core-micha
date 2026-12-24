@@ -23,14 +23,24 @@ afterEach(() => { cleanup(); realtimeSubscribers.clear(); });
 
 describe('last-message preview and conversation reorder', () => {
   it('moves a conversation to the top and updates its preview from a server-shaped conversation_upsert frame', async () => {
+    // After a conversation_upsert the provider reads the first page of chats again, so the
+    // second answer carries the newer data the server would now give.
     const api = {
-      listConversations: vi.fn().mockResolvedValue({
-        results: [
-          { id: 1, title: 'Older', last_message_at: '2026-07-31T09:00:00Z', last_message: { excerpt: 'Old preview' } },
-          { id: 2, title: 'Newer', last_message_at: '2026-07-31T10:00:00Z', last_message: { excerpt: 'Newer preview' } },
-        ],
-        next_cursor: null,
-      }),
+      listConversations: vi.fn()
+        .mockResolvedValueOnce({
+          results: [
+            { id: 1, title: 'Older', last_message_at: '2026-07-31T09:00:00Z', last_message: { excerpt: 'Old preview' } },
+            { id: 2, title: 'Newer', last_message_at: '2026-07-31T10:00:00Z', last_message: { excerpt: 'Newer preview' } },
+          ],
+          next_cursor: null,
+        })
+        .mockResolvedValue({
+          results: [
+            { id: 1, title: 'Older', last_message_at: '2026-07-31T12:00:00Z', last_message: { excerpt: 'Fresh reply' } },
+            { id: 2, title: 'Newer', last_message_at: '2026-07-31T10:00:00Z', last_message: { excerpt: 'Newer preview' } },
+          ],
+          next_cursor: null,
+        }),
       getUnreadCount: vi.fn().mockResolvedValue({ unread_count: 0, by_conversation: {} }),
       listMessages: vi.fn().mockResolvedValue({ results: [] }),
     };

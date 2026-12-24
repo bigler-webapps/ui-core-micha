@@ -1,36 +1,31 @@
-import { Alert, Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, ButtonBase, IconButton, Paper, Stack, TextField, Typography } from '@mui/material';
+import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import { alpha } from '@mui/material/styles';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AttachmentList } from './AttachmentList';
 import { extractApiErrorMessage, useOptionalMessaging } from './MessagingProvider';
-import { ReactionBar } from './ReactionBar';
+import { DeleteMessageDialog, MessageMenu } from './MessageMenu';
+import { REACTION_EMOJI, ReactionBar } from './ReactionBar';
 import { PollCard } from './PollCard';
+import { ReadersDialog } from './ReadTicks';
+import { ReadStatusContext } from './useReadStatusBatch';
 import { linkifyText } from './linkifyText';
+import { hasOwnReaction, messageMenuActions } from './messageMenuModel';
+import { isOwnMessage } from './messageTimeline';
 
 export const MESSAGE_BUBBLE_ROOT_SX = {
   position: 'relative',
   p: 1.25,
   minWidth: 0,
   overflowWrap: 'anywhere',
-  '& .message-actions': {
-    opacity: 0,
-    pointerEvents: 'none',
-    transition: 'opacity 120ms ease-in-out',
-  },
-  '&:hover .message-actions, &:focus-within .message-actions, &[data-actions-visible="true"] .message-actions': {
-    opacity: 1,
-    pointerEvents: 'auto',
-  },
 };
 export const MESSAGE_BUBBLE_ACTION_SX = {
-  position: 'absolute',
-  top: -12,
-  right: -12,
-  bgcolor: 'background.paper',
-  boxShadow: 1,
+  flexShrink: 0,
 };
+
+const LONG_PRESS_MS = 500;
 
 function senderName(message) {
   return message.sender?.display_name || message.sender?.username || message.sender_name || message.sender?.name;
@@ -52,132 +47,185 @@ function quoteLabel(message, t) {
   return message.attachments?.length ? t('MessagingThread.QUOTE_ATTACHMENT') : '';
 }
 
-/** Provider-backed timeline collaborator, including per-message mutations. */
-export function MessageBubble({ message, replyTo, conversation, onReply, onJumpToMessage, onAnnouncementLink, canModerateMessages = false, children }) {
+/**
+ * Provider-backed timeline collaborator, including per-message mutations.
+ * The menu button is always visible (touch, mouse, keyboard); a right click or a long
+ * press opens the same menu.
+ */
+export function MessageBubble({ message, replyTo, conversation, onReply, onJumpToMessage, onAnnouncementLink, canModerateMessages = false, showSenderName, highlighted = false, children }) {
   const { t, i18n } = useTranslation();
   const messaging = useOptionalMessaging();
-  const { currentUser, editMessage, removeMessage } = messaging || {};
+  const { currentUser, editMessage, removeMessage, toggleReaction, closeConversationPoll } = messaging || {};
+  const batch = useContext(ReadStatusContext);
   const deleted = Boolean(message.deleted_at);
   const attachments = message.attachments || [];
-  const isOwn = Boolean(currentUser?.id) && message.sender?.id === currentUser.id;
-  const canAct = !deleted && message.kind !== 'poll' && (isOwn || canModerateMessages);
-  const canOpenMenu = !deleted;
-  const reactions = message.reactions || [];
+  const isOwn = isOwnMessage(message, currentUser?.id);
+  const quote = !replyTo && !deleted ? message.quote : null;
+  const quoteSender = quote ? (isOwnMessage({ sender_id: quote.sender_id, sender: quote.sender }, currentUser?.id) ? t('MessagingThread.YOU') : (quote.sender?.display_name || t('MessagingThread.UNKNOWN_SENDER'))) : null;
+  const quoteText = quote ? (quote.deleted ? t('MessagingThread.DELETED') : (quote.excerpt || t('MessagingThread.QUOTE_ATTACHMENT'))) : '';
+  // An announcement is a card over the full width with its own head line (author, icon).
+  const isAnnouncement = !deleted && message.kind === 'announcement';
+  const nameVisible = !isAnnouncement && (showSenderName ?? conversation?.kind !== 'direct');
+  const announcementAuthor = isOwn ? t('MessagingAnnouncement.FROM_SELF') : t('MessagingAnnouncement.FROM', { name: senderName(message) || t('MessagingThread.UNKNOWN_SENDER') });
+  // The server sends the field to everybody; who reads it is decided here (those who announce).
+  const mailed = isAnnouncement && message.mail_requested === true && (isOwn || conversation?.can_announce === true);
+  const readStatus = batch?.statuses?.[message.id];
+  const canSeeReaders = Boolean(messaging) && conversation?.kind !== 'direct' && (typeof readStatus?.read_count === 'number' || conversation?.can_see_read_receipts === true);
+  const ownReaction = hasOwnReaction(message);
+  const menuActions = messageMenuActions({
+    message, conversation, own: isOwn, canModerate: canModerateMessages, userId: currentUser?.id,
+    canReply: Boolean(onReply), canReact: Boolean(toggleReaction), canSeeReaders,
+  });
+  const canOpenMenu = !deleted && menuActions.length > 0;
   const hasMeta = Boolean(message.created_at || (message.edited_at && !deleted) || children);
   const [menuAnchor, setMenuAnchor] = useState(null);
-  const [actionsVisible, setActionsVisible] = useState(false);
-  const [reactionPickerVisible, setReactionPickerVisible] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.body || '');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [readersOpen, setReadersOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
-  const bubbleRef = useRef(null);
+  const menuButtonRef = useRef(null);
+  const articleRef = useRef(null);
+  const editFieldRef = useRef(null);
+  // What has to take focus once the menu / the delete window finished closing (their own
+  // focus return would otherwise overrule it).
+  const focusAfterExitRef = useRef(null);
+  const pressTimer = useRef(null);
   useEffect(() => {
-    if (deleted) {
-      setEditing(false); setConfirmingDelete(false); setMenuAnchor(null); setReactionPickerVisible(false);
-    }
+    if (deleted) { clearTimeout(pressTimer.current); setEditing(false); setConfirmingDelete(false); setMenuAnchor(null); setReadersOpen(false); }
   }, [deleted]);
-  // The touch/tap reveal is a one-way state flip with no dismiss path of its
-  // own (unlike hover/focus, which un-reveal on mouseleave/blur automatically)
-  // — without this, any ordinary tap on the bubble (selecting text, opening a
-  // poll option, following the reply quote) would leave the overflow icon
-  // permanently visible, contradicting the at-rest "no visible affordance"
-  // requirement. Dismiss on any pointerdown outside this message's own DOM
-  // subtree (bubbleRef spans the Paper plus the reaction-picker sibling, so
-  // interacting with either never counts as "outside"); a pointerdown that
-  // lands on the Menu/Dialog portals does count as outside, but that's
-  // harmless — they already close themselves via their own handlers on the
-  // same interaction.
-  useEffect(() => {
-    if (!actionsVisible) return undefined;
-    const dismissIfOutside = (event) => {
-      if (bubbleRef.current && !bubbleRef.current.contains(event.target)) {
-        setActionsVisible(false);
-      }
-    };
-    document.addEventListener('pointerdown', dismissIfOutside, true);
-    return () => document.removeEventListener('pointerdown', dismissIfOutside, true);
-  }, [actionsVisible]);
+  useEffect(() => () => clearTimeout(pressTimer.current), []);
   const closeMenu = () => setMenuAnchor(null);
-  const revealActions = () => setActionsVisible(true);
-  const openMenu = (event) => { event.preventDefault(); revealActions(); setMenuAnchor(event.currentTarget); };
-  const startEdit = () => { setDraft(message.body || ''); setEditing(true); closeMenu(); };
-  const startReply = () => { onReply?.(message); closeMenu(); };
-  const startReact = () => { setReactionPickerVisible(true); closeMenu(); };
+  const focusMenuButton = () => { setTimeout(() => menuButtonRef.current?.focus(), 0); };
+  const openMenuAt = (anchor) => { if (canOpenMenu && anchor) setMenuAnchor(anchor); };
+  const openMenu = (event) => { event.preventDefault(); openMenuAt(menuButtonRef.current || event.currentTarget); };
+  // A right click on a link or on selected text keeps the browser's own menu (open link, copy).
+  const openContextMenu = (event) => {
+    if (event.target?.closest?.('a')) return;
+    if (globalThis.getSelection?.()?.toString()) return;
+    openMenu(event);
+  };
+  // The menu and the delete window each take only their own step: the menu may finish closing
+  // after the delete was confirmed and must not move focus behind the open window.
+  const takeFocusStep = (step) => {
+    if (focusAfterExitRef.current !== step) return false;
+    focusAfterExitRef.current = null;
+    return true;
+  };
+  const focusAfterMenu = () => { if (takeFocusStep('edit')) editFieldRef.current?.focus(); };
+  // The menu button is gone with the message's text: the timeline is the place to continue from.
+  const focusAfterDelete = () => { if (takeFocusStep('timeline')) articleRef.current?.closest('[role="region"]')?.focus?.(); };
+  const startPress = (event) => {
+    clearTimeout(pressTimer.current);
+    if (event.target?.closest?.('a, button, input, label, textarea')) return;
+    pressTimer.current = setTimeout(() => openMenuAt(menuButtonRef.current), LONG_PRESS_MS);
+  };
+  const cancelPress = () => clearTimeout(pressTimer.current);
   const saveEdit = async () => {
     setSaving(true); setError(null);
-    try { await editMessage?.(message.id, { body: draft.trim() }); setEditing(false); }
+    try { await editMessage?.(message.id, { body: draft.trim() }); setEditing(false); focusMenuButton(); }
     catch (saveError) { setError(t('MessagingActions.EDIT_ERROR', { message: extractApiErrorMessage(saveError) })); } finally { setSaving(false); }
   };
   const confirmDelete = async () => {
     setSaving(true); setError(null);
+    // Set before the answer: the message turning deleted closes the window by itself.
+    focusAfterExitRef.current = 'timeline';
     try { await removeMessage?.(message.id); setConfirmingDelete(false); }
-    catch (deleteError) { setError(t('MessagingActions.DELETE_ERROR', { message: extractApiErrorMessage(deleteError) })); } finally { setSaving(false); }
+    catch (deleteError) { focusAfterExitRef.current = null; setConfirmingDelete(false); setError(t('MessagingActions.DELETE_ERROR', { message: extractApiErrorMessage(deleteError) })); focusMenuButton(); } finally { setSaving(false); }
   };
   const copyMessage = async () => {
-    closeMenu();
-    try { await navigator.clipboard.writeText(message.body || ''); }
+    try { await navigator.clipboard.writeText(message.body || message.title || message.poll?.question || ''); }
     catch (copyError) { setError(t('MessagingActions.COPY_ERROR', { message: extractApiErrorMessage(copyError) })); }
   };
+  const react = async () => {
+    try { await toggleReaction(message.id, REACTION_EMOJI, ownReaction); }
+    catch (reactionError) { setError(t('MessagingReactions.ERROR', { message: extractApiErrorMessage(reactionError) })); }
+  };
+  const endPoll = async () => {
+    try { await closeConversationPoll(message.id, message.poll); }
+    catch (closeError) { setError(t('MessagingPoll.CLOSE_ERROR', { message: extractApiErrorMessage(closeError) })); }
+  };
+  const select = (key) => {
+    closeMenu();
+    if (key === 'reply') { onReply?.(message); return; }
+    if (key === 'react') { react(); focusMenuButton(); return; }
+    if (key === 'copy') { copyMessage(); return; }
+    if (key === 'readers') { setReadersOpen(true); return; }
+    if (key === 'edit') { setDraft(message.body || ''); setEditing(true); focusAfterExitRef.current = 'edit'; return; }
+    if (key === 'endPoll') { endPoll(); focusMenuButton(); return; }
+    if (key === 'delete') setConfirmingDelete(true);
+  };
   return (
-    <Box ref={bubbleRef} component="article" data-message-id={message.id} data-message-side={isOwn ? 'own' : 'incoming'} aria-label={t('MessagingThread.MESSAGE')} sx={{ alignSelf: isOwn ? 'flex-end' : 'flex-start', width: 'fit-content', maxWidth: 'min(75%, 680px)', minWidth: 0 }}>
-      <Paper
-        variant="outlined"
-        data-actions-visible={actionsVisible || undefined}
-        onClick={revealActions}
-        onContextMenu={canOpenMenu ? openMenu : undefined}
-        sx={[
-          MESSAGE_BUBBLE_ROOT_SX,
-          {
-            bgcolor: isOwn ? (theme) => alpha(theme.palette.primary.light, 0.24) : 'background.paper',
-            borderColor: isOwn ? (theme) => alpha(theme.palette.primary.main, 0.35) : 'divider',
-          },
-        ]}
-      >
-        {canOpenMenu && <IconButton className="message-actions" size="small" aria-label={t('MessagingActions.MENU')} onClick={openMenu} sx={MESSAGE_BUBBLE_ACTION_SX}><MoreVertIcon fontSize="small" /></IconButton>}
-        <Stack spacing={0.75}>
-          {replyTo && <ButtonBase type="button" onClick={() => onJumpToMessage?.(replyTo.id)} sx={{ display: 'block', width: '100%', px: 0.75, py: 0.5, textAlign: 'left', borderLeft: 3, borderColor: 'primary.main', bgcolor: 'action.hover', borderRadius: 0.5 }}>
-            <Stack spacing={0} alignItems="flex-start">
-              <Typography variant="caption" color="text.secondary">{t('MessagingThread.REPLY_TO', { sender: senderName(replyTo) || t('MessagingThread.UNKNOWN_SENDER') })}</Typography>
-              <Typography variant="caption" color="text.secondary">{quoteLabel(replyTo, t)}</Typography>
-            </Stack>
-          </ButtonBase>}
-          {conversation?.kind !== 'direct' && <Typography variant="subtitle2">{senderName(message) || t('MessagingThread.UNKNOWN_SENDER')}</Typography>}
-          {!deleted && message.kind === 'announcement' && message.title && <Typography variant="subtitle1" fontWeight={700}>{message.title}</Typography>}
-          {!deleted && message.kind === 'announcement' && message.link_target && onAnnouncementLink && <Button type="button" size="small" onClick={() => onAnnouncementLink(message.link_target)}>{t('MessagingAnnouncement.OPEN_LINK')}</Button>}
-          {error && <Alert severity="error" role="alert">{error}</Alert>}
-          {editing ? <Stack spacing={0.75}><TextField label={t('MessagingActions.EDIT')} value={draft} onChange={(event) => setDraft(event.target.value)} multiline minRows={2} autoFocus disabled={saving} /><Stack direction="row" spacing={1}><Button type="button" onClick={saveEdit} disabled={saving}>{t('MessagingActions.SAVE')}</Button><Button type="button" onClick={() => setEditing(false)} disabled={saving}>{t('MessagingActions.CANCEL')}</Button></Stack></Stack> : <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{deleted ? t('MessagingThread.DELETED') : linkifyText((message.kind === 'announcement' ? message.body : (message.body || message.title)) || '')}</Typography>}
-          {!deleted && <Stack spacing={0.75}>
-            {attachments.length > 0 && <AttachmentList attachments={attachments} />}
-            {message.poll && <PollCard message={message} />}
-          </Stack>}
-          {hasMeta && <Stack data-testid="message-meta" direction="row" spacing={0.5} justifyContent="flex-end" alignItems="center" flexWrap="wrap" sx={{ color: 'text.disabled', minWidth: 0, '& .MuiSvgIcon-root': { fontSize: '1rem' } }}>
-            {message.created_at && <Typography component="span" variant="caption" color="inherit" sx={{ whiteSpace: 'nowrap' }}>{new Date(message.created_at).toLocaleTimeString(i18n?.language, { hour: '2-digit', minute: '2-digit' })}</Typography>}
-            {message.edited_at && !deleted && <Typography component="span" variant="caption" color="inherit">{t('MessagingThread.EDITED')}</Typography>}
-            {children}
-          </Stack>}
-        </Stack>
-      </Paper>
-      {/* A small positive gap, not the negative-margin "peek from the bottom
-          edge" trick this used to have -- that pull was tuned against a
-          plain text line and read as an unnatural collision once the
-          bubble's actual bottom content became variable (an attachment
-          row's bordered Button, or MSG-6g's poll bars), both visually
-          boxier than text and closer to the bubble's edge. */}
-      {!deleted && (reactions.length > 0 || reactionPickerVisible) && <ReactionBar message={message} expanded={reactionPickerVisible} onExpandedChange={setReactionPickerVisible} sx={{ mt: 0.5, ml: 0.75 }} />}
-      <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={closeMenu}>
-        <MenuItem onClick={startReply}>{t('MessagingThread.REPLY')}</MenuItem>
-        <MenuItem onClick={startReact}>{t('MessagingReactions.ADD')}</MenuItem>
-        {canAct && <MenuItem onClick={startEdit}>{t('MessagingActions.EDIT')}</MenuItem>}
-        {canAct && <MenuItem onClick={() => { setConfirmingDelete(true); closeMenu(); }}>{t('MessagingActions.DELETE')}</MenuItem>}
-        <MenuItem onClick={copyMessage}>{t('MessagingActions.COPY')}</MenuItem>
-      </Menu>
-      <Dialog open={confirmingDelete} onClose={() => !saving && setConfirmingDelete(false)}>
-        <DialogTitle>{t('MessagingActions.DELETE_CONFIRM_TITLE')}</DialogTitle>
-        <DialogContent>{t('MessagingActions.DELETE_CONFIRM_BODY')}</DialogContent>
-        <DialogActions><Button onClick={() => setConfirmingDelete(false)} disabled={saving}>{t('MessagingActions.CANCEL')}</Button><Button onClick={confirmDelete} disabled={saving} color="error">{t('MessagingActions.DELETE')}</Button></DialogActions>
-      </Dialog>
+    <Box component="article" ref={articleRef} data-message-id={message.id} data-message-side={isOwn ? 'own' : 'incoming'} data-highlighted={highlighted || undefined} aria-label={t('MessagingThread.MESSAGE')} sx={isAnnouncement ? { alignSelf: 'stretch', width: '100%', minWidth: 0 } : { alignSelf: isOwn ? 'flex-end' : 'flex-start', width: 'fit-content', maxWidth: { xs: '86%', sm: '78%' }, minWidth: 0 }}>
+      <Stack direction={isOwn && !isAnnouncement ? 'row-reverse' : 'row'} alignItems="flex-start" spacing={0.25}>
+        <Paper
+          variant="elevation"
+          elevation={0}
+          onContextMenu={canOpenMenu ? openContextMenu : undefined}
+          onTouchStart={canOpenMenu ? startPress : undefined}
+          onTouchEnd={cancelPress}
+          onTouchMove={cancelPress}
+          onTouchCancel={cancelPress}
+          sx={[
+            MESSAGE_BUBBLE_ROOT_SX,
+            {
+              flex: '1 1 auto',
+              bgcolor: highlighted
+                ? (theme) => alpha(theme.palette.primary.main, 0.22)
+                : (isAnnouncement ? 'background.paper' : (isOwn ? (theme) => alpha(theme.palette.primary.light, 0.24) : 'background.subtle')),
+              ...(isAnnouncement ? { border: 1, borderColor: 'primary.main' } : {}),
+              borderRadius: '12px',
+              transition: 'background-color 300ms ease-in-out',
+            },
+          ]}
+        >
+          <Stack spacing={0.75}>
+            {nameVisible && <Typography variant="subtitle2">{senderName(message) || t('MessagingThread.UNKNOWN_SENDER')}</Typography>}
+            {replyTo && <ButtonBase type="button" onClick={() => onJumpToMessage?.(replyTo.id)} sx={{ display: 'block', width: '100%', px: 0.75, py: 0.5, textAlign: 'left', borderLeft: 3, borderColor: 'primary.main', bgcolor: 'action.hover', borderRadius: 0.5 }}>
+              <Stack spacing={0} alignItems="flex-start">
+                <Typography variant="caption" color="text.secondary">{t('MessagingThread.REPLY_TO', { sender: senderName(replyTo) || t('MessagingThread.UNKNOWN_SENDER') })}</Typography>
+                <Typography variant="caption" color="text.secondary">{quoteLabel(replyTo, t)}</Typography>
+              </Stack>
+            </ButtonBase>}
+            {quote && <ButtonBase type="button" aria-label={t('MessagingThread.QUOTE_OPEN', { sender: quoteSender, text: quoteText })} onClick={() => onJumpToMessage?.(quote.id)} sx={{ display: 'block', width: '100%', px: 0.75, py: 0.5, textAlign: 'left', borderLeft: 3, borderColor: 'primary.main', bgcolor: 'action.hover', borderRadius: 0.5, minWidth: 0 }}>
+              <Typography variant="caption" fontWeight={700} component="span" display="block" noWrap>{quoteSender}</Typography>
+              <Typography variant="caption" color="text.secondary" component="span" display="block" noWrap>{quoteText}</Typography>
+            </ButtonBase>}
+            {isAnnouncement && <Stack direction="row" alignItems="center" spacing={0.75} sx={{ color: 'primary.main' }}>
+              <CampaignOutlinedIcon fontSize="small" aria-hidden="true" />
+              <Typography component="span" variant="caption" fontWeight={700} color="inherit">{announcementAuthor}</Typography>
+            </Stack>}
+            {isAnnouncement && message.title && <Typography component="h4" variant="subtitle1" fontWeight={700}>{message.title}</Typography>}
+            {!deleted && message.kind === 'announcement' && message.link_target && onAnnouncementLink && <Button type="button" size="small" onClick={() => onAnnouncementLink(message.link_target)}>{t('MessagingAnnouncement.OPEN_LINK')}</Button>}
+            {error && <Alert severity="error" role="alert">{error}</Alert>}
+            {editing ? <Stack spacing={0.75}><TextField inputRef={editFieldRef} label={t('MessagingActions.EDIT')} value={draft} onChange={(event) => setDraft(event.target.value)} multiline minRows={2} autoFocus disabled={saving} /><Stack direction="row" spacing={1}><Button type="button" onClick={saveEdit} disabled={saving}>{t('MessagingActions.SAVE')}</Button><Button type="button" onClick={() => { setEditing(false); focusMenuButton(); }} disabled={saving}>{t('MessagingActions.CANCEL')}</Button></Stack></Stack> : <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{deleted ? t('MessagingThread.DELETED') : linkifyText((message.kind === 'announcement' ? message.body : (message.body || message.title)) || '')}</Typography>}
+            {!deleted && <Stack spacing={0.75}>
+              {attachments.length > 0 && <AttachmentList attachments={attachments} />}
+              {message.poll && <PollCard message={message} />}
+            </Stack>}
+            {(hasMeta || mailed) && <Stack data-testid="message-meta" direction="row" spacing={0.5} justifyContent={mailed ? 'space-between' : 'flex-end'} alignItems="center" flexWrap="wrap" sx={{ color: 'text.secondary', minWidth: 0, '& .MuiSvgIcon-root': { fontSize: '1rem' } }}>
+              {mailed && <Typography component="span" variant="caption" color="inherit">{t('MessagingAnnouncement.MAILED')}</Typography>}
+              {message.edited_at && !deleted && <Typography component="span" variant="caption" color="inherit">{t('MessagingThread.EDITED')}</Typography>}
+              {children}
+              {message.created_at && <Typography component="span" variant="caption" color="inherit" sx={{ whiteSpace: 'nowrap' }}>{new Date(message.created_at).toLocaleTimeString(i18n?.language, { hour: '2-digit', minute: '2-digit' })}</Typography>}
+            </Stack>}
+          </Stack>
+        </Paper>
+        {canOpenMenu && <IconButton ref={menuButtonRef} size="small" aria-label={t('MessagingActions.MENU')} aria-haspopup="menu" aria-expanded={Boolean(menuAnchor)} onClick={openMenu} sx={MESSAGE_BUBBLE_ACTION_SX}><MoreVertIcon fontSize="small" color="action" /></IconButton>}
+      </Stack>
+      {!deleted && <ReactionBar message={message} sx={{ mt: 0.5, ml: 0.75 }} />}
+      <MessageMenu anchorEl={menuAnchor} onClose={closeMenu} actions={menuActions} onSelect={select} ownReaction={ownReaction} onExited={focusAfterMenu} />
+      <DeleteMessageDialog
+        open={confirmingDelete}
+        announcement={message.kind === 'announcement'}
+        mailSent={message.mail_requested === true}
+        busy={saving}
+        onCancel={() => { setConfirmingDelete(false); focusMenuButton(); }}
+        onConfirm={confirmDelete}
+        onExited={focusAfterDelete}
+      />
+      {readersOpen && <ReadersDialog open={readersOpen} onClose={() => { setReadersOpen(false); focusMenuButton(); }} messageId={message.id} message={message} conversation={conversation} />}
     </Box>
   );
 }

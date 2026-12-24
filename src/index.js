@@ -138,6 +138,7 @@ export { getNotificationFeed, getUnreadCount, markNotifications } from './notifi
 export * from './messaging/api';
 export { MessagingProvider, useMessaging } from './messaging/MessagingProvider';
 export { ConversationList } from './messaging/ConversationList';
+export { ConversationRow } from './messaging/ConversationRow';
 export { ConversationLaunchers } from './messaging/ConversationLaunchers';
 export { DirectMessageLauncher } from './messaging/DirectMessageLauncher';
 export { Thread } from './messaging/Thread';

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key, options) => options && Object.keys(options).length ? `${key}:${JSON.stringify(options)}` : key }) }));
 
@@ -15,6 +15,7 @@ vi.mock('../src/notifications/realtime', () => ({
 function dispatchMessagingFrame(frame) { realtimeSubscribers.get('messaging')?.(frame); }
 
 import { AuthContext } from '../src/auth/AuthContext';
+import { MessageBubble } from '../src/messaging/MessageBubble';
 import { PollCard } from '../src/messaging/PollCard';
 import { MessagingProvider, useMessaging } from '../src/messaging/MessagingProvider';
 
@@ -55,9 +56,18 @@ function ConnectedPollCard({ messageId }) {
 afterEach(() => { cleanup(); realtimeSubscribers.clear(); });
 
 describe('poll rendering against the real server contract', () => {
-  it('renders question, options and proportional vote counts from a server-shaped payload', () => {
-    // totalVotes = 2 + 1 = 3 -> Library 67%, Cafe 33%.
+  it('shows no numbers or bars before the own vote, and no results for a poll that was not voted on', () => {
     render(<MessagingProvider api={baseApi()} active={false}><PollCard message={{ id: 'msg-1', poll: serverPoll() }} /></MessagingProvider>);
+    expect(screen.getByText('Where should we meet?')).toBeTruthy();
+    expect(screen.getByText('Library')).toBeTruthy();
+    expect(screen.queryByText(/MessagingPoll\.OPTION_RESULT/)).toBeNull();
+    expect(screen.queryByRole('progressbar', { hidden: true })).toBeNull();
+    expect(screen.getByText(/MessagingPoll\.FOOT_OPEN/)).toBeTruthy();
+  });
+
+  it('renders question, options and proportional vote counts after the own vote', () => {
+    // 3 distinct respondents -> Library 67%, Cafe 33%.
+    render(<MessagingProvider api={baseApi()} active={false}><PollCard message={{ id: 'msg-1', poll: serverPoll({ voted_option_ids: ['opt-a'] }) }} /></MessagingProvider>);
     expect(screen.getByText('Where should we meet?')).toBeTruthy();
     expect(screen.getByText('Library')).toBeTruthy();
     expect(screen.getByText(/MessagingPoll\.OPTION_RESULT.*"count":2.*"percent":67/)).toBeTruthy();
@@ -104,28 +114,68 @@ describe('poll rendering against the real server contract', () => {
     expect(screen.getAllByRole('radio')[0].checked).toBe(true);
   });
 
-  it('grants close only to the poll creator (created_by_id) or a host override, never a guess from an object shape', () => {
+  it('offers "end poll" in the menu of the message only to the poll creator or a moderator, and ends it', async () => {
     const poll = serverPoll({ created_by_id: 'user-9' });
-    const { rerender } = render(<AuthContext.Provider value={{ user: { id: 'user-9' } }}><MessagingProvider api={baseApi()} active={false}><PollCard message={{ id: 'msg-1', poll }} /></MessagingProvider></AuthContext.Provider>);
-    expect(screen.getByRole('button', { name: 'MessagingPoll.CLOSE' })).toBeTruthy();
-    rerender(<AuthContext.Provider value={{ user: { id: 'user-2' } }}><MessagingProvider api={baseApi()} active={false}><PollCard message={{ id: 'msg-1', poll }} /></MessagingProvider></AuthContext.Provider>);
-    expect(screen.queryByRole('button', { name: 'MessagingPoll.CLOSE' })).toBeNull();
-    rerender(<AuthContext.Provider value={{ user: { id: 'user-2' } }}><MessagingProvider api={baseApi()} active={false}><PollCard canClose message={{ id: 'msg-1', poll }} /></MessagingProvider></AuthContext.Provider>);
-    expect(screen.getByRole('button', { name: 'MessagingPoll.CLOSE' })).toBeTruthy();
+    const message = { id: 'msg-1', kind: 'poll', sender: { id: 'user-9' }, poll };
+    const bubble = (userId, api, canModerateMessages = false) => <AuthContext.Provider value={{ user: { id: userId } }}><MessagingProvider api={api} active={false}><MessageBubble message={message} canModerateMessages={canModerateMessages} /></MessagingProvider></AuthContext.Provider>;
+    const closeApi = baseApi({ closePoll: vi.fn().mockResolvedValue({ ...poll, closed_at: '2026-07-31T10:00:00Z' }) });
+    const { rerender } = render(bubble('user-9', closeApi));
+    fireEvent.click(screen.getByRole('button', { name: 'MessagingActions.MENU' }));
+    expect(screen.getByRole('menuitem', { name: 'MessagingActions.END_POLL' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'MessagingActions.END_POLL' }));
+    await waitFor(() => expect(closeApi.closePoll).toHaveBeenCalledWith('poll-1'));
+    rerender(bubble('user-2', baseApi()));
+    // Not the creator: the menu still has Copy, but no way to end the poll.
+    fireEvent.click(screen.getByRole('button', { name: 'MessagingActions.MENU' }));
+    expect(screen.queryByRole('menuitem', { name: 'MessagingActions.END_POLL' })).toBeNull();
   });
 
-  it('disables voting once the poll is closed and shows a closed indicator, not merely a missing button', () => {
-    // With no separate submit button (MSG-6g), "closed" can no longer be
-    // inferred from its absence -- must be an explicit, visible indicator.
+  it('shows no "end poll" for a poll that is already closed', () => {
+    const message = { id: 'msg-1', kind: 'poll', sender: { id: 'user-9' }, poll: serverPoll({ created_by_id: 'user-9', closed_at: '2026-07-31T10:00:00Z' }) };
+    render(<AuthContext.Provider value={{ user: { id: 'user-9' } }}><MessagingProvider api={baseApi()} active={false}><MessageBubble message={message} /></MessagingProvider></AuthContext.Provider>);
+    fireEvent.click(screen.getByRole('button', { name: 'MessagingActions.MENU' }));
+    expect(screen.queryByRole('menuitem', { name: 'MessagingActions.END_POLL' })).toBeNull();
+  });
+
+  it('disables voting once the poll is closed, shows the results and a foot text instead of a chip', () => {
     const poll = serverPoll({ closed_at: '2026-07-31T10:00:00Z' });
     render(<MessagingProvider api={baseApi()} active={false}><PollCard message={{ id: 'msg-1', poll }} /></MessagingProvider>);
     screen.getAllByRole('radio').forEach((radio) => expect(radio.disabled).toBe(true));
-    expect(screen.getByText('MessagingPoll.CLOSED')).toBeTruthy();
+    expect(screen.getAllByText(/MessagingPoll\.OPTION_RESULT/).length).toBe(2);
+    expect(screen.getByText(/MessagingPoll\.FOOT_CLOSED/)).toBeTruthy();
+    expect(screen.queryByText('MessagingPoll.CLOSED')).toBeNull();
+  });
+
+  it('single choice: a tap votes, a second tap takes it back, a tap on another answer changes the vote', async () => {
+    const votePoll = vi.fn().mockImplementation(async (_id, ids) => ({ ...serverPoll(), voted_option_ids: ids }));
+    render(<MessagingProvider api={baseApi({ votePoll })} active={false}><ConnectedPollCard messageId="msg-1" /></MessagingProvider>);
+    act(() => { dispatchMessagingFrame({ envelope: 'messaging', type: 'message', event_id: 'seed', conversation_id: 'conv-1', message: { id: 'msg-1', conversation_id: 'conv-1', kind: 'poll', poll: serverPoll() } }); });
+    await waitFor(() => expect(screen.getAllByRole('radio').length).toBe(2));
+    fireEvent.click(screen.getAllByRole('radio')[0]);
+    await waitFor(() => expect(votePoll).toHaveBeenLastCalledWith('poll-1', ['opt-a']));
+    await waitFor(() => expect(screen.getAllByText(/MessagingPoll\.OPTION_RESULT/).length).toBe(2));
+    fireEvent.click(screen.getAllByRole('radio')[0]);
+    await waitFor(() => expect(votePoll).toHaveBeenLastCalledWith('poll-1', []));
+    fireEvent.click(screen.getAllByRole('radio')[0]);
+    await waitFor(() => expect(votePoll).toHaveBeenLastCalledWith('poll-1', ['opt-a']));
+    fireEvent.click(screen.getAllByRole('radio')[1]);
+    await waitFor(() => expect(votePoll).toHaveBeenLastCalledWith('poll-1', ['opt-b']));
+  });
+
+  it('several answers allowed: each tap counts by itself', async () => {
+    const votePoll = vi.fn().mockImplementation(async (_id, ids) => ({ ...serverPoll({ allow_multiple: true }), voted_option_ids: ids }));
+    render(<MessagingProvider api={baseApi({ votePoll })} active={false}><PollCard message={{ id: 'msg-1', poll: serverPoll({ allow_multiple: true }) }} /></MessagingProvider>);
+    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+    fireEvent.click(screen.getAllByRole('checkbox')[1]);
+    await waitFor(() => expect(votePoll).toHaveBeenLastCalledWith('poll-1', ['opt-a', 'opt-b']));
+    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+    await waitFor(() => expect(votePoll).toHaveBeenLastCalledWith('poll-1', ['opt-b']));
   });
 
   it('gives the card a minimum width so a short question/option set is not squeezed narrower than comfortable (MSG-6j)', () => {
     render(<MessagingProvider api={baseApi()} active={false}><PollCard message={{ id: 'msg-1', poll: serverPoll() }} /></MessagingProvider>);
     const card = screen.getByLabelText('MessagingPoll.LABEL');
+    // jsdom resolves min() against its 1024px window.
     expect(getComputedStyle(card).minWidth).toBe('260px');
   });
 
@@ -135,7 +185,7 @@ describe('poll rendering against the real server contract', () => {
     // sized around this exact content -- there is never leftover width, so space-between
     // reserved a zero-width gap and the option text ran directly into "2 (100 %)". Must
     // fail if the row's own `spacing` is removed.
-    render(<MessagingProvider api={baseApi()} active={false}><PollCard message={{ id: 'msg-1', poll: serverPoll() }} /></MessagingProvider>);
+    render(<MessagingProvider api={baseApi()} active={false}><PollCard message={{ id: 'msg-1', poll: serverPoll({ voted_option_ids: ['opt-a'] }) }} /></MessagingProvider>);
     const resultText = screen.getByText(/MessagingPoll\.OPTION_RESULT.*"count":2.*"percent":67/);
     expect(getComputedStyle(resultText).marginLeft).not.toBe('0px');
   });

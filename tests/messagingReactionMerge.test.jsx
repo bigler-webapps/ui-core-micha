@@ -14,6 +14,7 @@ vi.mock('../src/notifications/realtime', () => ({
 }));
 function dispatchMessagingFrame(frame) { realtimeSubscribers.get('messaging')?.(frame); }
 
+import { MessageBubble } from '../src/messaging/MessageBubble';
 import { ReactionBar } from '../src/messaging/ReactionBar';
 import { MessagingProvider, useMessaging } from '../src/messaging/MessagingProvider';
 
@@ -30,6 +31,12 @@ function baseApi(overrides = {}) {
 function ConnectedReactionBar({ messageId }) {
   const { cache } = useMessaging();
   return <ReactionBar message={cache.messages[messageId]} expanded />;
+}
+
+function ConnectedBubble({ messageId }) {
+  const { cache } = useMessaging();
+  const message = cache.messages[messageId];
+  return message ? <MessageBubble message={message} /> : null;
 }
 
 afterEach(() => { cleanup(); realtimeSubscribers.clear(); });
@@ -53,14 +60,28 @@ describe('reaction frame/REST merge against the real aggregate-only contract', (
 
   it('the viewer\'s own optimistic reacted flag survives its own REST confirmation, which returns an aggregate-only shape', async () => {
     const api = baseApi({ addReaction: vi.fn().mockResolvedValue({ reactions: [{ emoji: '👍', count: 1 }] }) });
-    render(<MessagingProvider api={api} active={false}><ConnectedReactionBar messageId="msg-1" /></MessagingProvider>);
+    render(<MessagingProvider api={api} active={false}><ConnectedBubble messageId="msg-1" /></MessagingProvider>);
     act(() => { dispatchMessagingFrame({ envelope: 'messaging', type: 'message', event_id: 'seed', conversation_id: 'conv-1', message: { id: 'msg-1', conversation_id: 'conv-1', body: 'Hi', reactions: [] } }); });
-    fireEvent.click(screen.getByText('👍'));
+    // The thumb is sent from the menu of the message, there is no emoji row any more.
+    fireEvent.click(screen.getByRole('button', { name: 'MessagingActions.MENU' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'MessagingActions.REACT' }));
     await waitFor(() => expect(api.addReaction).toHaveBeenCalledWith('msg-1', '👍'));
     await waitFor(() => {
       const chip = screen.getByRole('button', { name: 'MessagingReactions.TOGGLE:👍:1' });
       expect(chip.className.includes('MuiChip-colorPrimary')).toBe(true);
     });
+    // The own thumb is marked and the menu now offers to take it back.
+    fireEvent.click(screen.getByRole('button', { name: 'MessagingActions.MENU' }));
+    expect(screen.getByRole('menuitem', { name: 'MessagingActions.UNREACT' })).toBeTruthy();
+  });
+
+  it('shows reactions of other emojis from before and takes the own one back by a tap on its chip', async () => {
+    const api = baseApi({ removeReaction: vi.fn().mockResolvedValue({ reactions: [{ emoji: '🎉', count: 2 }] }) });
+    render(<MessagingProvider api={api} active={false}><ConnectedBubble messageId="msg-1" /></MessagingProvider>);
+    act(() => { dispatchMessagingFrame({ envelope: 'messaging', type: 'message', event_id: 'seed', conversation_id: 'conv-1', message: { id: 'msg-1', conversation_id: 'conv-1', body: 'Hi', reactions: [{ emoji: '👍', count: 1, reacted: true }, { emoji: '🎉', count: 2, reacted: false }] } }); });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'MessagingReactions.TOGGLE:🎉:2' })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'MessagingReactions.TOGGLE:👍:1' }));
+    await waitFor(() => expect(api.removeReaction).toHaveBeenCalledWith('msg-1', '👍'));
   });
 
   it('a duplicate event_id changes nothing', async () => {

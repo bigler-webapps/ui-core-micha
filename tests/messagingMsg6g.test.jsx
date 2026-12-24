@@ -94,7 +94,8 @@ describe('MSG-6g: tap-to-vote poll UI with result bars', () => {
   });
 
   it('4. bars render proportionally, including the zero-vote case, with no NaN and no division error', () => {
-    render(<MessagingProvider api={baseApi()} active={false}><PollCard message={{ id: 'msg-1', poll: serverPoll() }} /></MessagingProvider>);
+    // Numbers and bars stand there only after the own vote or the end: an ended poll shows them.
+    render(<MessagingProvider api={baseApi()} active={false}><PollCard message={{ id: 'msg-1', poll: serverPoll({ closed_at: '2026-08-01T00:00:00Z' }) }} /></MessagingProvider>);
     // vote_count 0/0 for both options -> 0%, never NaN%.
     const results = screen.getAllByText(/MessagingPoll\.OPTION_RESULT/);
     expect(results).toHaveLength(2);

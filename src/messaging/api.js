@@ -28,7 +28,22 @@ export function getConversationConfig(conversationId) { return apiClient.get(`${
 export function patchConversationConfig(conversationId, patch) { return apiClient.patch(`${conversationsUrl}${conversationId}/config/`, patch).then(data); }
 export function archiveConversation(conversationId, archived) { return apiClient.post(`${conversationsUrl}${conversationId}/archive/`, { archived }).then(data); }
 export function patchConversationPreferences(conversationId, patch) { return apiClient.post(`${conversationsUrl}${conversationId}/preferences/`, patch).then(data); }
-export function listMessages(conversationId, { cursor } = {}) { return apiClient.get(`${conversationsUrl}${conversationId}/messages/`, requestConfig({ cursor })).then(data); }
+// Without the window options this is the plain root-only page (`cursor`). A server
+// that has windows takes exactly one of latest | before | after | around.
+export function listMessages(conversationId, { cursor, limit, includeReplies, latest, before, after, around } = {}) {
+  const params = {
+    ...(limit ? { limit } : {}),
+    ...(includeReplies ? { include_replies: true } : {}),
+    ...(latest ? { latest: true } : {}),
+    ...(before ? { before } : {}),
+    ...(after ? { after } : {}),
+    ...(around ? { around } : {}),
+  };
+  return apiClient.get(`${conversationsUrl}${conversationId}/messages/`, requestConfig({ cursor, params: Object.keys(params).length ? params : undefined })).then(data);
+}
+export function getConversation(conversationId) { return apiClient.get(`${conversationsUrl}${conversationId}/`).then(data); }
+export function getAnnouncementMail(conversationId) { return apiClient.get(`${conversationsUrl}${conversationId}/announcement-mail/`).then(data); }
+export function getReadStatusBatch(messageIds) { return apiClient.post(`${BASE_URL}messages/read-status/batch/`, { message_ids: messageIds }).then(data); }
 export function createMessage(conversationId, payload, { idempotencyKey } = {}) { return apiClient.post(`${conversationsUrl}${conversationId}/messages/`, payload, requestConfig({ headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined })).then(data); }
 export function uploadAttachments(conversationId, formData, { idempotencyKey, onUploadProgress } = {}) { return apiClient.post(`${conversationsUrl}${conversationId}/attachments/`, formData, requestConfig({ headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined, onUploadProgress })).then(data); }
 export function createPoll(conversationId, payload, { idempotencyKey } = {}) { return apiClient.post(`${conversationsUrl}${conversationId}/polls/`, payload, requestConfig({ headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined })).then(data); }

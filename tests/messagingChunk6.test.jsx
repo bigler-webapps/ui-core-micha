@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 // Thread.jsx (MSG-6f scope C) now subscribes to the messaging envelope
 // independently of MessagingProvider's own subscription -- a Set of handlers,
@@ -36,20 +36,22 @@ beforeEach(() => { frameHandlers = new Set(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); frameHandlers = new Set(); });
 
 describe('MSG-3b chunk 6', () => {
-  it('renders localized relative list timestamps for now, minutes, hours, and days', async () => {
-    vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-07-31T12:00:00Z').getTime());
+  it('renders list times as clock time today, the word for yesterday, and the date before that', async () => {
+    // Only Date is faked, so the waiting of the test library keeps working.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 6, 31, 12, 0, 0));
+    const at = (...parts) => new Date(...parts).toISOString();
     const api = makeApi({ listConversations: vi.fn().mockResolvedValue({ results: [
-      { id: 1, title: 'Now', last_message_at: '2026-07-31T11:59:50Z' },
-      { id: 2, title: 'Minutes', last_message_at: '2026-07-31T11:55:00Z' },
-      { id: 3, title: 'Hours', last_message_at: '2026-07-31T09:00:00Z' },
-      { id: 4, title: 'Days', last_message_at: '2026-07-29T12:00:00Z' },
+      { id: 1, title: 'Today', last_message_at: at(2026, 6, 31, 9, 5) },
+      { id: 2, title: 'Yesterday', last_message_at: at(2026, 6, 30, 22, 0) },
+      { id: 3, title: 'Earlier', last_message_at: at(2026, 6, 20, 10, 0) },
     ] }) });
     render(<MessagingProvider api={api}><ConversationList /></MessagingProvider>);
-    await screen.findByText('Now');
-    expect(screen.getByText('now')).toBeTruthy();
-    expect(screen.getByText(/5m/)).toBeTruthy();
-    expect(screen.getByText(/3h/)).toBeTruthy();
-    expect(screen.getByText(/2d/)).toBeTruthy();
+    await screen.findByText('Today');
+    const clock = new Date(2026, 6, 31, 9, 5).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });
+    expect(screen.getByText(clock)).toBeTruthy();
+    expect(screen.getByText('MessagingThread.YESTERDAY')).toBeTruthy();
+    expect(screen.getByText(new Date(2026, 6, 20).toLocaleDateString('en', { day: 'numeric', month: 'numeric' }))).toBeTruthy();
   });
 
   it('auto-scrolls only for active-conversation messages when the reader was near the bottom', async () => {
@@ -57,15 +59,15 @@ describe('MSG-3b chunk 6', () => {
     render(<MessagingProvider api={api} activeConversationId={1}><Thread conversationId={1} /></MessagingProvider>);
     const timeline = await screen.findByLabelText('MessagingThread.TIMELINE');
     Object.defineProperties(timeline, { scrollHeight: { configurable: true, value: 1000 }, clientHeight: { configurable: true, value: 300 }, scrollTop: { configurable: true, writable: true, value: 690 } });
-    timeline.scrollTo = vi.fn();
     fireEvent.scroll(timeline);
     frameHandler({ type: 'message', conversation_id: 1, message: { id: 2, body: 'Near bottom' } });
-    await waitFor(() => expect(timeline.scrollTo).toHaveBeenCalledTimes(1));
-    timeline.scrollTo.mockClear(); timeline.scrollTop = 100;
+    // The timeline is placed by scrollTop: whoever was at the end is carried to the end.
+    await waitFor(() => expect(timeline.scrollTop).toBe(1000));
+    timeline.scrollTop = 100;
     fireEvent.scroll(timeline);
     frameHandler({ type: 'message', conversation_id: 1, message: { id: 3, body: 'Reading history' } });
     await screen.findByText('Reading history');
-    expect(timeline.scrollTo).not.toHaveBeenCalled();
+    expect(timeline.scrollTop).toBe(100);
   });
 
   it('renders announcement deep links only with a host handler and supplies its exact target', () => {
@@ -91,23 +93,31 @@ describe('MSG-3b chunk 6', () => {
   });
 
   it('opens receipt recipients by click for non-direct conversations with counts, and never exposes direct details', async () => {
-    const api = makeApi({ getReadStatus: vi.fn().mockResolvedValue({ all_read: false, read_count: 1, recipient_count: 2, recipient_detail: [{ display_name: 'Ava' }] }) });
+    const api = makeApi({ getReadStatus: vi.fn().mockResolvedValue({ all_read: false, read_count: 1, recipient_count: 2, recipient_detail: [{ user_id: 1, display_name: 'Ava' }, { user_id: 2, display_name: 'Bo', last_read_at: '2026-08-01T10:00:00Z' }] }) });
     const view = render(<MessagingProvider api={api} active={false}><ReadTicks messageId={7} conversation={{ kind: 'group' }} /></MessagingProvider>);
-    const detail = await screen.findByRole('button', { name: 'MessagingReadTicks.READ_RATIO' });
+    const detail = await screen.findByRole('button', { name: 'MessagingReadTicks.OPEN_DETAIL' });
     fireEvent.click(detail);
-    expect(await screen.findByText('Ava')).toBeTruthy();
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    // Who has not read stands under the list of those who have not, who has read under the other one.
+    const notRead = await screen.findByRole('region', { name: 'MessagingReadTicks.UNREAD_LIST:1' });
+    const read = screen.getByRole('region', { name: 'MessagingReadTicks.READ_LIST:1' });
+    expect(within(notRead).getByText('Ava')).toBeTruthy();
+    expect(within(notRead).queryByText('Bo')).toBeNull();
+    expect(within(read).getByText('Bo')).toBeTruthy();
+    expect(within(read).queryByText('Ava')).toBeNull();
     view.unmount();
     api.getReadStatus.mockResolvedValue({ all_read: false, recipient_detail: [{ display_name: 'Ava' }] });
     render(<MessagingProvider api={api} active={false}><ReadTicks messageId={7} conversation={{ kind: 'direct' }} /></MessagingProvider>);
     await screen.findByLabelText('MessagingReadTicks.SENT');
-    expect(screen.queryByRole('button', { name: 'MessagingReadTicks.READ_RATIO' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'MessagingReadTicks.OPEN_DETAIL' })).toBeNull();
     expect(screen.queryByText('Ava')).toBeNull();
   });
 
   it('caps poll composer options at ten without changing the existing two-option start', () => {
     render(<MessagingProvider api={makeApi()} active={false}><Composer conversationId={1} /></MessagingProvider>);
-    fireEvent.click(screen.getByRole('button', { name: 'MessagingPoll.CREATE' }));
-    const addOption = screen.getByRole('button', { name: 'MessagingPoll.ADD_OPTION' });
+    fireEvent.click(screen.getByRole('button', { name: 'MessagingComposer.ADD' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'MessagingComposer.MENU_POLL' }));
+    const addOption = screen.getByRole('button', { name: 'MessagingPoll.ADD_OPTION_LABEL' });
     expect(screen.getAllByLabelText(/MessagingPoll.OPTION/)).toHaveLength(2);
     for (let count = 0; count < 8; count += 1) fireEvent.click(addOption);
     expect(screen.getAllByLabelText(/MessagingPoll.OPTION/)).toHaveLength(10);

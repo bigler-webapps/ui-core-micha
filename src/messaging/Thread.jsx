@@ -1,78 +1,122 @@
-import { Alert, Badge, Box, Button, CircularProgress, Divider, Stack, Typography } from '@mui/material';
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AuthContext } from '../auth/AuthContext';
-import { MessageBubble } from './MessageBubble';
+import { LegacyThreadReplies, legacyRepliesOf } from './LegacyThreadReplies';
+import { buildTimelineItems, compareMessages, isOwnMessage, messageText } from './messageTimeline';
 import { MESSAGING_ENVELOPE, useMessaging } from './MessagingProvider';
-import { ReadTicks } from './ReadTicks';
+import { newestAnnouncement, PinnedAnnouncementBar } from './PinnedAnnouncementBar';
+import { receiptStampFor } from './ReadTicks';
+import { showsReadMark, TimelineDayHeading, TimelineMessageRow, TimelineNewMarker } from './TimelineRows';
+import { useMessageInView } from './useMessageInView';
+import { useMessageWindow } from './useMessageWindow';
+import { ReadStatusContext, useReadStatusBatch } from './useReadStatusBatch';
+import { useTimelineScroll } from './useTimelineScroll';
 import { useRealtime } from '../notifications/realtime';
 
-export const THREAD_DAY_SEPARATOR_SX = { flex: 1 };
+const HIGHLIGHT_MS = 2000;
 
-function chronological(messages) { return [...messages].sort((left, right) => new Date(left.created_at || 0) - new Date(right.created_at || 0)); }
 function replyToId(message) { return message.reply_to_id ?? message.reply_to; }
-// last_reply_at/reply_count are viewer-independent (always on serialize_message);
-// thread_last_read_at is viewer-specific and REST-only (never on a frame — see
-// MessagingProvider.jsx's applyFrame merge-trap handling). A null receipt with
-// at least one reply counts as unread; no replies means no marker at all.
-function hasUnreadReplies(message, receipts, userId) {
-  if (!message.reply_count) return false;
-  const lastReadAt = receipts[`thread:${message.id}:${userId}`]?.last_read_at ?? message.thread_last_read_at;
-  if (lastReadAt == null) return true;
-  return Boolean(message.last_reply_at) && new Date(message.last_reply_at) > new Date(lastReadAt);
-}
-// A still-pending optimistic row (chunk 4) has a fake `local-<requestId>` id
-// and no durable server row yet — mounting ReadTicks against it would fire a
-// getMessageReadStatus REST call for an id the server has never heard of.
-// Wait for reconciliation (status !== 'pending') before showing read state.
-function canShowReadTicks(message, user) {
-  return Boolean(user?.id) && message.sender?.id === user.id && message.status !== 'pending';
-}
 
 /**
- * A standalone timeline. Compose/reaction/poll/attachment mutations remain
- * separate chunk collaborators.
+ * The timeline of one chat: newest at the bottom, own messages right, answers at their
+ * time with a quote, days as small headings, "Neu" at the first new message.
  *
- * ReadTicks is only mounted for the current user's own messages (matches
- * jg's `shouldShowReadTick(msg, isOwn)`): a read receipt tells the sender
- * whether their own message was seen, not the recipient anything about a
- * message they're currently reading. Gating here also bounds the number of
- * `getMessageReadStatus` REST calls a rendered timeline fires — one per own
- * message shown, not one per message in the conversation.
+ * The loaded stretch lives in `useMessageWindow` (pages, jumps, catching up), the
+ * reading position in `useTimelineScroll`, the rows in `TimelineRows`. A server without
+ * windows is detected on the first page; then the provider's page and the toggle for
+ * answers (`LegacyThreadReplies`) work as before.
+ *
+ * `fillHeight` lifts the 560px cap for a host that wants the chat to fill the page.
  */
-export function Thread({ conversationId, onReplyTargetChange, canModerateMessages = false, onAnnouncementLink }) {
-  const { t, i18n } = useTranslation();
+export function Thread({ conversationId, onReplyTargetChange, canModerateMessages = false, onAnnouncementLink, fillHeight = false }) {
+  const { t } = useTranslation();
   const { user } = useContext(AuthContext) || {};
-  const { cache, loadMoreMessages, loadThreadReplies, markConversationRead, markThreadRead, refreshThread } = useMessaging();
-  const { subscribe } = useRealtime();
-  const scrollRef = useRef(null);
-  const wasNearBottomRef = useRef(true);
-  const messageCountRef = useRef(0);
-  const [loadingOlder, setLoadingOlder] = useState(false);
-  const [loadingInitial, setLoadingInitial] = useState(false);
-  const [error, setError] = useState(null);
+  const { api, cache, updateConversation, mergeLoadedMessages, loadMoreMessages, loadThreadReplies, markConversationRead, markThreadRead, adoptThreadPage } = useMessaging();
+  const { subscribe, onReconnect } = useRealtime();
   const [replyingTo, setReplyingTo] = useState(null);
   const [openThreads, setOpenThreads] = useState({});
-  const conversation = cache.conversations[conversationId];
-  const conversationMessages = useMemo(() => chronological(Object.values(cache.messages).filter((message) => message.conversation_id === conversationId)), [cache.messages, conversationId]);
-  const roots = useMemo(() => chronological(Object.values(cache.messages).filter((message) => message.conversation_id === conversationId && !replyToId(message))), [cache.messages, conversationId]);
-  const datedRoots = useMemo(() => roots.map((message, index) => ({ message, showDateSeparator: index > 0 && new Date(roots[index - 1].created_at).toDateString() !== new Date(message.created_at).toDateString() })), [roots]);
+  const [legacyState, setLegacyState] = useState({ loadingOlder: false, error: null });
+  const [highlightId, setHighlightId] = useState(null);
+  const [unseen, setUnseen] = useState(0);
+  const [liveText, setLiveText] = useState('');
+  const highlightTimer = useRef(null);
+  const tailRef = useRef({ key: null, lastId: null, readOn: 0 });
 
-  useEffect(() => { if (conversationId != null) markConversationRead(conversationId).catch(() => {}); }, [conversationId, markConversationRead]);
-  // Re-mark read when a live message frame arrives for the conversation
-  // currently open -- without this, `read_count` biases downward for the
-  // person paying the most attention: the mount-effect above only fires once
-  // per open, so a viewer already sitting in the thread when a new message
-  // lands is recorded as "not read" until they navigate away and back.
-  // Subscribes independently of MessagingProvider's own subscription to the
-  // same envelope (the registry supports multiple handlers per envelope) so
-  // this stays a Thread-local concern, not a MessagingProvider reducer change.
-  // No sender check needed: dcm's `resolve_live_recipients(sender=actor)`
-  // already excludes the sender from the live fan-out, so a `message` frame
-  // for this conversation structurally cannot be the viewer's own send.
+  const win = useMessageWindow({ conversationId, personId: user?.id ?? null, cacheMessages: cache.messages, markRead: markConversationRead, mergeMessages: mergeLoadedMessages, onReconnect, api });
+  const legacy = win.phase === 'legacy';
+  const conversation = cache.conversations[conversationId];
+  const fullConversation = useMemo(() => (win.detail ? { ...conversation, ...win.detail } : conversation), [conversation, win.detail]);
+
+  const roots = useMemo(() => (legacy
+    ? Object.values(cache.messages).filter((message) => message.conversation_id === conversationId && !replyToId(message)).sort(compareMessages)
+    : []), [legacy, cache.messages, conversationId]);
+  const messages = legacy ? roots : win.messages;
+  const items = useMemo(() => buildTimelineItems(messages, {
+    userId: user?.id,
+    conversationKind: fullConversation?.kind,
+    firstUnreadId: legacy ? null : win.firstUnreadId,
+  }), [messages, user?.id, fullConversation?.kind, legacy, win.firstUnreadId]);
+
+  const legacyCursor = cache.cursors.messages[conversationId];
+  const ready = win.phase === 'ready' || legacy;
+  const canLoadOlder = legacy ? Boolean(legacyCursor) : win.hasOlder;
+
+  const highlight = useCallback((id) => {
+    clearTimeout(highlightTimer.current);
+    setHighlightId(String(id));
+    highlightTimer.current = setTimeout(() => setHighlightId(null), HIGHLIGHT_MS);
+  }, []);
+  useEffect(() => () => clearTimeout(highlightTimer.current), []);
+
+  const loadOlderLegacy = useCallback(async () => {
+    setLegacyState((current) => ({ ...current, loadingOlder: true, error: null }));
+    try { await loadMoreMessages(conversationId); setLegacyState((current) => ({ ...current, loadingOlder: false })); } catch { setLegacyState((current) => ({ ...current, loadingOlder: false, error: t('MessagingThread.LOAD_ERROR') })); }
+  }, [conversationId, loadMoreMessages, t]);
+  const loadOlder = legacy ? loadOlderLegacy : win.loadOlder;
+  const loadingOlder = legacy ? legacyState.loadingOlder : win.loadingOlder;
+
+  const scroll = useTimelineScroll({
+    items,
+    ready,
+    hasNewer: win.hasNewer,
+    focus: legacy ? null : win.focus,
+    resetKey: conversationId,
+    // After a failed page only the button asks again: scrolling must not repeat the request.
+    onNearTop: () => { if (canLoadOlder && !loadingOlder && !win.olderFailed && !legacyState.error) loadOlder(); },
+    onNearBottom: () => { if (!legacy && win.hasNewer && !win.loadingNewer) win.loadNewer(); },
+    onReachEnd: () => setUnseen(0),
+    onFocused: (focus) => {
+      if (focus.kind === 'message') highlight(focus.target);
+      if (focus.kind === 'end') setUnseen(0);
+    },
+  });
+
+  // The chat's rights (can_post, can_announce, ...) reach the field through the provider's cache.
+  useEffect(() => { if (win.detail?.id != null) updateConversation?.(win.detail); }, [win.detail, updateConversation]);
+
+  // The newest announcement stays in reach: a bar while its card is out of sight (or not loaded).
+  const pinned = useMemo(() => (legacy ? null : newestAnnouncement({ messages, cacheMessages: cache.messages, conversationId, reported: win.detail?.latest_announcement })),
+    [legacy, messages, cache.messages, conversationId, win.detail?.latest_announcement]);
+  const pinnedInView = useMessageInView({ scrollRef: scroll.scrollRef, messageId: pinned?.id, version: items });
+
+  useEffect(() => { setUnseen(0); setReplyingTo(null); setLiveText(''); setOpenThreads({}); setLegacyState({ loadingOlder: false, error: null }); }, [conversationId, user?.id]);
+
+  // Older server: the provider owns the first page. The window's one request already
+  // brought it, so it is handed on and not asked for again.
+  const adoptedRef = useRef(null);
+  useLayoutEffect(() => {
+    if (!legacy || conversationId == null || adoptedRef.current === win.legacyPage) return;
+    adoptedRef.current = win.legacyPage;
+    adoptThreadPage(conversationId, win.legacyPage);
+    markConversationRead(conversationId).catch(() => {});
+  }, [legacy, conversationId, win.legacyPage, adoptThreadPage, markConversationRead]);
+
+  // Re-mark read when a live message frame arrives for the open chat, so the read
+  // count of a person paying attention does not lag. Never for a chat without belonging.
   useEffect(() => {
-    if (conversationId == null) return undefined;
+    if (conversationId == null || !win.isMember) return undefined;
     return subscribe(MESSAGING_ENVELOPE, (frame) => {
       if (frame.type !== 'message') return;
       const frameConversationId = frame.conversation_id ?? frame.message?.conversation_id;
@@ -80,116 +124,107 @@ export function Thread({ conversationId, onReplyTargetChange, canModerateMessage
       if (document.visibilityState === 'hidden') return;
       markConversationRead(conversationId).catch(() => {});
     });
-  }, [conversationId, markConversationRead, subscribe]);
-  useEffect(() => { wasNearBottomRef.current = true; messageCountRef.current = 0; }, [conversationId]);
-  // Nothing else in this component ever fetches messages for the conversation
-  // actually being opened — `cache.messages` is otherwise only populated by a
-  // live realtime frame arriving while mounted, or this browser's own
-  // optimistic send. A conversation whose history predates this session (the
-  // common case — every DM someone didn't have open when a message arrived)
-  // rendered as permanently empty despite the conversation list correctly
-  // showing a last-message preview, which comes from a completely different
-  // request. Fetch on open, every time — a stale first page is worse than a
-  // redundant one.
-  useEffect(() => {
-    if (conversationId == null) return undefined;
-    let cancelled = false;
-    setLoadingInitial(true);
-    setError(null);
-    refreshThread(conversationId)
-      .catch(() => { if (!cancelled) setError(t('MessagingThread.LOAD_ERROR')); })
-      .finally(() => { if (!cancelled) setLoadingInitial(false); });
-    return () => { cancelled = true; };
-    // `t` deliberately not in deps: a language switch mid-flight must not re-trigger the fetch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversationId, refreshThread]);
+  }, [conversationId, markConversationRead, subscribe, win.isMember]);
+
   useEffect(() => {
     if (replyingTo && cache.messages[replyingTo.id]?.deleted_at) {
       setReplyingTo(null);
       onReplyTargetChange?.(null);
     }
   }, [cache.messages, onReplyTargetChange, replyingTo]);
-  useEffect(() => {
-    const isNewMessage = conversationMessages.length > messageCountRef.current;
-    messageCountRef.current = conversationMessages.length;
-    if (!isNewMessage || !wasNearBottomRef.current || !scrollRef.current) return;
-    const timeline = scrollRef.current;
-    if (typeof timeline.scrollTo === 'function') timeline.scrollTo({ top: timeline.scrollHeight, behavior: 'smooth' });
-    else timeline.scrollTop = timeline.scrollHeight;
-  }, [conversationMessages]);
 
-  const loadOlder = useCallback(async () => {
-    setLoadingOlder(true); setError(null);
-    try { await loadMoreMessages(conversationId); } catch { setError(t('MessagingThread.LOAD_ERROR')); } finally { setLoadingOlder(false); }
-  }, [conversationId, loadMoreMessages, t]);
-  const onScroll = () => {
-    const timeline = scrollRef.current;
-    if (timeline) wasNearBottomRef.current = timeline.scrollHeight - timeline.scrollTop - timeline.clientHeight < 80;
-    if (timeline?.scrollTop === 0 && cache.cursors.messages[conversationId] && !loadingOlder) loadOlder();
-  };
-  const reply = (message) => { setReplyingTo(message); onReplyTargetChange?.(message); };
-  const jumpToMessage = (messageId) => {
-    const target = [...(scrollRef.current?.querySelectorAll('[data-message-id]') || [])]
-      .find((element) => String(element.dataset.messageId) === String(messageId));
-    target?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-  };
-  const toggleReplies = async (root) => {
+  // New messages at the tail: own ones go to the end, others are announced to a screen
+  // reader and, for somebody reading further up, counted behind the button.
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    const previous = tailRef.current;
+    tailRef.current = { key: conversationId, lastId: last?.id ?? null, readOn: win.readOnSeq };
+    if (!last || previous.key !== conversationId || previous.lastId == null || previous.readOn !== win.readOnSeq) return;
+    if (String(previous.lastId) === String(last.id)) return;
+    const index = messages.findIndex((message) => String(message.id) === String(previous.lastId));
+    if (index < 0) return;
+    const arrived = messages.slice(index + 1);
+    if (arrived.some((message) => isOwnMessage(message, user?.id))) { scroll.scrollToEnd(); setUnseen(0); }
+    const incoming = arrived.filter((message) => !isOwnMessage(message, user?.id));
+    if (!incoming.length) return;
+    const newest = incoming[incoming.length - 1];
+    const sender = newest.sender?.display_name || t('MessagingThread.UNKNOWN_SENDER');
+    const text = messageText(newest, t('MessagingThread.QUOTE_ATTACHMENT'));
+    setLiveText(text ? t('MessagingThread.ANNOUNCE_NEW', { sender, text }) : t('MessagingThread.ANNOUNCE_NEW_PLAIN', { sender }));
+    if (!scroll.isAtEnd()) setUnseen((count) => count + incoming.length);
+    // Only a change of the messages is of interest here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages]);
+
+  // Read marks: one batched request for the whole timeline, refreshed by live read marks.
+  const canSeeReceipts = Boolean(fullConversation?.can_see_read_receipts);
+  const readMarkIds = useMemo(() => (win.phase !== 'ready' || (fullConversation?.kind !== 'direct' && fullConversation?.can_see_read_receipts === false)
+    ? []
+    : messages.filter((message) => showsReadMark(message, isOwnMessage(message, user?.id), canSeeReceipts)).map((message) => String(message.id))), [win.phase, messages, user?.id, canSeeReceipts, fullConversation?.kind, fullConversation?.can_see_read_receipts]);
+  const receiptStamp = useMemo(() => receiptStampFor(cache.receipts, conversationId), [cache.receipts, conversationId]);
+  const batch = useReadStatusBatch({ conversationId, messageIds: readMarkIds, stamp: fullConversation?.kind === 'direct' ? '' : receiptStamp, enabled: win.phase === 'ready', api });
+
+  const reply = useCallback((message) => { setReplyingTo(message); onReplyTargetChange?.(message); }, [onReplyTargetChange]);
+  const jumpToMessage = useCallback((messageId) => {
+    if (legacy) {
+      const target = [...(scroll.scrollRef.current?.querySelectorAll('[data-message-id]') || [])].find((element) => String(element.dataset.messageId) === String(messageId));
+      target?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    win.jumpTo(messageId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [legacy, win.jumpTo]);
+  const toggleReplies = useCallback(async (root) => {
     if (!openThreads[root.id]) {
-      try { await loadThreadReplies(root.id); } catch { setError(t('MessagingThread.REPLIES_ERROR')); return; }
+      try { await loadThreadReplies(root.id); } catch { setLegacyState((current) => ({ ...current, error: t('MessagingThread.REPLIES_ERROR') })); return; }
       markThreadRead(root.id).catch(() => {});
     }
     setOpenThreads((current) => ({ ...current, [root.id]: !current[root.id] }));
+  }, [openThreads, loadThreadReplies, markThreadRead, t]);
+  const goToEnd = () => { setUnseen(0); if (win.hasNewer) win.jumpToEnd(); else scroll.scrollToEnd(); };
+
+  const loading = win.phase === 'loading';
+  const failed = win.phase === 'error';
+  const errorText = legacyState.error || (win.jumpFailed ? t('MessagingThread.JUMP_ERROR') : null);
+  const renderLegacyReplies = (message) => {
+    const replies = legacyRepliesOf(cache.messages, message);
+    return <LegacyThreadReplies root={message} replies={replies} open={Boolean(openThreads[message.id])} receipts={cache.receipts} userId={user?.id} conversation={fullConversation} canShowReadTicks={(item) => showsReadMark(item, isOwnMessage(item, user?.id), false)} onToggle={toggleReplies} onReply={reply} onJumpToMessage={jumpToMessage} onAnnouncementLink={onAnnouncementLink} canModerateMessages={canModerateMessages} />;
   };
+  const newButtonLabel = unseen > 0 ? t('MessagingThread.NEW_MESSAGES', { count: unseen }) : t('MessagingThread.JUMP_TO_LATEST');
+
   return (
-    // flex: 1, minHeight: 0 (here and on the scroll Box below): lets Thread
-    // shrink to fit when a host embeds it inside a fixed-height flex-column
-    // layout (e.g. header + Thread + Composer all fitting one screen, no
-    // page-level scroll) -- a flex item's default min-height is 'auto',
-    // which refuses to shrink below content size without this. Both
-    // properties are no-ops outside a flex context, so a host that doesn't
-    // flex-wrap Thread sees no behaviour change at all; maxHeight below
-    // still caps growth the same as before for that case (MSG-18, found
-    // while investigating why jg-ferien's Composer rendered behind its
-    // mobile bottom nav -- Thread's own fixed 560px cap never shrank for a
-    // short mobile viewport, no matter how the host's own layout was fixed).
-    <Stack spacing={1} sx={{ minWidth: 0, flex: 1, minHeight: 0 }}>
-      {error && <Alert severity="error" role="alert">{error}</Alert>}
-      {replyingTo && <Alert severity="info" onClose={() => { setReplyingTo(null); onReplyTargetChange?.(null); }}>{t('MessagingThread.REPLYING_TO', { sender: replyingTo.sender?.display_name || t('MessagingThread.UNKNOWN_SENDER') })}</Alert>}
-      <Box ref={scrollRef} onScroll={onScroll} sx={{ flex: 1, minHeight: 0, maxHeight: 560, overflowY: 'auto', overflowX: 'hidden', px: 0.5 }} aria-label={t('MessagingThread.TIMELINE')}>
-        {cache.cursors.messages[conversationId] && <Box textAlign="center" py={1}><Button onClick={loadOlder} disabled={loadingOlder}>{loadingOlder ? <CircularProgress size={18} /> : t('MessagingThread.LOAD_OLDER')}</Button></Box>}
-        {/* Only show the initial-load spinner when there's nothing to show yet
-            — re-opening a conversation whose messages are already cached (an
-            earlier visit this session, or a realtime frame that arrived while
-            a different conversation was open) still re-fetches in the
-            background, but the already-visible messages must not be replaced
-            by a spinner while that redundant refetch is in flight. */}
-        {loadingInitial && !roots.length ? <Box textAlign="center" py={4}><CircularProgress size={20} /></Box> : (!roots.length && <Typography color="text.secondary" textAlign="center" py={4}>{t('MessagingThread.EMPTY')}</Typography>)}
-        {/* pr wider than pl, on this Stack only (not the scroll container
-            above, which stays symmetric so the centered LOAD_OLDER button
-            isn't skewed): an own (right-aligned) bubble sits flush against
-            this Stack's right edge, and MessageBubble's hover/tap "more
-            actions" icon (MessageBubble.jsx, `top: -12, right: -12`) floats
-            12px past the bubble's own right edge — without enough padding to
-            absorb that overhang, the scroll container's overflowX: hidden
-            (the scrollbar fix above) would clip the icon whenever there's no
-            vertical scrollbar reserving extra width (a short conversation,
-            no vertical overflow). */}
-        <Stack spacing={1} sx={{ pr: 2 }}>{datedRoots.map(({ message, showDateSeparator }) => {
-          const replies = chronological(Object.values(cache.messages).filter((item) => String(replyToId(item)) === String(message.id)));
-          return <Stack key={message.id} spacing={0.75}>{showDateSeparator && <Stack data-testid="day-separator" direction="row" alignItems="center" spacing={1}><Divider sx={THREAD_DAY_SEPARATOR_SX} /><Typography variant="caption" color="text.secondary">{new Date(message.created_at).toLocaleDateString(i18n?.language)}</Typography><Divider sx={THREAD_DAY_SEPARATOR_SX} /></Stack>}<MessageBubble message={message} conversation={conversation} onReply={reply} onJumpToMessage={jumpToMessage} onAnnouncementLink={onAnnouncementLink} canModerateMessages={canModerateMessages}>{canShowReadTicks(message, user) && <ReadTicks messageId={message.id} conversation={conversation} />}</MessageBubble>
-            {(message.reply_count || replies.length) > 0 && (() => {
-              const unread = hasUnreadReplies(message, cache.receipts, user?.id);
-              const label = openThreads[message.id] ? t('MessagingThread.HIDE_REPLIES') : t('MessagingThread.SHOW_REPLIES', { count: message.reply_count || replies.length });
-              // MUI's Badge spreads unrecognized props (incl. aria-label) onto
-              // its own non-interactive wrapping span, not the inner control —
-              // a screen reader focuses the Button, so the accessible name
-              // must live there, not on the purely-visual dot.
-              return <Badge color="error" variant="dot" invisible={!unread}><Button size="small" aria-label={unread ? `${label} — ${t('MessagingThread.UNREAD_REPLIES')}` : undefined} onClick={() => toggleReplies(message)}>{label}</Button></Badge>;
-            })()}
-            {openThreads[message.id] && <Stack spacing={0.75} sx={{ pl: 3, borderLeft: 2, borderColor: 'divider' }}>{replies.map((item) => <MessageBubble key={item.id} message={item} replyTo={message} conversation={conversation} onReply={reply} onJumpToMessage={jumpToMessage} onAnnouncementLink={onAnnouncementLink} canModerateMessages={canModerateMessages}>{canShowReadTicks(item, user) && <ReadTicks messageId={item.id} conversation={conversation} />}</MessageBubble>)}</Stack>}
-            <Divider /></Stack>;
-        })}</Stack>
-      </Box>
-    </Stack>
+    // flex: 1, minHeight: 0 (here and on the scroll Box below) lets Thread shrink to fit
+    // when a host embeds it in a fixed-height flex column (header + Thread + Composer on
+    // one screen); both are no-ops outside a flex context. maxHeight keeps the 560px cap
+    // for a host that does not limit the height, unless `fillHeight` lifts it.
+    <ReadStatusContext.Provider value={win.phase === 'ready' ? batch : null}>
+      <Stack spacing={1} sx={{ minWidth: 0, flex: 1, minHeight: 0, position: 'relative' }}>
+        {pinned && !pinnedInView && <PinnedAnnouncementBar announcement={pinned} onOpen={jumpToMessage} />}
+        {errorText && <Alert severity="error" role="alert">{errorText}</Alert>}
+        <Box role="status" aria-live="polite" aria-atomic="true" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{liveText}</Box>
+        <Box ref={scroll.scrollRef} onScroll={scroll.onScroll} role="region" tabIndex={0} aria-label={t('MessagingThread.TIMELINE')} aria-busy={loading || undefined} sx={{ flex: 1, minHeight: 0, maxHeight: fillHeight ? 'none' : 560, overflowY: 'auto', overflowX: 'hidden', overflowAnchor: 'none', px: 0.5 }}>
+          <Box ref={scroll.contentRef}>
+            {canLoadOlder && <Box textAlign="center" py={1}><Button onClick={loadOlder} disabled={loadingOlder}>{loadingOlder ? <CircularProgress size={18} aria-label={t('MessagingThread.LOADING')} /> : t('MessagingThread.LOAD_OLDER')}</Button></Box>}
+            {win.olderFailed && <Alert severity="error" role="alert">{t('MessagingThread.LOAD_OLDER_ERROR')}</Alert>}
+            {failed && <Alert severity="error" role="alert" action={<Button color="inherit" size="small" onClick={win.retry}>{t('MessagingThread.RETRY')}</Button>}>{t('MessagingThread.LOAD_ERROR')}</Alert>}
+            {/* The spinner only stands in for an empty timeline: a chat that is already
+                shown keeps its messages while it refreshes in the background. */}
+            {loading && !items.length && <Box textAlign="center" py={4}><CircularProgress size={20} aria-label={t('MessagingThread.LOADING')} /></Box>}
+            {!loading && !failed && !items.length && <Typography color="text.secondary" textAlign="center" py={4}>{t('MessagingThread.EMPTY')}</Typography>}
+            <Stack>
+              {items.map((item) => {
+                if (item.type === 'day') return <TimelineDayHeading key={item.key} date={item.date} />;
+                if (item.type === 'new') return <TimelineNewMarker key={item.key} />;
+                return <TimelineMessageRow key={item.key} item={item} conversation={fullConversation} highlighted={highlightId === String(item.message.id)} canSeeReceipts={canSeeReceipts} canModerateMessages={canModerateMessages} onReply={reply} onJumpToMessage={jumpToMessage} onAnnouncementLink={onAnnouncementLink} legacyReplies={legacy ? renderLegacyReplies(item.message) : undefined} />;
+              })}
+            </Stack>
+            {win.hasNewer && <Box textAlign="center" py={1}><Button onClick={win.loadNewer} disabled={win.loadingNewer}>{win.loadingNewer ? <CircularProgress size={18} aria-label={t('MessagingThread.LOADING')} /> : t('MessagingThread.LOAD_NEWER')}</Button></Box>}
+          </Box>
+        </Box>
+        {(unseen > 0 || win.hasNewer) && <Box sx={{ position: 'absolute', left: 0, right: 0, bottom: 8, display: 'flex', justifyContent: 'center', pointerEvents: 'none', '& > *': { pointerEvents: 'auto' } }}>
+          <Button variant="contained" size="small" onClick={goToEnd} aria-label={newButtonLabel}>{newButtonLabel}</Button>
+        </Box>}
+      </Stack>
+    </ReadStatusContext.Provider>
   );
 }

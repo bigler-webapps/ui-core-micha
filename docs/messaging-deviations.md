@@ -61,14 +61,14 @@ now fails the build if a `BLOCKED` line omits one.
 
 ## Composer
 
-30. **OK** — Enter sends and Shift+Enter preserves a newline.
+30. **OK** — One row: plus (Ankündigung, Datei, Umfrage by the chat's rights), a field that grows to six lines, send. On a computer Enter sends and Shift+Enter makes a newline; on a phone (coarse pointer) Enter makes a newline; nothing is sent while an input method composes (UCM-MSG-21).
 31. **OK** — Staged files show image thumbnails or file labels, with independent removal.
 32. **OK** — Attachment uploads show real byte-percentage progress when the browser reports an upload total; otherwise an indeterminate indicator is shown while the upload is in flight.
 33. **OK** — Images over 2 MB are compressed client-side to a maximum 2560 px JPEG at quality 0.85, with silent original-file fallback.
-34. **DEV** — Composer emoji insertion uses the existing compact preset set instead of jg’s full picker, while preserving insertion at the cursor.
+34. **DEV** — The emoji choice was removed (UCM-MSG-21); emojis that are typed or sent stay as they are.
 35. **OK** — Sending is optimistic and exposes retry plus inline error state.
-36. **OK** — The poll button is disabled while an image is staged as a UI convenience matching jg’s composer behavior; no dcm-side constraint requires it. Poll creation and attachment sending are separate API calls and separate message rows.
-37. **DEV** — Drafts are deliberately reset on conversation changes. jg’s cross-conversation draft leak is not reproduced.
+36. **OK** — Poll creation and attachment sending are separate API calls and separate message rows (the poll is no longer blocked while an image is staged).
+37. **DEV** — Replaced (UCM-MSG-21): one chat, one field. Text, answer target, files, sending state and a failed send are kept per chat in memory (`composerDrafts.js`, no browser storage) and are there again after changing chats or mounting the field anew. `composerPrefill` ids already taken are remembered per chat for the life of the loaded page. The announcement window needs Titel and Text and offers the mail box only where `announcement-mail` offers it; on an older server only the title is needed. With `can_post` false the field is replaced by the `readOnlyNotice` sentence and button.
 
 ## Conversation list
 
@@ -86,6 +86,24 @@ now fails the build if a `BLOCKED` line omits one.
 46. **OK** — Announcement messages render their deep-link action only when a host supplies `onAnnouncementLink`; routing remains a host-app responsibility.
 47. **OK** — Sender names remain visible for group and managed conversations and are suppressed in direct conversations. No sender-side bubble alignment scheme was added because it is not required for this capability.
 48. **OK** — Deleted tombstones, edited marker, and timestamps are rendered.
+
+## Course of the chat (UCM-MSG-21)
+
+- **OK** — `Thread` loads windows (`latest`, `before`, `after`, `around`) from `useMessageWindow`, which talks to `api.js` directly. Every page it loads is also merged into the provider's message cache (`mergeLoadedMessages`, merge only, the page cursors stay untouched), so the cache is the one place the actions and the live frames work on, and what the cache holds is what the timeline shows. A page answers against the cache as it was when the page was requested: an entry unchanged since then takes the page, a changed one keeps its newer data and takes only the fields the page alone knows (`reacted`, `voted_option_ids`, `thread_last_read_at`). Live messages are placed only after a window that reaches the end of the chat.
+- **OK** — The reading position is kept by `useTimelineScroll` (first visible message plus its distance from the top, restored after item, content and container size changes); the browser's own scroll anchoring is switched off on the timeline.
+- **OK** — Rows 24, 25, 28 and 45 above apply to a server without windows; with windows, answers stand at their time with their `quote` and nothing unfolds. Row 47 is replaced: own messages stand right and the sender name is printed once per run.
+- **OK** — Read marks (rows 49, 50): one batched request per timeline, ticks for own messages and for announcements where `can_see_read_receipts`, a window with the names instead of the popover.
+- **DEV** — The first page, older pages and catching up run in the thread's own hook and not in `refreshThread`/`loadMoreMessages`; the provider's first page is only used for a server without windows. The hook and the batched read status take the provider's `api` (exposed through the context, with `updateConversation`); an `api` without `getConversation`/`getReadStatusBatch`, or one that answers pages without `has_older`/`has_newer`, acts like an older server.
+
+## Message menu and list of chats (UCM-MSG-21)
+
+- **OK** — Row 6 is replaced: the menu button of a message is always visible (quiet, for touch, mouse and keyboard); right click and a long press (500 ms) open the same menu. The entries follow what applies to the message: Antworten (`can_post` not false), Reagieren / Reaktion zurücknehmen (one thumb), Kopieren (with text), Wer hat gelesen? (where the server gives read numbers), Bearbeiten (not for a poll), Umfrage beenden, Löschen. Rights stay with the server; a refused action shows its error.
+- **OK** — Row 10 now also says what a sent mail means (`mail_requested` true). `MessagingActions.DELETE_CONFIRM_BODY` changed its wording ("Sie verschwindet für alle.").
+- **DEV** — Reagieren is one thumb; there is no emoji choice. Reactions of earlier times stay visible with emoji and count and an own one is taken back by a tap. Live frames merge field-wise (`mergeMessageFields`), so `reactions[].reacted` and `poll.voted_option_ids` are kept.
+- **DEV** — Ending a poll is an entry of the message menu; the button inside `PollCard` is gone (`canClose` is still accepted). The own open poll, a moderator, or the server flag `can_close` may end it; the server stays the authority.
+- **OK** — Rows 41 and 43 are replaced: a row (`ConversationRow`, exported) shows picture or icon, name, the last message in words, time and the number of new messages or "stumm". The name of the other person comes from `other_user.display_name`; `resolveManagedLabel` still wins, `resolveDirectUserName` is the fallback. Muted chats do not shout (no bold name, no number).
+- **OK** — `ConversationList` takes optional `arrangeRows` (ordered, named, unfoldable groups) and `resolveConversationPicture`; without them the list is newest first. Row 44: put away / bring back is in the menu of the row; `includeArchived` makes the provider read with `include_archived`. A `conversation_archived` frame applies its `archived` value; a `conversation_upsert` that may change the order reads the first page again and keeps the cursor of the pages already read.
+- **OK** — Drafts and handled prefill ids (`composerDrafts.js`) belong to the person: they are emptied when the signed-in person changes or signs out, not on a remount and not while the person is still unknown.
 
 ## Read receipts
 

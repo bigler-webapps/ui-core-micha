@@ -47,25 +47,23 @@ describe('MSG-6 messaging regressions', () => {
     const client = api({ listMessages: vi.fn().mockResolvedValue({ results: [{ id: 1, conversation_id: 'c1', body: 'one', created_at: '2026-08-01T10:00:00Z' }, { id: 2, conversation_id: 'c1', body: 'two', created_at: '2026-08-01T11:00:00Z' }, { id: 3, conversation_id: 'c1', body: 'three', created_at: '2026-08-02T10:00:00Z' }] }) });
     render(<MessagingProvider api={client}><Thread conversationId="c1" /></MessagingProvider>);
     await screen.findByText('three');
-    expect(screen.getAllByTestId('day-separator')).toHaveLength(1);
+    // A day heading stands above every day, also above the first one: two days, two headings.
+    expect(screen.getAllByTestId('day-separator')).toHaveLength(2);
   });
 
   it('applies read frames to cache (for the per-person popover) but the group read ratio stays dcm\'s own numbers, not recomputed', async () => {
     const client = api();
     render(<MessagingProvider api={client} active={false}><ReadTicks messageId="m1" conversation={{ id: 'c1', kind: 'group' }} /></MessagingProvider>);
-    const tick = await screen.findByLabelText('MessagingReadTicks.READ_RATIO');
+    const tick = await screen.findByRole('button', { name: 'MessagingReadTicks.OPEN_DETAIL' });
     expect(tick.textContent).toBe('0/1');
     act(() => frameHandler({ type: 'read_state', conversation_id: 'c1', user_id: 'u2', last_read_at: '2026-08-03T10:00:00Z' }));
-    // Deliberate, documented trade-off (see ReadTicks.jsx): the numeric ratio
-    // is dcm's own read_count/recipient_count verbatim, never recomputed from
-    // recipientDetail -- recipientDetail has no way to threshold against
-    // this specific message's created_at, only dcm's own aggregate does.
-    // So a read_state frame updates the *popover's* per-person list (proven
-    // by the receipts assertion below) but the ratio digits only change on
-    // the next read-status fetch, same as before this frame arrived.
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(screen.getByLabelText('MessagingReadTicks.READ_RATIO').textContent).toBe('0/1');
-    expect(client.getReadStatus).toHaveBeenCalledTimes(1);
+    // The numeric ratio is dcm's own read_count/recipient_count verbatim, never
+    // recomputed from recipientDetail -- only dcm's aggregate can threshold
+    // against this message's created_at. A read_state frame therefore makes the
+    // server's numbers be read again (live), and the digits stay what it says.
+    await waitFor(() => expect(client.getReadStatus).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(screen.getByRole('button', { name: 'MessagingReadTicks.OPEN_DETAIL' }).textContent).toBe('0/1');
     const next = applyFrame(state(), { type: 'thread_read_state', root_id: 'root-1', user_id: 'u2', last_read_at: '2026-08-03T10:00:00Z' });
     expect(next.receipts['thread:root-1:u2'].last_read_at).toBe('2026-08-03T10:00:00Z');
   });

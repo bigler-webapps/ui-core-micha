@@ -64,6 +64,27 @@ describe('messaging unread lifecycle', () => {
     await waitFor(() => expect(api.markThreadRead).toHaveBeenCalledWith(40, undefined));
   });
 
+  it('says correctly in the cache whether a chat was put away or brought back, and leaves the count of new messages alone', () => {
+    const initial = { ...cache(), conversations: { 12: { id: 12, title: 'Support' } }, unread: { unread_count: 2, by_conversation: { 12: 2 } } };
+    const away = messagingReducer(initial, { type: 'frame', activeConversationId: null, frame: { type: 'conversation_archived', conversation_id: 12, archived: true } });
+    expect(away.conversations[12]).toMatchObject({ id: 12, title: 'Support', archived: true });
+    expect(away.conversations[12].archived_at).toBeTruthy();
+    const back = messagingReducer(away, { type: 'frame', activeConversationId: null, frame: { type: 'conversation_archived', conversation_id: 12, archived: false } });
+    expect(back.conversations[12]).toMatchObject({ id: 12, title: 'Support', archived: false, archived_at: null });
+    expect(back.unread).toEqual(initial.unread);
+  });
+
+  it('shows the number of new messages of the list from the unread count, and nothing for a chat without any', async () => {
+    const api = makeApi({
+      listConversations: vi.fn().mockResolvedValue({ results: [{ id: 12, title: 'Support' }, { id: 13, title: 'Quiet one' }] }),
+      getUnreadCount: vi.fn().mockResolvedValue({ unread_count: 4, by_conversation: { 12: 4 } }),
+    });
+    render(<MessagingProvider api={api}><ConversationList /></MessagingProvider>);
+    await screen.findByText('Support');
+    await waitFor(() => expect(screen.getByLabelText('MessagingList.UNREAD').textContent).toBe('4'));
+    expect(screen.getAllByLabelText('MessagingList.UNREAD')).toHaveLength(1);
+  });
+
   it('increments unread only for a new message in a non-active conversation', () => {
     const initial = { ...cache(), unread: { unread_count: 2, by_conversation: { 7: 2 } } };
     const incoming = { type: 'frame', activeConversationId: 7, frame: { type: 'message', conversation_id: 12, message: { id: 50, body: 'hello' } } };

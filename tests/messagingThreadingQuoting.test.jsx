@@ -66,16 +66,19 @@ describe('messaging threading and quoting', () => {
   it("clears the Thread's own reply-target state when the message being replied to is deleted", async () => {
     const api = makeApi([{ id: 20, conversation_id: 1, body: 'Reply target', sender: { id: 1, display_name: 'Ava' }, created_at: '2026-07-31T10:00:00Z' }]);
     api.deleteMessage = vi.fn().mockResolvedValue({});
-    render(<AuthContext.Provider value={{ user: { id: 1 } }}><MessagingProvider api={api} activeConversationId={1}><Thread conversationId={1} /></MessagingProvider></AuthContext.Provider>);
+    // The reply notice now stands at the field (Composer), not in Thread: Thread reports the
+    // target through onReplyTargetChange and resets it to null when that message is deleted.
+    const onReplyTargetChange = vi.fn();
+    render(<AuthContext.Provider value={{ user: { id: 1 } }}><MessagingProvider api={api} activeConversationId={1}><Thread conversationId={1} onReplyTargetChange={onReplyTargetChange} /></MessagingProvider></AuthContext.Provider>);
     await screen.findByText('Reply target');
     fireEvent.click(screen.getByRole('button', { name: /MessagingActions\.MENU/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: /MessagingThread\.REPLY\b/ }));
-    expect(screen.getByText(/MessagingThread\.REPLYING_TO/)).toBeTruthy();
+    expect(onReplyTargetChange).toHaveBeenLastCalledWith(expect.objectContaining({ id: 20 }));
     fireEvent.click(screen.getByRole('button', { name: /MessagingActions\.MENU/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: /MessagingActions\.DELETE/ }));
     fireEvent.click(screen.getByRole('button', { name: /MessagingActions\.DELETE/ }));
     await waitFor(() => expect(api.deleteMessage).toHaveBeenCalledWith(20));
-    await waitFor(() => expect(screen.queryByText(/MessagingThread\.REPLYING_TO/)).toBeNull());
+    await waitFor(() => expect(onReplyTargetChange).toHaveBeenLastCalledWith(null));
   });
 
   it('jumps from a quote to the original message', () => {

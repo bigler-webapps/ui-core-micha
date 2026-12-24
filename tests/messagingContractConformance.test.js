@@ -16,9 +16,7 @@ const API_EXEMPTIONS = {
 const FRAME_TYPES = ['conversation_upsert', 'conversation_archived', 'message', 'message_edited', 'message_deleted', 'attachment_ready', 'reaction', 'poll_updated', 'delivered', 'read_state', 'thread_read_state', 'participant_changed'];
 const FRAME_EXEMPTIONS = {
   attachment_ready: 'Reserved by the design and deliberately unemitted.',
-  delivered: 'Receipt synchronisation is outside MSG-3b.',
-  read_state: 'Receipt synchronisation is outside MSG-3b.',
-  thread_read_state: 'Receipt synchronisation is outside MSG-3b.',
+  delivered: 'Receipt synchronisation of delivery is not used; the ticks follow read_state.',
 };
 
 const BLOCKED_LINE = /\*\*BLOCKED\*\*/;
@@ -65,5 +63,17 @@ describe('messaging adapter and realtime contract conformance', () => {
     const handled = [...provider.matchAll(/frame\.type === '([^']+)'/g)].map((match) => match[1]);
     expect(handled.every((type) => FRAME_TYPES.includes(type))).toBe(true);
     expect(FRAME_TYPES.filter((type) => !handled.includes(type) && !FRAME_EXEMPTIONS[type])).toEqual([]);
+    // An exemption that is no longer true must go: a handled frame needs none.
+    expect(Object.keys(FRAME_EXEMPTIONS).filter((type) => handled.includes(type))).toEqual([]);
+  });
+
+  it('wires the calls that the new chat needs: one chat, mail offer, batched read status, window options', () => {
+    const files = fs.readdirSync(messagingRoot).filter((file) => /\.jsx?$/.test(file) && file !== 'api.js');
+    const source = files.map((file) => fs.readFileSync(path.join(messagingRoot, file), 'utf8')).join('\n');
+    ['getConversation', 'getAnnouncementMail', 'getReadStatusBatch'].forEach((name) => {
+      expect(new RegExp(`api\\??\\.${name}\\b|\\b${name}\\b`).test(source)).toBe(true);
+    });
+    const apiSource = fs.readFileSync(path.join(messagingRoot, 'api.js'), 'utf8');
+    ['latest', 'before', 'after', 'around'].forEach((option) => expect(apiSource).toMatch(new RegExp(`\\b${option}\\b`)));
   });
 });

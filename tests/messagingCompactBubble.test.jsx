@@ -61,4 +61,16 @@ describe('compact message bubbles', () => {
     await waitFor(() => expect(screen.getByText('notes.pdf')).toBeTruthy());
     expect(container.querySelector('.MuiPaper-root').contains(screen.getByText('notes.pdf'))).toBe(true);
   });
+
+  it('renders a bubble with reactions without any MessagingProvider, showing them but not changing them', () => {
+    const message = { id: 9, body: 'Standalone', sender: { id: 9, display_name: 'Ava' }, reactions: [{ emoji: '👍', count: 2, reacted: true }, { emoji: '🎉', count: 1, reacted: false }] };
+    render(<MessageBubble message={message} conversation={{ kind: 'group' }} />);
+    expect(screen.getByText('Standalone')).toBeTruthy();
+    const own = screen.getByLabelText('MessagingReactions.TOGGLE:2');
+    const old = screen.getByLabelText('MessagingReactions.TOGGLE:1');
+    expect(own.getAttribute('aria-pressed')).toBe('true');
+    expect(old.getAttribute('aria-pressed')).toBe('false');
+    expect(own.className.includes('Mui-disabled')).toBe(true);
+    expect(old.className.includes('Mui-disabled')).toBe(true);
+  });
 });

@@ -66,7 +66,7 @@ describe('messaging Thread surfaces', () => {
   it('renders supplied recipient detail for a non-direct conversation with counts (the permitted case)', async () => {
     api.getReadStatus.mockResolvedValue({ all_read: false, read_count: 1, recipient_count: 2, recipient_detail: [{ display_name: 'Visible recipient' }] });
     render(<MessagingProvider api={api} active={false}><ReadTicks messageId={2} conversation={{ id: 1, kind: 'group' }} /></MessagingProvider>);
-    const tick = await screen.findByLabelText('MessagingReadTicks.READ_RATIO');
+    const tick = await screen.findByLabelText('MessagingReadTicks.OPEN_DETAIL');
     fireEvent.click(tick);
     await screen.findByText('Visible recipient');
   });
@@ -102,7 +102,7 @@ describe('messaging Thread surfaces', () => {
     cleanup();
     api.getReadStatus.mockResolvedValue({ all_read: false, read_count: 0, recipient_count: 3 });
     render(<MessagingProvider api={api} active={false}><ReadTicks messageId={2} conversation={{ id: 1, kind: 'group' }} /></MessagingProvider>);
-    await waitFor(() => expect(screen.getByLabelText('MessagingReadTicks.READ_RATIO')).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText('MessagingReadTicks.OPEN_DETAIL')).toBeTruthy());
   });
 
   it('fetches and shows a conversation\'s historical messages on open, with no realtime frame or optimistic send involved', async () => {
@@ -116,7 +116,9 @@ describe('messaging Thread surfaces', () => {
     renderThread(api);
     expect(await screen.findByText('Visible message')).toBeTruthy();
     expect(screen.queryByText('MessagingThread.EMPTY')).toBeNull();
-    expect(api.listMessages).toHaveBeenCalledWith(1);
+    // An older server ignores the window parameters; its answer is used as it is, asked for once.
+    expect(api.listMessages).toHaveBeenCalledWith(1, { latest: true, includeReplies: true, limit: 50 });
+    expect(api.listMessages).toHaveBeenCalledTimes(1);
   });
 
   it('does not flash the empty state while the initial fetch is still pending', async () => {

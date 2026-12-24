@@ -29,4 +29,49 @@ describe('messaging API contract', () => {
     expect(client.post).toHaveBeenCalledWith('/api/messaging/conversations/3/read/', {});
     expect(client.get).toHaveBeenCalledWith('/api/messaging/unread-count/');
   });
+
+  it('reads one chat, the mail offer of an announcement, and many read statuses in one request', async () => {
+    client.get.mockResolvedValueOnce({ data: { id: 5, can_post: true } });
+    await expect(api.getConversation(5)).resolves.toEqual({ id: 5, can_post: true });
+    expect(client.get).toHaveBeenCalledWith('/api/messaging/conversations/5/');
+    await api.getAnnouncementMail(5);
+    expect(client.get).toHaveBeenCalledWith('/api/messaging/conversations/5/announcement-mail/');
+    client.post.mockResolvedValueOnce({ data: { statuses: {} } });
+    await expect(api.getReadStatusBatch([1, 2, 3])).resolves.toEqual({ statuses: {} });
+    expect(client.post).toHaveBeenCalledWith('/api/messaging/messages/read-status/batch/', { message_ids: [1, 2, 3] });
+  });
+
+  it('asks for the put-away chats only when told to, as a plain filter', async () => {
+    await api.listConversations({ include_archived: true });
+    expect(client.get).toHaveBeenCalledWith('/api/messaging/conversations/', { params: { include_archived: true } });
+  });
+
+  describe('window options of listMessages', () => {
+    const messagesUrl = '/api/messaging/conversations/1/messages/';
+
+    it('sends nothing extra without a window option, exactly as for an older server', async () => {
+      await api.listMessages(1);
+      expect(client.get).toHaveBeenCalledWith(messagesUrl, {});
+    });
+
+    it.each([
+      ['latest', { latest: true }, { latest: true }],
+      ['before', { before: 40 }, { before: 40 }],
+      ['after', { after: 40 }, { after: 40 }],
+      ['around', { around: 40 }, { around: 40 }],
+    ])('sends %s as one query parameter', async (_name, options, params) => {
+      await api.listMessages(1, options);
+      expect(client.get).toHaveBeenCalledWith(messagesUrl, { params });
+    });
+
+    it('sends the page size next to a window option', async () => {
+      await api.listMessages(1, { before: 40, limit: 25 });
+      expect(client.get).toHaveBeenCalledWith(messagesUrl, { params: { limit: 25, before: 40 } });
+    });
+
+    it('can still ask for answers inside the list', async () => {
+      await api.listMessages(1, { includeReplies: true });
+      expect(client.get).toHaveBeenCalledWith(messagesUrl, { params: { include_replies: true } });
+    });
+  });
 });

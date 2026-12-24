@@ -11,7 +11,6 @@ import { AuthContext } from '../src/auth/AuthContext';
 import { Composer } from '../src/messaging/Composer';
 import { MessagingProvider } from '../src/messaging/MessagingProvider';
 import { PollCard } from '../src/messaging/PollCard';
-import { QUICK_EMOJIS } from '../src/messaging/ReactionBar';
 import { Thread } from '../src/messaging/Thread';
 
 function makeApi(overrides = {}) {
@@ -47,7 +46,8 @@ describe('MSG-6i: attachment tile size, poll spacing/denominator, Composer emoji
     // One respondent (voter-1) voted for both options. sum(vote_count) = 2,
     // respondent count = 1. Old code: 1/2 = 50% each. New code: 1/1 = 100% each.
     const poll = {
-      id: 'poll-1', question: 'Q', allow_multiple: true, closed_at: null,
+      // Ended, so that numbers and bars stand there.
+      id: 'poll-1', question: 'Q', allow_multiple: true, closed_at: '2026-08-01T00:00:00Z',
       options: [
         { id: 'opt-a', text: 'A', order: 0, vote_count: 1, voters: ['voter-1'] },
         { id: 'opt-b', text: 'B', order: 1, vote_count: 1, voters: ['voter-1'] },
@@ -64,7 +64,7 @@ describe('MSG-6i: attachment tile size, poll spacing/denominator, Composer emoji
 
   it('3. poll percentage denominator: zero respondents still renders 0%, never NaN (no regression)', () => {
     const poll = {
-      id: 'poll-2', question: 'Q', allow_multiple: false, closed_at: null,
+      id: 'poll-2', question: 'Q', allow_multiple: false, closed_at: '2026-08-01T00:00:00Z',
       options: [
         { id: 'opt-a', text: 'A', order: 0, vote_count: 0, voters: [] },
         { id: 'opt-b', text: 'B', order: 1, vote_count: 0, voters: [] },
@@ -79,29 +79,14 @@ describe('MSG-6i: attachment tile size, poll spacing/denominator, Composer emoji
     });
   });
 
-  it('4. the Composer emoji picker shows more than 5 options (the wider curated grid, not ReactionBar\'s QUICK_EMOJIS)', async () => {
-    const api = makeApi();
-    render(<MessagingProvider api={api} active={false}><Composer conversationId={4} /></MessagingProvider>);
-    fireEvent.click(screen.getByRole('button', { name: 'MessagingComposer.ADD_EMOJI' }));
-    const grid = await screen.findByRole('group', { name: 'MessagingComposer.EMOJI_PICKER' });
-    const emojiButtons = grid.querySelectorAll('button');
-    expect(emojiButtons.length).toBeGreaterThan(5);
-  });
-
-  it('4b. selecting an emoji from the Composer grid inserts it at the cursor position, not appended', async () => {
-    const api = makeApi();
-    render(<MessagingProvider api={api} active={false}><Composer conversationId={4} /></MessagingProvider>);
+  // The emoji choice of the field and the exported QUICK_EMOJIS are removed (UCM-MSG-21);
+  // the tests of the picker and of QUICK_EMOJIS went with them. That the field has no emoji
+  // button is asserted in messagingComposer.test.jsx. Emojis that are typed stay as they are:
+  it('4. an emoji typed into the field stays in the text exactly as typed', () => {
+    render(<MessagingProvider api={makeApi()} active={false}><Composer conversationId={4} /></MessagingProvider>);
     const input = screen.getByLabelText('MessagingComposer.MESSAGE');
-    fireEvent.change(input, { target: { value: 'abCD' } });
-    input.setSelectionRange(2, 2);
-    fireEvent.click(screen.getByRole('button', { name: 'MessagingComposer.ADD_EMOJI' }));
-    const grid = await screen.findByRole('group', { name: 'MessagingComposer.EMOJI_PICKER' });
-    fireEvent.click(within(grid).getByRole('button', { name: '😀' }));
-    await waitFor(() => expect(input.value).toBe('ab😀CD'));
-  });
-
-  it('5. ReactionBar\'s own QUICK_EMOJIS stays exactly 5, unaffected by the wider Composer picker', () => {
-    expect(QUICK_EMOJIS).toHaveLength(5);
+    fireEvent.change(input, { target: { value: 'ab😀CD' } });
+    expect(input.value).toBe('ab😀CD');
   });
 
   it('6. Thread\'s root Stack and scroll Box carry flex:1/minHeight:0 (MSG-18 companion fix), so it can shrink inside a host\'s flex-column layout', async () => {

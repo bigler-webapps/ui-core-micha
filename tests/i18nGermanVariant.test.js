@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { authTranslations } from '../src/i18n/authTranslations';
+import { messagingTranslations } from '../src/i18n/messagingTranslations';
 import {
   createUiCoreTranslations,
   uiCoreTranslations,
@@ -52,6 +53,18 @@ describe('German translation variants', () => {
       expect(informal.trim(), `${key}.de_informal must not be empty`).not.toBe('');
       expect(informal, `${key}.de_informal must not retain Sie-form`).not.toMatch(SIE_FORM);
     }
+  });
+
+  it('writes the German messaging texts in the du form already in the default variant, with no Sie-form', () => {
+    // Here "Sie" is the pronoun for the message ("die Nachricht"), not a form of address.
+    const pronounKeys = ['MessagingActions.DELETE_CONFIRM_BODY'];
+    const sieKeys = Object.entries(messagingTranslations).filter(([key, value]) => !pronounKeys.includes(key) && SIE_FORM.test(value.de)).map(([key]) => key);
+    expect(sieKeys).toEqual([]);
+    // The one excluded sentence is pinned as its exact text, so the exclusion cannot hide a change.
+    expect(messagingTranslations['MessagingActions.DELETE_CONFIRM_BODY'].de).toBe('Sie verschwindet für alle im Chat.');
+    // The du form is real, not just the absence of Sie: a poll foot text addresses the person.
+    expect(messagingTranslations['MessagingPoll.FOOT_VOTED_one'].de).toMatch(/\bdeine\b/);
+    expect(createUiCoreTranslations({ germanVariant: 'informal' })['MessagingPoll.FOOT_VOTED_one'].de).toBe(messagingTranslations['MessagingPoll.FOOT_VOTED_one'].de);
   });
 
   it('preserves the four-locale shape for the aggregate after adding screen keys', () => {

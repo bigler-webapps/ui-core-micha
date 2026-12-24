@@ -72,10 +72,11 @@ describe('MSG-6f scope B: read ratio vs two-state tick', () => {
     const allEverRead = Array.from({ length: 40 }, (_, i) => ({ user_id: `u-${i}`, last_read_at: '2020-01-01T00:00:00Z' }));
     const api = makeApi({ getReadStatus: vi.fn().mockResolvedValue({ all_read: false, read_count: 18, recipient_count: 40, recipient_detail: allEverRead }) });
     render(<MessagingProvider api={api} active={false}><ReadTicks messageId="m1" conversation={{ id: 'c1', kind: 'group' }} /></MessagingProvider>);
-    const ratio = await screen.findByLabelText(/READ_RATIO/);
+    const ratio = await screen.findByRole('button', { name: /OPEN_DETAIL/ });
     expect(ratio.textContent).toBe('18/40');
+    // The double tick belongs to the numbers; the single "sent" tick never stands beside them.
     expect(document.body.querySelector('[data-testid="DoneOutlinedIcon"]')).toBeNull();
-    expect(document.body.querySelector('[data-testid="DoneAllOutlinedIcon"]')).toBeNull();
+    expect(ratio.querySelectorAll('[data-testid="DoneAllOutlinedIcon"]')).toHaveLength(1);
     expect(document.body.textContent).not.toMatch(/Zugestellt/);
   });
 

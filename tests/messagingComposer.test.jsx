@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key, options) => options?.message ? `${key}:${options.message}` : (options?.sender ? `${key}:${options.sender}` : key) }) }));
@@ -17,6 +17,7 @@ function dispatchMessagingFrame(frame) { realtimeSubscribers.get('messaging')?.(
 import { AuthContext } from '../src/auth/AuthContext';
 import { AttachmentList } from '../src/messaging/AttachmentList';
 import { Composer } from '../src/messaging/Composer';
+import { readComposerDraft, resetComposerDrafts, updateComposerDraft } from '../src/messaging/composerDrafts';
 import { messagingReducer, MessagingProvider, useMessaging } from '../src/messaging/MessagingProvider';
 
 function State() { const { cache } = useMessaging(); return <output data-testid="cache">{JSON.stringify(cache)}</output>; }
@@ -33,6 +34,7 @@ function renderComposer(api, { userId } = {}) {
 function typeAndSend(text = 'hello') { fireEvent.change(screen.getByLabelText('MessagingComposer.MESSAGE'), { target: { value: text } }); fireEvent.click(screen.getByRole('button', { name: 'MessagingComposer.SEND' })); }
 const state = () => JSON.parse(screen.getByTestId('cache').textContent);
 
+beforeEach(() => { resetComposerDrafts(); });
 afterEach(() => { cleanup(); realtimeSubscribers.clear(); });
 
 describe('Composer prepared messages', () => {
@@ -91,10 +93,11 @@ describe('Composer prepared messages', () => {
     update(8, next);
     expect(field().value).toBe('Prepared message');
     expect(handled).toHaveBeenLastCalledWith({ id: 'request-2', applied: true });
+    // One chat, one field: each chat keeps its own text, and the request is not taken twice.
     update(7, next);
-    expect(field().value).toBe('');
+    expect(field().value).toBe('Another draft');
     update(8, next);
-    expect(field().value).toBe('');
+    expect(field().value).toBe('Prepared message');
     expect(handled).toHaveBeenCalledTimes(2);
     expect(api.createMessage).not.toHaveBeenCalled();
   });
@@ -128,7 +131,12 @@ describe('Composer prepared messages', () => {
 
     expect(field().value).toBe('Prepared for the next conversation');
     expect(screen.getByRole('button', { name: 'MessagingComposer.SEND' }).disabled).toBe(false);
-    if (outcome === 'fails') expect(screen.getByText('MessagingComposer.SEND_ERROR:offline')).toBeTruthy();
+    // The failure belongs to the first chat and is not shown in the next one.
+    expect(screen.queryByText('MessagingComposer.SEND_ERROR:offline')).toBeNull();
+    if (outcome === 'fails') {
+      expect(readComposerDraft(7).error.message).toBe('offline');
+      expect(readComposerDraft(7).failed).toBeTruthy();
+    }
     expect(api.createMessage).toHaveBeenCalledTimes(1);
   });
 });
@@ -207,28 +215,204 @@ describe('Composer optimistic send and attachments', () => {
     expect(screen.getByLabelText('MessagingAttachments.LABEL')).toBeTruthy();
   });
 
-  it('keeps the message field and send button usable beside all enabled actions', () => {
+  it('keeps plus, message field and send in one row and shrinks the field below its content', () => {
     render(<MessagingProvider api={makeApi()} active={false}><Composer conversationId={7} conversation={{ kind: 'group' }} allowAnnouncement /></MessagingProvider>);
     const messageField = screen.getByLabelText('MessagingComposer.MESSAGE');
-    const messageFieldRoot = messageField.closest('.MuiFormControl-root');
-    expect(messageFieldRoot).toBeTruthy();
-    expect(window.getComputedStyle(messageFieldRoot).minWidth).toBe('120px');
-    const sendButton = screen.getByRole('button', { name: 'MessagingComposer.SEND' });
-    expect(window.getComputedStyle(sendButton).flexShrink).toBe('0');
-    expect(screen.getByRole('button', { name: 'MessagingComposer.ADD_ATTACHMENT' }).disabled).toBe(false);
-    expect(screen.getByRole('button', { name: 'MessagingComposer.ADD_EMOJI' }).disabled).toBe(false);
-    expect(screen.getByRole('button', { name: 'MessagingPoll.CREATE' }).disabled).toBe(false);
-    expect(screen.getByRole('button', { name: 'MessagingAnnouncement.CREATE' }).disabled).toBe(false);
+    const plus = screen.getByRole('button', { name: 'MessagingComposer.ADD' });
+    const send = screen.getByRole('button', { name: 'MessagingComposer.SEND' });
+    const row = plus.parentElement;
+    expect(row.contains(messageField)).toBe(true);
+    expect(row.contains(send)).toBe(true);
+    // The old row of icons is gone.
+    expect(screen.queryByRole('button', { name: 'MessagingComposer.ADD_EMOJI' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'MessagingPoll.CREATE' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'MessagingAnnouncement.CREATE' })).toBeNull();
+  });
+});
 
-    // Structural proof, not just a CSS-value check: the action icons and the
-    // message field/send button must sit in DIFFERENT Stack rows, not merely
-    // carry different sx values while still being flex siblings in one row
-    // (a same-row layout with only the sx tweaks would still pass every
-    // assertion above without actually fixing the 375px overflow).
-    const attachButton = screen.getByRole('button', { name: 'MessagingComposer.ADD_ATTACHMENT' });
-    const actionsRow = attachButton.closest('.MuiStack-root');
-    expect(actionsRow).toBeTruthy();
-    expect(actionsRow.contains(messageField)).toBe(false);
-    expect(actionsRow.contains(sendButton)).toBe(false);
+describe('Composer plus menu by right', () => {
+  const plus = () => screen.getByRole('button', { name: 'MessagingComposer.ADD' });
+  const names = () => screen.getAllByRole('menuitem').map((item) => item.textContent);
+  function open(props) {
+    render(<MessagingProvider api={makeApi()} active={false}><Composer conversationId={7} {...props} /></MessagingProvider>);
+    fireEvent.click(plus());
+  }
+
+  it('offers exactly what the server says this person may do, in the order Ankündigung, Datei, Umfrage', () => {
+    open({ conversation: { can_announce: true, can_create_poll: true }, allowAnnouncement: true });
+    expect(names()).toEqual(['MessagingComposer.MENU_ANNOUNCEMENT', 'MessagingComposer.MENU_FILE', 'MessagingComposer.MENU_POLL']);
+  });
+
+  it('leaves out what the server does not allow', () => {
+    open({ conversation: { can_announce: false, can_create_poll: false }, allowAnnouncement: true });
+    expect(names()).toEqual(['MessagingComposer.MENU_FILE']);
+  });
+
+  it('never offers an announcement when the host turns it off, whatever the server says', () => {
+    open({ conversation: { can_announce: true, can_create_poll: true }, allowAnnouncement: false });
+    expect(names()).toEqual(['MessagingComposer.MENU_FILE', 'MessagingComposer.MENU_POLL']);
+  });
+
+  it('on an older server offers a poll, and an announcement only where the host allows it and the chat is not direct', () => {
+    cleanup();
+    open({ conversation: { kind: 'group' }, allowAnnouncement: true });
+    expect(names()).toEqual(['MessagingComposer.MENU_ANNOUNCEMENT', 'MessagingComposer.MENU_FILE', 'MessagingComposer.MENU_POLL']);
+    cleanup();
+    open({ conversation: { kind: 'direct' }, allowAnnouncement: true });
+    expect(names()).toEqual(['MessagingComposer.MENU_FILE', 'MessagingComposer.MENU_POLL']);
+  });
+
+  it('opens the poll window from the plus and returns focus to the plus after it closes', async () => {
+    open({ conversation: { can_create_poll: true, can_announce: false } });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'MessagingComposer.MENU_POLL' }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'MessagingPoll.CANCEL' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(plus()));
+  });
+
+  it('stages files chosen through the plus', () => {
+    open({});
+    const file = new File(['x'], 'plan.pdf', { type: 'application/pdf' });
+    fireEvent.change(document.querySelector('input[type=file]'), { target: { files: [file] } });
+    expect(screen.getByText('plan.pdf')).toBeTruthy();
+  });
+});
+
+describe('Composer Enter key by kind of device', () => {
+  const field = () => screen.getByLabelText('MessagingComposer.MESSAGE');
+  afterEach(() => { delete window.matchMedia; });
+  function setPointer(coarse) {
+    window.matchMedia = (query) => ({ matches: coarse && query.includes('coarse'), media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} });
+  }
+
+  it('on a computer Enter sends and Shift+Enter does not', async () => {
+    setPointer(false);
+    const api = makeApi(); api.createMessage.mockResolvedValue({ id: 1, conversation_id: 7, body: 'hi' });
+    renderComposer(api);
+    fireEvent.change(field(), { target: { value: 'hi' } });
+    fireEvent.keyDown(field(), { key: 'Enter', shiftKey: true });
+    expect(api.createMessage).not.toHaveBeenCalled();
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    await waitFor(() => expect(api.createMessage).toHaveBeenCalledTimes(1));
+  });
+
+  it('on a phone (coarse pointer) Enter does not send', () => {
+    setPointer(true);
+    const api = makeApi();
+    renderComposer(api);
+    fireEvent.change(field(), { target: { value: 'hi' } });
+    const notPrevented = fireEvent.keyDown(field(), { key: 'Enter' });
+    expect(notPrevented).toBe(true);
+    expect(api.createMessage).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'MessagingComposer.SEND' }));
+    expect(api.createMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nothing while an input method is composing', () => {
+    setPointer(false);
+    const api = makeApi();
+    renderComposer(api);
+    fireEvent.change(field(), { target: { value: 'hi' } });
+    fireEvent.keyDown(field(), { key: 'Enter', keyCode: 229 });
+    expect(api.createMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe('Composer one chat, one field', () => {
+  const field = () => screen.getByLabelText('MessagingComposer.MESSAGE');
+  function mount(api, props = {}) {
+    const tree = (id, extra = {}) => <MessagingProvider api={api} active={false}><Composer conversationId={id} {...props} {...extra} /></MessagingProvider>;
+    const view = render(tree(7));
+    return { ...view, show: (id, extra) => view.rerender(tree(id, extra)) };
+  }
+
+  it('keeps the text of each chat apart and brings it back after changing chats', () => {
+    const { show } = mount(makeApi());
+    fireEvent.change(field(), { target: { value: 'for seven' } });
+    show(8);
+    expect(field().value).toBe('');
+    fireEvent.change(field(), { target: { value: 'for eight' } });
+    show(7);
+    expect(field().value).toBe('for seven');
+    show(8);
+    expect(field().value).toBe('for eight');
+  });
+
+  it('keeps a failed send, with its way to try again, in its own chat only', async () => {
+    const api = makeApi(); api.createMessage.mockRejectedValue(new Error('offline'));
+    const { show } = mount(api);
+    typeAndSend('lost');
+    await screen.findByRole('alert');
+    show(8);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'MessagingComposer.RETRY' })).toBeNull();
+    show(7);
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'MessagingComposer.RETRY' })).toBeTruthy();
+    expect(field().value).toBe('lost');
+  });
+
+  it('keeps staged files of each chat apart', () => {
+    const { show } = mount(makeApi());
+    fireEvent.change(document.querySelector('input[type=file]'), { target: { files: [new File(['x'], 'seven.txt', { type: 'text/plain' })] } });
+    show(8);
+    expect(screen.queryByText('seven.txt')).toBeNull();
+    show(7);
+    expect(screen.getByText('seven.txt')).toBeTruthy();
+  });
+
+  it('puts a text from the app into the field once, also after the field is mounted again', async () => {
+    const api = makeApi(); api.createMessage.mockResolvedValue({ id: 5, conversation_id: 7, body: 'From the app' });
+    const handled = vi.fn();
+    const request = { id: 1, conversationId: 7, text: 'From the app' };
+    const view = render(<MessagingProvider api={api} active={false}><Composer conversationId={7} composerPrefill={request} onComposerPrefillHandled={handled} /></MessagingProvider>);
+    expect(field().value).toBe('From the app');
+    fireEvent.click(screen.getByRole('button', { name: 'MessagingComposer.SEND' }));
+    await waitFor(() => expect(field().value).toBe(''));
+    view.unmount();
+    render(<MessagingProvider api={api} active={false}><Composer conversationId={7} composerPrefill={request} onComposerPrefillHandled={handled} /></MessagingProvider>);
+    expect(field().value).toBe('');
+    expect(handled).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the later chat’s answer target and files untouched when a send of an earlier chat ends after the change', async () => {
+    updateComposerDraft(8, { replyTarget: { id: 55, conversation_id: 8, body: 'quoted', sender: { id: 2, display_name: 'Ann' } }, files: [new File(['x'], 'later.txt', { type: 'text/plain' })] });
+    let resolveSend; const api = makeApi(); api.createMessage.mockReturnValue(new Promise((resolve) => { resolveSend = resolve; }));
+    const onReplyTargetChange = vi.fn();
+    const { show } = mount(api, { onReplyTargetChange });
+    typeAndSend('first chat message');
+    show(8);
+    expect(screen.getByTestId('composer-reply')).toBeTruthy();
+    expect(screen.getByText('later.txt')).toBeTruthy();
+    onReplyTargetChange.mockClear();
+    await act(async () => resolveSend({ id: 9, conversation_id: 7, body: 'first chat message' }));
+    expect(onReplyTargetChange).not.toHaveBeenCalledWith(null);
+    expect(screen.getByTestId('composer-reply')).toBeTruthy();
+    expect(screen.getByText('later.txt')).toBeTruthy();
+    expect(readComposerDraft(8).replyTarget.id).toBe(55);
+    expect(readComposerDraft(8).files).toHaveLength(1);
+  });
+});
+
+describe('Composer where the person may not write', () => {
+  it('shows no field and gives the sentence and a button of the app instead', () => {
+    const onAction = vi.fn();
+    render(<MessagingProvider api={makeApi()} active={false}><Composer conversationId={7} conversation={{ can_post: false }} readOnlyNotice={{ text: 'Only staff may write here.', actionLabel: 'Write to staff', onAction }} /></MessagingProvider>);
+    expect(screen.queryByLabelText('MessagingComposer.MESSAGE')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'MessagingComposer.SEND' })).toBeNull();
+    expect(screen.getByText('Only staff may write here.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Write to staff' }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back to a plain sentence without a notice from the app', () => {
+    render(<MessagingProvider api={makeApi()} active={false}><Composer conversationId={7} conversation={{ can_post: false }} /></MessagingProvider>);
+    expect(screen.getByText('MessagingComposer.CANNOT_POST')).toBeTruthy();
+  });
+
+  it('keeps the field where the server says nothing about writing', () => {
+    render(<MessagingProvider api={makeApi()} active={false}><Composer conversationId={7} conversation={{ kind: 'group' }} /></MessagingProvider>);
+    expect(screen.getByLabelText('MessagingComposer.MESSAGE')).toBeTruthy();
   });
 });

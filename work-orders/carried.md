@@ -83,11 +83,8 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-22 | UCM-AUTH-22 | src/people/PeopleRow.jsx | A column label that holds a control is repeated, hidden but focusable, in every wide row. | defect |
 | 2026-12-22 | UCM-AUTH-22 | tests/peoplePage.test.jsx, tests/peopleUsers.test.jsx | Not pinned: an app role name winning over a built-in one, the empty role, a failing own loader and its retry, the hidden column prefixes, the reverse settle order and a failing newer read, boolean, date and descending column sorting. | defect |
 | 2026-12-22 | UCM-AUTH-22 | src/people/peopleModel.js | Sorting calls the app's sort value and the role name on every comparison instead of once per person. | nit |
-| 2026-12-23 | UCM-CHAT-37 | src/messaging/Composer.jsx | Send error, failed state and sending state are not scoped per conversation: a send that fails after the conversation was changed shows its error in the conversation now shown (unchanged behaviour). | defect |
 | 2026-12-23 | UCM-CHAT-37 | src/chat/ChatWorkspace.jsx | With hideChatNavigation and no active chat the workspace renders nothing, with no loading or empty status; the app has to supply activeChatId. | defect |
-| 2026-12-23 | UCM-CHAT-37 | src/messaging/Composer.jsx | Handled prefill ids live in the component: a remounted Composer applies the same prefill again unless the app cleared it in onComposerPrefillHandled. | defect |
 | 2026-12-23 | UCM-CHAT-37 | src/chat/ChatWorkspace.jsx | The fallback header row (hidden navigation, permission or lost connection) has no bottom border and no wrapping like the title row, so the layout can shift. | nit |
-| 2026-12-23 | UCM-CHAT-37 | tests/messagingComposer.test.jsx | The stale-send test does not check that a later-conversation reply target and files survive. | nit |
 | 2026-12-23 | UCM-CHAT-37 | tests/chatPlainWindow.test.jsx | No test pins that the actions row is hidden when the composer has no actions. | nit |
 | 2026-12-23 | UCM-CHAT-38 | src/chat/ChatWorkspace.jsx | While a model or effort change is being stored the composer gets its disconnected state instead of a saving state, and the picker stays enabled (the path with issued selections already did this). | defect |
 | 2026-12-23 | UCM-CHAT-38 | src/chat/usePendingChoices.js, src/chat/ChatWorkspace.jsx | A PATCH that never settles keeps sending blocked until a reload, with no message and no time limit. | nit |
@@ -122,6 +119,24 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-23 | UCM-BILL-22 | tests/billingPageLayout.test.jsx | The model cells' header ids are checked only positively; a cell naming both input and output, or no row header, would pass. | nit |
 | 2026-12-23 | UCM-BILL-22 | tests/billingTranslations.test.js | The French "vous" check is a word list; informal imperatives outside it (Réessaie, Ajoute, Saisis) would pass. | nit |
 | 2026-12-24 | UCM-PWA-1 | src/offline/data/content.js | Listing and eviction load every saved value with getAll only to read name, times and priority; with many or large pieces that costs memory and time. A separate metadata store or a cursor would avoid it. | nit |
+| 2026-12-24 | UCM-MSG-21 | src/messaging/PollCard.jsx | A long poll answer is cut off after one line on a phone (unchanged behaviour). | defect |
+| 2026-12-24 | UCM-MSG-21 | src/messaging/ReadTicks.jsx | The read/total button is only as high as its text line on a touch screen; the message menu opens the same window. | defect |
+| 2026-12-24 | UCM-MSG-21 | src/messaging/ConversationList.jsx | Putting a chat away removes its row and leaves keyboard focus on the page body. | defect |
+| 2026-12-24 | UCM-MSG-21 | tests/MessagingProvider.test.jsx | The case that keeps the cursor of the later page can pass before the third list answer has arrived. | defect |
+| 2026-12-24 | UCM-MSG-21 | tests/ConversationList.test.jsx | The translation mock drops `count`, so the unread label would pass with a wrong number. | defect |
+| 2026-12-24 | UCM-MSG-21 | src/messaging/ReadTicks.jsx | The single grey tick for sent has about 2.7:1 contrast on the own bubble. | nit |
+| 2026-12-24 | UCM-MSG-21 | src/messaging/MessageBubble.jsx | Copying an announcement copies its text without the title. | nit |
+| 2026-12-24 | UCM-MSG-21 | src/messaging/MessageBubble.jsx | Announcement titles are fixed h4 headings, which can skip a level of the host page; an edited announcement spreads its status line over the card width. | nit |
+| 2026-12-24 | UCM-MSG-21 | src/messaging/ConversationList.jsx | The unread number of a row is worked out by two identical functions. | nit |
+| 2026-12-24 | UCM-MSG-21 | src/messaging/PollCard.jsx | The same own votes in another order reset the selection. | nit |
+| 2026-12-24 | UCM-MSG-21 | tests/ConversationList.test.jsx, tests/Thread.test.jsx | The row time is checked without a locale, the read/total labels by key only, and a failing load of the put-away chats has no case. | nit |
+| 2026-12-24 | UCM-MSG-21 | src/messaging/Composer.jsx | An explicit undefined right on the `conversation` prop would overwrite the cached server right; the plus stays usable while a send is running. | nit |
+| 2026-12-24 | UCM-MSG-21 | src/messaging/Composer.jsx, src/messaging/MessageBubble.jsx, src/messaging/ReadTicks.jsx | Icon-only buttons (plus, send, cancel answer, message menu, close) have a name but no tooltip. | nit |
+| 2026-12-24 | UCM-MSG-21 | src/i18n/messagingTranslations.ts | The French delete question says "Il" also for an announcement; only the German one says "im Chat". | nit |
+| 2026-12-24 | UCM-MSG-21 | src/messaging/ReactionBar.jsx | Reaction chips are 24 px high on a touch screen. | nit |
+| 2026-12-24 | UCM-MSG-21 | src/messaging/Thread.jsx | Two identical new messages in a row are announced only once to a screen reader. | nit |
+| 2026-12-24 | UCM-MSG-21 | src/messaging/MessagingProvider.jsx | The answer or the rollback of a reaction or a vote writes back the whole message as it was before the request: a delete or an edit that arrived meanwhile is undone on screen (unchanged behaviour). | defect |
+| 2026-12-24 | UCM-MSG-21 | src/messaging/composerSend.js | Files picked while an upload is running are dropped when that upload succeeds (unchanged behaviour). | nit |
 
 ## Resolved
 
@@ -146,3 +161,6 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-23 | cf74341c | UCM-BILL-18 | UCM-BILL-21 | CapLine gives the meter an aria-label equal to the visible text next to it, so screen readers announce the figures twice (as before this WO). |
 | 2026-12-23 | 2c185059 | UCM-BILL-21 | UCM-BILL-22 | While `team/` loads or after it failed, token packages stay buyable without the sentence that tokens alone give no access (BILL21-05). The page does not know then whether the person holds a seat. |
 | 2026-12-23 | c89c2d7d | UCM-BILL-21 | UCM-BILL-22 | French mixes "tu" (new texts) and "vous" (older texts) on the same page; there is no separate informal French variant. |
+| 2026-12-24 | acdbdb3d | UCM-CHAT-37 | UCM-MSG-21 | Send error, failed state and sending state are not scoped per conversation: a send that fails after the conversation was changed shows its error in the conversation now shown (unchanged behaviour). |
+| 2026-12-24 | 335972e9 | UCM-CHAT-37 | UCM-MSG-21 | Handled prefill ids live in the component: a remounted Composer applies the same prefill again unless the app cleared it in onComposerPrefillHandled. |
+| 2026-12-24 | e7f5cd6c | UCM-CHAT-37 | UCM-MSG-21 | The stale-send test does not check that a later-conversation reply target and files survive. |

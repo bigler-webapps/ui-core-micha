@@ -68,11 +68,8 @@ import {
   ATTACHMENT_LIST_ALERT_SX,
   ATTACHMENT_LIST_LIGHTBOX_ACTION_SX,
 } from '../messaging/AttachmentList';
-import {
-  COMPOSER_EMOJI_BUTTON_SX,
-  COMPOSER_MESSAGE_FIELD_SX,
-  COMPOSER_SEND_BUTTON_SX,
-} from '../messaging/Composer';
+import { COMPOSER_MESSAGE_FIELD_SX } from '../messaging/Composer';
+import { CONVERSATION_LIST_GROUP_BUTTON_SX } from '../messaging/ConversationList';
 import { DIRECT_MESSAGE_LAUNCHER_ALERT_SX } from '../messaging/DirectMessageLauncher';
 import { MESSAGE_BUBBLE_ACTION_SX, MESSAGE_BUBBLE_ROOT_SX } from '../messaging/MessageBubble';
 import {
@@ -80,7 +77,6 @@ import {
   POLL_CARD_FORM_CONTROL_SX,
   POLL_CARD_ROOT_SX,
 } from '../messaging/PollCard';
-import { THREAD_DAY_SEPARATOR_SX } from '../messaging/Thread';
 import {
   NOTIFICATION_SETTINGS_ALERT_SX,
   NOTIFICATION_SETTINGS_CATEGORY_CONTROL_SX,
@@ -162,9 +158,8 @@ const SX_EXPORTS = {
   BROWSER_PUSH_FORM_CONTROL_LABEL_SX,
   BULK_INVITE_ACTION_SX,
   BULK_INVITE_ALERT_SX,
-  COMPOSER_EMOJI_BUTTON_SX,
   COMPOSER_MESSAGE_FIELD_SX,
-  COMPOSER_SEND_BUTTON_SX,
+  CONVERSATION_LIST_GROUP_BUTTON_SX,
   DIRECT_MESSAGE_LAUNCHER_ALERT_SX,
   LOGIN_FORM_DIVIDER_SX,
   LOGIN_PAGE_ALERT_SX,
@@ -221,7 +216,6 @@ const SX_EXPORTS = {
   SUPPORT_RECOVERY_AGENT_BUTTON_SX,
   SUPPORT_RECOVERY_AGENT_PAPER_SX,
   SUPPORT_RECOVERY_ALERT_SX,
-  THREAD_DAY_SEPARATOR_SX,
   TOKEN_BALANCE_BADGE_SX,
   RECEIPT_CONSENT_ALERT_SX,
   RECEIPT_CONSENT_CONTROL_SX,
@@ -324,16 +318,14 @@ export const KIT_COMPONENT_SX_REGISTRY = [
   entry('SectionNav.groupPaper', 'MuiPaper', SECTION_NAV_GROUP_PAPER_SX),
   entry('AttachmentList.lightboxAction', 'MuiIconButton', ATTACHMENT_LIST_LIGHTBOX_ACTION_SX),
   entry('AttachmentList.alert', 'MuiAlert', ATTACHMENT_LIST_ALERT_SX),
-  entry('Composer.emojiAction', 'MuiIconButton', COMPOSER_EMOJI_BUTTON_SX),
   entry('Composer.messageField', 'MuiTextField', COMPOSER_MESSAGE_FIELD_SX),
-  entry('Composer.sendAction', 'MuiButton', COMPOSER_SEND_BUTTON_SX),
+  entry('ConversationList.groupButton', 'MuiButton', CONVERSATION_LIST_GROUP_BUTTON_SX),
   entry('DirectMessageLauncher.alert', 'MuiAlert', DIRECT_MESSAGE_LAUNCHER_ALERT_SX),
   entry('MessageBubble.root', 'MuiPaper', MESSAGE_BUBBLE_ROOT_SX),
   entry('MessageBubble.action', 'MuiIconButton', MESSAGE_BUBBLE_ACTION_SX),
   entry('PollCard.root', 'MuiPaper', POLL_CARD_ROOT_SX),
   entry('PollCard.formControl', 'MuiFormControlLabel', POLL_CARD_FORM_CONTROL_SX),
   entry('PollCard.checkbox', 'MuiCheckbox', POLL_CARD_CHECKBOX_SX),
-  entry('Thread.daySeparator', 'MuiDivider', THREAD_DAY_SEPARATOR_SX),
   entry('NotificationSettings.alert', 'MuiAlert', NOTIFICATION_SETTINGS_ALERT_SX),
   entry('NotificationSettings.hintAlert', 'MuiAlert', NOTIFICATION_SETTINGS_HINT_ALERT_SX),
   entry('NotificationSettings.reachAlert', 'MuiAlert', NOTIFICATION_SETTINGS_REACH_ALERT_SX),

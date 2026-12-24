@@ -1,5 +1,40 @@
 # Changelog
 
+## 5.12.0 - 2026-12-24
+
+The chat of the core reads like the messengers people know, and the list of chats shows what is new at a glance. Needs django-core-micha 5.8.0 for the new parts; an older server keeps working as before.
+
+What is new for a reader of a chat:
+
+- A chat opens at the first new message (marked "Neu") or at the end; older messages load when scrolling up without a jump; whoever reads further up stays there when something arrives and sees that there is something new. Days are small headings (Heute, Gestern), several messages of one person carry the name once, there are no lines between messages. Own messages stand right.
+- Answers stand at their time with a quote (name and one line); tapping the quote leads to the message, also if it was not loaded, and marks it for a moment. Nothing unfolds any more; every message can be answered.
+- Read marks: one grey tick for sent and two green ones for read between two people; in other chats the double tick with read and total (only where the server gives the numbers), opening a window with the names. They change live.
+- One field with plus (Ankündigung, Datei, Umfrage as the person may), growing to six lines; Enter sends on a computer, makes a new line on a phone. Text, answer, files and a failed send belong to their chat and are there again after changing chats; a message that could not be sent offers to try again. Drafts are emptied when another person signs in or the person signs out.
+- Announcements: a window with Titel and Text (and the box for the mail where the server offers it), a card in the chat and a narrow bar below the header while the newest one is out of sight.
+- Polls keep the own vote after a reload; a tap votes, a second one takes back.
+- Menu of a message: the button is always visible (also right click and long press open it) and offers Antworten, Reagieren (one thumb, the own one marked and taken back, also after a reload), Kopieren, Wer hat gelesen?, Bearbeiten, Umfrage beenden and Löschen. Deleting asks first and says when a mail already went out. Live frames no longer wipe the own reaction or the own vote.
+- List of chats: a row shows picture or icon, name, the last message in words ("Du: ...", "Anna: ...", "Ankündigung: ...", "Umfrage: ..."), time (clock time, Gestern, date), the number of new messages or "stumm". The name of the other person of a direct chat comes from the server. Chats that were put away can be shown and brought back (menu of the row); a live `conversation_archived` frame applies `archived` true or false. A live `conversation_upsert` that may change the order reads the first page of the list again without losing the pages already read.
+- A chat without belonging works without an error, counts nothing as new and follows new messages while open. After a break the missing messages follow without a gap or a double. A first load that fails says so and offers to try again.
+- Texts in German (du), English, French and Swahili with singular and plural.
+- Messages a chat loads are also in the provider's cache, so reactions, edits, deletes and votes work on them after a reload and a page never overwrites what arrived while it was requested. A failed catch-up leaves the chat counting as having newer messages. A new field with a new request replaces the text of a chat's draft; the windows for an announcement and a poll belong to their chat and keep one request id per content until a send succeeded. The provider's cache is emptied when another person signs in or the person signs out. The context of `useMessaging()` gives `mergeLoadedMessages(messages, snapshot)`.
+
+What an app may set (all optional, nothing changes without them):
+
+- `listMessages(conversationId, { cursor, limit, includeReplies, latest, before, after, around })`; new calls `getConversation(conversationId)` and `getReadStatusBatch(messageIds)`; `getAnnouncementMail` for the box of the mail.
+- `Thread`: `fillHeight`. `MessageBubble`: `showSenderName`, `highlighted`. `ReadTicks`: `message`. The context of `useMessaging()` gives `showArchivedConversations(shown)`.
+- `ConversationList`: `arrangeRows(conversations, { unreadFor })` returns ordered, optionally named and unfoldable groups `{ key, label?, conversations, collapsible?, defaultCollapsed? }`; `resolveConversationPicture(conversation)` gives an image address. `resolveManagedLabel` still wins for the name; `resolveDirectUserName` is the fallback where the server gives no name.
+- New export `ConversationRow` to place rows into the app's own groups (`conversation`, `selected`, `unread`, `onOpen`, `onOpenMenu`, `picture`, `resolveManagedLabel`, `resolveDirectUserName`).
+
+Removed:
+
+- The row of icons above the field, the choice of emojis for text and for reactions (`QUICK_EMOJIS` of the module `ReactionBar` is gone; `ReactionBar` keeps accepting `expanded` and `onExpandedChange` without effect), the unfolding of answers, the lines between messages (`THREAD_DAY_SEPARATOR_SX`), the style constants `COMPOSER_EMOJI_BUTTON_SX` and `COMPOSER_SEND_BUTTON_SX` with the entries `Composer.emojiAction`, `Composer.sendAction` and `Thread.daySeparator` of `KIT_COMPONENT_SX_REGISTRY` (their controls are gone), actions that appeared only under the mouse, and the button to end a poll inside the poll card (it is in the menu of the message; `PollCard` keeps accepting `canClose`).
+
+Older server (for example django-core-micha 5.4.1): the chat works as before without the new parts, including the thread toggle to reach answers; nothing new is offered or called, and no error shows for a missing part.
+
+Moving an app over:
+
+- Additive: every name the package exports and every property of an exported component is still accepted; only the style registry loses the entries named under Removed. For the new parts the server needs django-core-micha >= 5.8.0.
+
 ## 5.11.0 (2026-12-24) - UCM-PWA-1
 
 Apps can open and stay useful without a network. One shared part gives opening without a network, content saved per account, a queue for actions and calm notices. What is saved and what may be done without a network stays the app's decision.

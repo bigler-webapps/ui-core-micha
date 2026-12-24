@@ -1,82 +1,143 @@
 import DoneAllOutlinedIcon from '@mui/icons-material/DoneAllOutlined';
 import DoneOutlinedIcon from '@mui/icons-material/DoneOutlined';
-import { ButtonBase, List, ListItem, Popover, Tooltip, Typography } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { Alert, ButtonBase, CircularProgress, Dialog, DialogContent, DialogTitle, IconButton, List, ListItem, Stack, Tooltip, Typography } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useMessaging } from './MessagingProvider';
+import { ReadStatusContext } from './useReadStatusBatch';
 
-// Explicit tokens, not `inherit`/`primary` -- `inherit` inside the message
-// meta Stack resolved to `text.disabled`, which read too close to the "read"
-// state at the rendered 1rem icon size. The icon shape (Done vs DoneAll)
-// already differs, so the colour distinction is a second, independent signal
-// rather than the only one.
-const DM_SENT_COLOR = 'grey.500';
-const DM_READ_COLOR = 'primary.main';
+const SENT_COLOR = 'grey.500';
+const READ_COLOR = 'success.main';
 
-/**
- * Shape-driven, no client-side role/permission branching: dcm only ever
- * includes `read_count`/`recipient_count` inside the same `read_receipt_detail`-
- * gated block as `recipient_detail`, and never for a `direct` conversation
- * (the DM privacy carve-out). So "counts present" already means "team member,
- * non-direct" -- checking anything else here would re-implement a decision
- * dcm's response shape already makes.
- *
- * - counts present -> a read ratio ("18/40"), numeric, no icon ladder.
- * - no counts, `direct` -> a two-state tick (sent / read).
- * - no counts, non-direct -> no indicator at all (an ordinary participant in
- *   a group; a permanently-grey tick here would be the "looks always
- *   delivered" defect this component exists to remove).
- */
-export function ReadTicks({ messageId, conversation }) {
+/** Stamp that changes whenever somebody's read mark in this chat moves (live `read_state`). */
+export function receiptStampFor(receipts, conversationId) {
+  if (conversationId == null) return '';
+  const prefix = `${conversationId}:`;
+  return Object.keys(receipts || {}).filter((key) => key.startsWith(prefix)).sort().map((key) => `${key}=${receipts[key]?.last_read_at}`).join('|');
+}
+
+function laterMark(cached, answered) {
+  if (!cached || !answered) return cached ?? answered;
+  return new Date(answered) > new Date(cached) ? answered : cached;
+}
+
+function hasRead(recipient, created) {
+  if (!recipient.last_read_at) return false;
+  return !created || new Date(recipient.last_read_at) >= created;
+}
+
+function RecipientList({ label, recipients }) {
+  return (
+    <Stack component="section" aria-label={label}>
+      <Typography variant="subtitle2">{label}</Typography>
+      <List dense disablePadding>{recipients.map((recipient) => <ListItem key={recipient.user_id} disableGutters>{recipient.display_name || recipient.username || recipient.user_id}</ListItem>)}</List>
+    </Stack>
+  );
+}
+
+/** The window "Gelesen": who has not read first, then who has. Opened by the ticks and by the message menu. */
+export function ReadersDialog({ open, onClose, messageId, message, conversation }) {
   const { t } = useTranslation();
   const { cache, getMessageReadStatus } = useMessaging();
-  const [status, setStatus] = useState(null);
-  const [anchorEl, setAnchorEl] = useState(null);
+  const [detail, setDetail] = useState({ loading: true, error: false, recipients: [] });
   useEffect(() => {
+    if (!open) return undefined;
     let mounted = true;
-    getMessageReadStatus(messageId).then((next) => { if (mounted) setStatus(next); }).catch(() => { if (mounted) setStatus(null); });
+    setDetail({ loading: true, error: false, recipients: [] });
+    getMessageReadStatus(messageId)
+      .then((status) => { if (mounted) setDetail({ loading: false, error: false, recipients: status?.recipient_detail || [] }); })
+      .catch(() => { if (mounted) setDetail({ loading: false, error: true, recipients: [] }); });
     return () => { mounted = false; };
-  }, [getMessageReadStatus, messageId]);
+  }, [open, getMessageReadStatus, messageId]);
+  const created = message?.created_at ? new Date(message.created_at) : null;
+  const recipients = detail.recipients.map((recipient) => ({ ...recipient, last_read_at: laterMark(cache.receipts[`${conversation?.id}:${recipient.user_id}`]?.last_read_at, recipient.last_read_at) }));
+  const unread = recipients.filter((recipient) => !hasRead(recipient, created));
+  const read = recipients.filter((recipient) => hasRead(recipient, created));
+  return (
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" aria-labelledby={`read-detail-${messageId}`}>
+      <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ pr: 2 }}>
+        <DialogTitle id={`read-detail-${messageId}`}>{t('MessagingReadTicks.DETAIL_TITLE')}</DialogTitle>
+        <IconButton size="small" aria-label={t('MessagingReadTicks.CLOSE')} onClick={onClose}><CloseIcon fontSize="small" /></IconButton>
+      </Stack>
+      <DialogContent>
+        {detail.loading && <CircularProgress size={20} aria-label={t('MessagingThread.LOADING')} />}
+        {detail.error && <Alert severity="error" role="alert">{t('MessagingReadTicks.DETAIL_ERROR')}</Alert>}
+        {!detail.loading && !detail.error && <Stack spacing={2}>
+          <RecipientList label={t('MessagingReadTicks.UNREAD_LIST', { count: unread.length })} recipients={unread} />
+          <RecipientList label={t('MessagingReadTicks.READ_LIST', { count: read.length })} recipients={read} />
+        </Stack>}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * Shape-driven, no client-side role/permission branching: the server only sends
+ * `read_count`/`recipient_count` to a person with the right and never for a direct
+ * chat. So "counts present" already means "may see numbers, not direct".
+ *
+ * - counts present -> double tick and "read/total" (green when everybody has read),
+ *   a button that opens the window with the names.
+ * - no counts, `direct` -> one grey tick (sent) or two green ticks (read).
+ * - no counts, not direct -> nothing at all.
+ *
+ * Inside a Thread the status comes from one batched request for the whole timeline
+ * (`ReadStatusContext`); used on its own, or against a server without the batch call,
+ * it asks for its own message. `message` (optional) lets the check compare read marks
+ * with the time of the message.
+ */
+export function ReadTicks({ messageId, conversation, message }) {
+  const { t } = useTranslation();
+  const { cache, getMessageReadStatus } = useMessaging();
+  const batch = useContext(ReadStatusContext);
+  const batched = Boolean(batch) && batch.supported !== false;
+  const [ownStatus, setOwnStatus] = useState(null);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const direct = conversation?.kind === 'direct';
+  const otherUserId = conversation?.other_user_id ?? conversation?.other_user?.id ?? null;
+  // A direct chat shows no numbers: the cached receipt already moves the ticks, so a live
+  // read frame needs no further request. Inside a timeline whose server has no batch call a
+  // request per read frame would mean one per message: each asks once, as before.
+  const stamp = useMemo(() => (batch || direct ? '' : receiptStampFor(cache.receipts, conversation?.id)), [batch, direct, cache.receipts, conversation?.id]);
+  useEffect(() => {
+    if (batched) return undefined;
+    let mounted = true;
+    getMessageReadStatus(messageId).then((next) => { if (mounted) setOwnStatus(next); }).catch(() => { if (mounted) setOwnStatus(null); });
+    return () => { mounted = false; };
+  }, [batched, getMessageReadStatus, messageId, stamp]);
+  const status = batched ? (batch.statuses[messageId] ?? null) : ownStatus;
   if (!status) return null;
 
-  const recipientDetail = status.recipient_detail?.map((recipient) => ({ ...recipient, last_read_at: cache.receipts[`${conversation?.id}:${recipient.user_id}`]?.last_read_at ?? recipient.last_read_at })) || status.recipient_detail;
-  const directReceipt = conversation?.kind === 'direct' && conversation?.other_user_id != null
-    ? cache.receipts[`${conversation.id}:${conversation.other_user_id}`]
-    : null;
-  const allRead = status.all_read || Boolean(directReceipt?.last_read_at) || Boolean(recipientDetail?.length && recipientDetail.every((recipient) => recipient.last_read_at));
+  const created = message?.created_at ? new Date(message.created_at) : null;
+  const directReceipt = direct && otherUserId != null ? cache.receipts[`${conversation.id}:${otherUserId}`] : null;
+  const recipientDetail = status.recipient_detail?.map((recipient) => ({ ...recipient, last_read_at: laterMark(cache.receipts[`${conversation?.id}:${recipient.user_id}`]?.last_read_at, recipient.last_read_at) }));
+  const allRead = Boolean(status.all_read) || Boolean(directReceipt && hasRead(directReceipt, created)) || Boolean(recipientDetail?.length && recipientDetail.every((recipient) => hasRead(recipient, created)));
   const hasCounts = typeof status.read_count === 'number' && typeof status.recipient_count === 'number';
 
-  if (!hasCounts && conversation?.kind !== 'direct') return null;
+  if (!hasCounts && !direct) return null;
   if (hasCounts && status.recipient_count === 0) return null;
 
-  // The server never returns DM detail; enforce the same carve-out defensively.
-  const detail = conversation?.kind === 'direct' ? null : recipientDetail;
-  const recipients = detail?.map((recipient) => recipient.display_name || recipient.username || recipient.user_id).filter(Boolean) || [];
-
-  if (hasCounts) {
-    // Read count/recipient_count exactly as dcm computed them -- do NOT
-    // recompute from recipientDetail here. dcm thresholds each participant's
-    // last_read_at against THIS message's created_at
-    // (`last_read_at__gte=message.created_at`, services.py); recipientDetail
-    // only carries each participant's raw, unthresholded last_read_at, and
-    // ReadTicks has no access to the message's own created_at to reproduce
-    // that comparison. Recomputing from recipientDetail (tried during
-    // implementation, caught in review) silently counted anyone who had ever
-    // read the conversation at any point as "read this message" -- in a real
-    // group with history, that reads as close to N/N regardless of who
-    // actually saw this specific message, the opposite of the WO's intent.
-    // The trade-off: unlike the DM tick and the per-person popover below
-    // (both viewer/timestamp-relative facts, not message-relative, so they
-    // safely reuse cache.receipts), this numeric ratio only updates on the
-    // next read-status fetch, not live from a read_state frame.
+  if (hasCounts && !direct) {
+    // read_count/recipient_count exactly as the server computed them against THIS
+    // message's time; never recomputed from the raw per-person read marks.
+    const everybody = Boolean(status.all_read) || status.read_count >= status.recipient_count;
     const label = t('MessagingReadTicks.READ_RATIO', { read: status.read_count, total: status.recipient_count });
-    const ratio = <Typography component="span" variant="caption" color="inherit">{status.read_count}/{status.recipient_count}</Typography>;
-    if (!recipients.length) return <Tooltip title={label} describeChild><span role="img" aria-label={label}>{ratio}</span></Tooltip>;
-    return <><Tooltip title={label} describeChild><ButtonBase aria-label={label} aria-haspopup="dialog" aria-expanded={Boolean(anchorEl)} onClick={(event) => setAnchorEl(event.currentTarget)} sx={{ display: 'inline-flex' }}>{ratio}</ButtonBase></Tooltip><Popover open={Boolean(anchorEl)} anchorEl={anchorEl} onClose={() => setAnchorEl(null)}><List aria-label={t('MessagingReadTicks.RECIPIENTS')}>{recipients.map((recipient) => <ListItem key={recipient}>{recipient}</ListItem>)}</List></Popover></>;
+    const content = <Stack component="span" direction="row" alignItems="center" spacing={0.25} sx={{ color: everybody ? READ_COLOR : SENT_COLOR }}>
+      <DoneAllOutlinedIcon aria-hidden="true" />
+      <Typography component="span" variant="caption" color={everybody ? 'inherit' : 'text.secondary'} sx={{ fontVariantNumeric: 'tabular-nums' }}>{status.read_count}/{status.recipient_count}</Typography>
+    </Stack>;
+    return <>
+      <Tooltip title={label} describeChild>
+        <ButtonBase aria-label={t('MessagingReadTicks.OPEN_DETAIL', { read: status.read_count, total: status.recipient_count })} aria-haspopup="dialog" aria-expanded={detailOpen} onClick={() => setDetailOpen(true)} sx={{ display: 'inline-flex' }}>{content}</ButtonBase>
+      </Tooltip>
+      {detailOpen && <ReadersDialog open={detailOpen} onClose={() => setDetailOpen(false)} messageId={messageId} message={message} conversation={conversation} />}
+    </>;
   }
 
   const label = allRead ? t('MessagingReadTicks.ALL_READ') : t('MessagingReadTicks.SENT');
   const StatusIcon = allRead ? DoneAllOutlinedIcon : DoneOutlinedIcon;
-  return <StatusIcon role="img" aria-label={label} sx={{ color: allRead ? DM_READ_COLOR : DM_SENT_COLOR }} />;
+  // `titleAccess`: without it MUI hides the icon from screen readers.
+  return <StatusIcon titleAccess={label} aria-label={label} sx={{ color: allRead ? READ_COLOR : SENT_COLOR }} />;
 }

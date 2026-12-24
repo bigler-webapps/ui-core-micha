@@ -1,225 +1,225 @@
-import { Alert, Box, Button, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, LinearProgress, Popover, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, IconButton, LinearProgress, ListItemIcon, ListItemText, Menu, MenuItem, Stack, TextField, Typography, useMediaQuery } from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
 import CloseIcon from '@mui/icons-material/Close';
-import EmojiEmotionsOutlinedIcon from '@mui/icons-material/EmojiEmotionsOutlined';
 import PollOutlinedIcon from '@mui/icons-material/PollOutlined';
+import SendIcon from '@mui/icons-material/Send';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { compressImageForUpload } from './composerImageCompression';
-import { extractApiErrorMessage, useMessaging } from './MessagingProvider';
+import { AnnouncementDialog } from './AnnouncementDialog';
+import { hasTakenPrefill, isReplacingComposer, noteComposerUnmounted, readComposerDraft, takePrefillOnce, useComposerDraft } from './composerDrafts';
+import { sendComposerDraft } from './composerSend';
+import { isOwnMessage, messageText } from './messageTimeline';
+import { useMessaging } from './MessagingProvider';
+import { PollDialog } from './PollDialog';
 
-export const COMPOSER_EMOJI_BUTTON_SX = { fontSize: '1.15rem' };
-export const COMPOSER_MESSAGE_FIELD_SX = { flex: 1, minWidth: 120 };
-export const COMPOSER_SEND_BUTTON_SX = { flexShrink: 0 };
+export const COMPOSER_MESSAGE_FIELD_SX = { flex: 1, minWidth: 0 };
 
-// A wider, Composer-only set (MSG-6i) -- deliberately separate from
-// ReactionBar's own QUICK_EMOJIS (5, curated for fast reactions). Mobile
-// users already have a full native emoji keyboard for free-form text; this
-// exists for desktop, where that's far less discoverable. Not a search
-// picker -- a fixed curated grid, easy to extend later.
-const COMPOSER_EMOJIS = [
-  '😀', '😂', '😊', '😍', '😉', '😢', '😮', '😡',
-  '👍', '👎', '👏', '🙏', '💪', '🤝', '✌️', '👋',
-  '❤️', '💕', '🔥', '🎉', '🎈', '⭐', '✅', '❌',
-  '☀️', '🌧️', '⚽', '🍕',
-];
-
-function newRequestId() { return globalThis.crypto?.randomUUID?.() || `message-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
+const MAX_LINES = 6;
 function isImage(file) { return file.type?.startsWith('image/'); }
 
 /**
- * A provider-backed, independently mountable REST composer.
+ * A provider-backed, independently mountable REST composer: one row with a plus, a field
+ * that grows up to six lines, and send.
  *
- * `allowAnnouncement` and `linkTarget`: whether announcement composing (jg's
- * `AnnouncementDialog` — title + body + a deep-link target) is offered here at
- * all is a host decision (the server enforces who may actually post one; the
- * client only offers the affordance). `linkTarget`'s VALUE is inherently
- * app-specific navigation context (jg pre-fills it from the currently open
- * event-info section) that ucm cannot compute itself, so the host supplies it.
- * Broadcasting to a 1:1 direct conversation is never meaningful regardless of
- * what the host passes for `allowAnnouncement` (typically an event-manager
- * permission check with no notion of the currently open conversation's kind),
- * so this is excluded here rather than relying on every host to remember it.
+ * What the plus offers comes from the chat: on a server that reports `can_announce` and
+ * `can_create_poll` (the chat object, from the provider's cache or the `conversation`
+ * property) exactly that; on an older server a poll and, with `allowAnnouncement`, an
+ * announcement, as before. `allowAnnouncement={false}` always hides the announcement.
+ * Files are always offered. `linkTarget` is app-specific navigation context for an
+ * announcement (older servers).
  *
- * `composerPrefill({ id, conversationId, text })` is a request object. Use a new `id` for each request,
- * even when the text is the same. For the matching conversation, the request fills an empty field once.
- * `onComposerPrefillHandled({ id, applied })` reports whether the request filled the field.
+ * One chat, one field: text, answer, files, sending and a failure belong to their chat
+ * (see `composerDrafts`). `replyTarget` stays a controlled property of the host; the own
+ * chat's answer target is restored through `onReplyTargetChange`, a target of another
+ * chat is ignored.
+ *
+ * `readOnlyNotice({ text, actionLabel, onAction })` stands in place of the field when the
+ * server says the person may not write (`can_post` false); `text` has a plain default.
+ *
+ * `composerPrefill({ id, conversationId, text })` is a request object. Use a new `id` for each request.
+ * For the matching chat, the request fills an empty field once, also after the field is
+ * mounted anew. `onComposerPrefillHandled({ id, applied })` reports whether it filled the field.
+ *
+ * Enter sends on a computer, Shift+Enter makes a new line; on a phone (coarse pointer)
+ * Enter makes a new line. Nothing is sent while an input method is composing.
  */
-export function Composer({ conversationId, conversation, replyTarget = null, onReplyTargetChange, allowAnnouncement = false, linkTarget, composerPrefill, onComposerPrefillHandled }) {
-  const canAnnounce = allowAnnouncement && conversation?.kind !== 'direct';
+export function Composer({ conversationId, conversation, replyTarget = null, onReplyTargetChange, allowAnnouncement = false, linkTarget, composerPrefill, onComposerPrefillHandled, readOnlyNotice }) {
   const { t } = useTranslation();
-  const { sendMessage, sendAttachments, createConversationPoll } = useMessaging();
-  const [body, setBody] = useState('');
-  const [files, setFiles] = useState([]);
-  const [error, setError] = useState(null);
-  const [failed, setFailed] = useState(null);
-  const [sending, setSending] = useState(false);
-  const [pollOpen, setPollOpen] = useState(false);
-  const [pollQuestion, setPollQuestion] = useState('');
-  const [pollOptions, setPollOptions] = useState(['', '']);
-  const [allowMultiple, setAllowMultiple] = useState(false);
-  const [announcementOpen, setAnnouncementOpen] = useState(false);
-  const [announcementTitle, setAnnouncementTitle] = useState('');
-  const [announcementBody, setAnnouncementBody] = useState('');
-  const [emojiAnchor, setEmojiAnchor] = useState(null);
+  const { cache, currentUser, sendMessage, sendAttachments } = useMessaging();
+  const [draft, update] = useComposerDraft(conversationId);
+  const [menuAnchor, setMenuAnchor] = useState(null);
+  const [windowOpen, setWindowOpen] = useState(null);
   const [previews, setPreviews] = useState([]);
-  const [uploadProgress, setUploadProgress] = useState(null);
-  const inputRef = useRef(null);
-  const messageInputRef = useRef(null);
-  const draftContext = useRef({ conversationId });
-  const handledPrefills = useRef(new Set());
+  const coarsePointer = useMediaQuery('(pointer: coarse)');
+  const fileInputRef = useRef(null);
+  const plusRef = useRef(null);
+  const idRef = useRef(conversationId);
+  idRef.current = conversationId;
+
+  const info = { ...cache.conversations[conversationId], ...conversation };
+  const serverRights = info.can_announce !== undefined || info.can_create_poll !== undefined;
+  const canAnnounce = allowAnnouncement && (serverRights ? info.can_announce === true : info.kind !== 'direct');
+  const canPoll = serverRights ? info.can_create_poll === true : true;
+  const cannotPost = info.can_post === false;
+
+  // The host's reply target counts only for the chat it was first seen in; another chat's target is ignored.
+  const [seenTarget, setSeenTarget] = useState({ id: null, conversationId: null });
+  let seen = seenTarget;
+  if (replyTarget && seenTarget.id !== replyTarget.id) {
+    seen = { id: replyTarget.id, conversationId };
+    setSeenTarget(seen);
+  }
+  const hostTarget = replyTarget
+    && seen.conversationId === conversationId
+    && (replyTarget.conversation_id == null || String(replyTarget.conversation_id) === String(conversationId))
+    ? replyTarget : null;
+  const target = hostTarget || draft.replyTarget;
+  const hostTargetId = hostTarget?.id;
+
+  const previousHostTarget = useRef({ conversationId, id: hostTargetId });
   useEffect(() => {
-    if (replyTarget?.deleted_at) onReplyTargetChange?.(null);
-  }, [replyTarget, onReplyTargetChange]);
+    const previous = previousHostTarget.current;
+    previousHostTarget.current = { conversationId, id: hostTargetId };
+    if (hostTarget) update({ replyTarget: hostTarget });
+    // The host dropped its target within this chat (cancelled, or sent): the chat's draft drops it too.
+    else if (previous.conversationId === conversationId && previous.id != null) update({ replyTarget: null });
+    // Only a new target of the host is taken over.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId, hostTargetId]);
+  // The chat's own target comes back when the field is mounted and when the chat changes (the
+  // host clears its target in the same commit); never after the host cleared it by itself.
+  useEffect(() => {
+    const stored = readComposerDraft(conversationId).replyTarget;
+    if (!hostTarget && stored && !stored.deleted_at) onReplyTargetChange?.(stored);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId]);
+
+  const cancelReply = () => { update({ replyTarget: null }); onReplyTargetChange?.(null); };
+  useEffect(() => {
+    if (target?.deleted_at) { update({ replyTarget: null }); onReplyTargetChange?.(null); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target?.deleted_at]);
+
+  // A field that replaces another of the same chat in one commit (the host changed its `key`
+  // to get an empty field) says so for the field that mounts: the record is made in this
+  // cleanup, which runs before the new field's layout effects.
+  const instance = useState(() => ({}))[0];
+  const arrivingRef = useRef(true);
+  useLayoutEffect(() => () => noteComposerUnmounted(instance, idRef.current), [instance]);
+
   useLayoutEffect(() => {
-    const changedConversation = draftContext.current.conversationId !== conversationId;
-    if (changedConversation) {
-      draftContext.current = { conversationId };
-      setBody('');
-      setFiles([]);
-    }
+    const arriving = arrivingRef.current;
+    arrivingRef.current = false;
     if (!composerPrefill || composerPrefill.conversationId == null
       || String(composerPrefill.conversationId) !== String(conversationId)
-      || handledPrefills.current.has(composerPrefill.id)) return;
-
+      || hasTakenPrefill(conversationId, composerPrefill.id)) return;
+    takePrefillOnce(conversationId, composerPrefill.id);
     const { id, text } = composerPrefill;
-    handledPrefills.current.add(id);
-    const applied = (changedConversation || body === '') && typeof text === 'string' && text.trim().length > 0;
-    if (applied) {
-      setBody(text);
-      setFailed(null);
+    const usable = typeof text === 'string' && text.trim().length > 0;
+    if (usable && arriving && isReplacingComposer(instance, conversationId)) {
+      // "Replace my text": the chat's draft starts from empty with the request's text.
+      update({ body: text, files: [], replyTarget: null, failed: null, error: null });
+      onComposerPrefillHandled?.({ id, applied: true });
+      return;
     }
+    const applied = readComposerDraft(conversationId).body === '' && usable;
+    if (applied) update({ body: text, failed: null, error: null });
     onComposerPrefillHandled?.({ id, applied });
-  }, [conversationId, composerPrefill, onComposerPrefillHandled, body]);
+  }, [conversationId, composerPrefill, onComposerPrefillHandled, update, instance]);
+
   useEffect(() => {
-    const urls = files.map((file) => isImage(file) ? URL.createObjectURL(file) : null);
+    const urls = draft.files.map((file) => (isImage(file) ? URL.createObjectURL(file) : null));
     setPreviews(urls);
     return () => urls.filter(Boolean).forEach((url) => URL.revokeObjectURL(url));
-  }, [files]);
-  const submit = async (requestId = newRequestId(), retry = false) => {
-    if (!body.trim() && !files.length) return;
-    const submittedContext = draftContext.current;
-    setSending(true); setError(null);
-    const payload = { kind: 'chat', body: body.trim() || undefined, reply_to: replyTarget?.id || undefined, client_request_id: requestId };
-    try {
-      if (files.length) {
-        const formData = new FormData();
-        const uploadFiles = await Promise.all(files.map(compressImageForUpload));
-        uploadFiles.forEach((file) => formData.append('files[]', file));
-        if (payload.body) formData.append('body', payload.body);
-        if (payload.reply_to) formData.append('reply_to', String(payload.reply_to));
-        formData.append('client_request_id', requestId);
-        setUploadProgress(0);
-        const onUploadProgress = (event) => setUploadProgress(event.total ? Math.round((event.loaded / event.total) * 100) : null);
-        await sendAttachments(conversationId, formData, { clientRequestId: requestId, retry, onUploadProgress, optimisticMessage: { body: payload.body, reply_to: payload.reply_to, attachments: files.map((file, index) => ({ id: `local-${requestId}-${index}`, filename: file.name, content_type: file.type })) } });
-      } else await sendMessage(conversationId, payload, { clientRequestId: requestId, retry });
-      if (submittedContext === draftContext.current) {
-        setBody(''); setFiles([]); setFailed(null); onReplyTargetChange?.(null);
-      }
-    } catch (sendError) {
-      const message = extractApiErrorMessage(sendError);
-      setError(files.length ? t('MessagingComposer.UPLOAD_ERROR', { message }) : t('MessagingComposer.SEND_ERROR', { message }));
-      setFailed({ requestId, retry: true });
-    } finally { setSending(false); setUploadProgress(null); }
+  }, [draft.files]);
+
+  const submit = () => sendComposerDraft({
+    conversationId,
+    sendMessage,
+    sendAttachments,
+    onSent: () => { if (String(idRef.current) === String(conversationId)) onReplyTargetChange?.(null); },
+  });
+  const canSend = !draft.sending && (Boolean(draft.body.trim()) || draft.files.length > 0);
+  // Nothing left to send: a failed attempt, its error and its way to try again go with it.
+  const removeFile = (index) => update((current) => {
+    const files = current.files.filter((_, fileIndex) => fileIndex !== index);
+    return { files, failed: null, ...(!files.length && !current.body.trim() ? { error: null } : {}) };
+  });
+  // The field is read-only while sending, not disabled: a disabled field loses focus and closes a phone keyboard.
+  const changeBody = (body) => update((current) => ({ body, ...(!body.trim() && !current.files.length ? { failed: null, error: null } : {}) }));
+  const onKeyDown = (event) => {
+    if (event.key !== 'Enter' || event.shiftKey || coarsePointer) return;
+    if (event.nativeEvent?.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    submit();
   };
-  const removeFile = (index) => setFiles((current) => current.filter((_, fileIndex) => fileIndex !== index));
-  const insertEmoji = (emoji) => {
-    const input = messageInputRef.current?.querySelector?.('textarea') || messageInputRef.current;
-    const start = input?.selectionStart ?? body.length;
-    const end = input?.selectionEnd ?? start;
-    setBody(`${body.slice(0, start)}${emoji}${body.slice(end)}`); setEmojiAnchor(null);
-    requestAnimationFrame(() => { input?.focus(); input?.setSelectionRange(start + emoji.length, start + emoji.length); });
-  };
-  const submitPoll = async () => {
-    const options = pollOptions.map((option) => option.trim()).filter(Boolean);
-    if (!pollQuestion.trim() || options.length < 2) { setError(t('MessagingPoll.CREATE_VALIDATION')); return; }
-    setSending(true); setError(null);
-    try {
-      await createConversationPoll(conversationId, { question: pollQuestion.trim(), options, allow_multiple: allowMultiple }, { clientRequestId: newRequestId() });
-      setPollQuestion(''); setPollOptions(['', '']); setAllowMultiple(false); setPollOpen(false);
-    } catch (pollError) { setError(t('MessagingPoll.CREATE_ERROR', { message: extractApiErrorMessage(pollError) })); } finally { setSending(false); }
-  };
-  const submitAnnouncement = async () => {
-    if (!announcementTitle.trim()) { setError(t('MessagingAnnouncement.VALIDATION')); return; }
-    setSending(true); setError(null);
-    const requestId = newRequestId();
-    try {
-      await sendMessage(conversationId, {
-        kind: 'announcement',
-        title: announcementTitle.trim(),
-        body: announcementBody.trim() || undefined,
-        link_target: linkTarget || undefined,
-        client_request_id: requestId,
-      }, { clientRequestId: requestId });
-      setAnnouncementTitle(''); setAnnouncementBody(''); setAnnouncementOpen(false);
-    } catch (announcementError) { setError(t('MessagingAnnouncement.ERROR', { message: extractApiErrorMessage(announcementError) })); } finally { setSending(false); }
-  };
+  const closeWindow = () => setWindowOpen(null);
+  const focusPlus = () => plusRef.current?.focus();
+  const choose = (what) => { setMenuAnchor(null); if (what === 'file') fileInputRef.current?.click(); else setWindowOpen(what); };
+
+  if (cannotPost) {
+    return (
+      <Stack direction="row" alignItems="center" justifyContent="center" flexWrap="wrap" useFlexGap spacing={1} role="status" sx={{ py: 1.5, px: 1, color: 'text.secondary' }}>
+        <Typography variant="body2" color="inherit">{readOnlyNotice?.text || t('MessagingComposer.CANNOT_POST')}</Typography>
+        {readOnlyNotice?.actionLabel && <Button type="button" size="small" onClick={readOnlyNotice.onAction}>{readOnlyNotice.actionLabel}</Button>}
+      </Stack>
+    );
+  }
+
+  const targetName = target ? (isOwnMessage(target, currentUser?.id) ? null : (target.sender?.display_name || t('MessagingThread.UNKNOWN_SENDER'))) : null;
   return <Stack component="form" spacing={1} onSubmit={(event) => { event.preventDefault(); submit(); }} aria-label={t('MessagingComposer.LABEL')}>
-    {replyTarget && <Alert severity="info" onClose={() => onReplyTargetChange?.(null)}>{t('MessagingComposer.REPLYING_TO', { sender: replyTarget.sender?.display_name || t('MessagingThread.UNKNOWN_SENDER') })}</Alert>}
-    {error && <Alert severity="error" role="alert">{error}</Alert>}
-    {files.length > 0 && <Stack direction="row" spacing={0.5} flexWrap="wrap" aria-label={t('MessagingComposer.STAGED_FILES')}>
-      {files.map((file, index) => <Stack key={`${file.name}-${index}`} direction="row" alignItems="center" spacing={0.25} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 0.25 }}>
-        {previews[index] && <Box component="img" src={previews[index]} alt={file.name} width={36} height={36} sx={{ objectFit: 'cover' }} />}
-        <Typography variant="caption">{file.name}</Typography><IconButton type="button" size="small" aria-label={t('MessagingComposer.REMOVE_ATTACHMENT', { name: file.name })} onClick={() => removeFile(index)}><CloseIcon fontSize="inherit" /></IconButton>
+    {target && <Stack direction="row" alignItems="center" spacing={1} data-testid="composer-reply" sx={{ px: 1, py: 0.5, borderLeft: 3, borderColor: 'primary.main', bgcolor: 'action.hover', borderRadius: 0.5 }}>
+      <Stack sx={{ flex: 1, minWidth: 0 }}>
+        <Typography variant="caption" fontWeight={700} noWrap>{targetName ? t('MessagingComposer.REPLYING_TO', { sender: targetName }) : t('MessagingComposer.REPLYING_TO_SELF')}</Typography>
+        <Typography variant="caption" color="text.secondary" noWrap>{messageText(target, t('MessagingThread.QUOTE_ATTACHMENT'))}</Typography>
+      </Stack>
+      <IconButton type="button" size="small" aria-label={t('MessagingComposer.CANCEL_REPLY')} onClick={cancelReply}><CloseIcon fontSize="small" /></IconButton>
+    </Stack>}
+    {draft.error && <Typography variant="body2" color="error" role="alert">
+      {draft.error.kind === 'upload' ? t('MessagingComposer.UPLOAD_ERROR', { message: draft.error.message }) : t('MessagingComposer.SEND_ERROR', { message: draft.error.message })}
+    </Typography>}
+    {draft.files.length > 0 && <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap aria-label={t('MessagingComposer.STAGED_FILES')}>
+      {draft.files.map((file, index) => <Stack key={`${file.name}-${index}`} direction="row" alignItems="center" spacing={0.25} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 0.25, maxWidth: 1, minWidth: 0 }}>
+        {previews[index] && <Box component="img" src={previews[index]} alt={file.name} width={36} height={36} sx={{ objectFit: 'cover', flexShrink: 0 }} />}
+        <Typography variant="caption" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{file.name}</Typography><IconButton type="button" size="small" aria-label={t('MessagingComposer.REMOVE_ATTACHMENT', { name: file.name })} onClick={() => removeFile(index)} disabled={draft.sending}><CloseIcon fontSize="inherit" /></IconButton>
       </Stack>)}
     </Stack>}
-    {files.length > 0 && <Typography variant="caption">{t('MessagingComposer.FILES_SELECTED', { count: files.length })}</Typography>}
-    <Stack direction="row" spacing={1}>
-      <input ref={inputRef} hidden type="file" multiple onChange={(event) => setFiles(Array.from(event.target.files || []))} />
-      <IconButton type="button" aria-label={t('MessagingComposer.ADD_ATTACHMENT')} onClick={() => inputRef.current?.click()}><AttachFileIcon /></IconButton>
-      <IconButton type="button" aria-label={t('MessagingComposer.ADD_EMOJI')} onClick={(event) => setEmojiAnchor(event.currentTarget)}><EmojiEmotionsOutlinedIcon /></IconButton>
-      <IconButton type="button" aria-label={t('MessagingPoll.CREATE')} disabled={pollOpen || files.some(isImage)} onClick={() => setPollOpen(true)}><PollOutlinedIcon /></IconButton>
-      {canAnnounce && <IconButton type="button" aria-label={t('MessagingAnnouncement.CREATE')} onClick={() => setAnnouncementOpen(true)}><CampaignOutlinedIcon /></IconButton>}
+    {draft.files.length > 0 && <Typography variant="caption">{t('MessagingComposer.FILES_SELECTED', { count: draft.files.length })}</Typography>}
+    <Stack direction="row" spacing={0.5} alignItems="flex-end">
+      <input ref={fileInputRef} hidden type="file" multiple aria-label={t('MessagingComposer.ADD_ATTACHMENT')} onChange={(event) => { update({ files: Array.from(event.target.files || []), failed: null, error: null }); event.target.value = ''; }} />
+      <IconButton ref={plusRef} type="button" aria-label={t('MessagingComposer.ADD')} aria-haspopup="menu" aria-expanded={Boolean(menuAnchor)} onClick={(event) => setMenuAnchor(event.currentTarget)}><AddIcon /></IconButton>
+      <TextField
+        fullWidth
+        multiline
+        minRows={1}
+        maxRows={MAX_LINES}
+        value={draft.body}
+        onChange={(event) => changeBody(event.target.value)}
+        onKeyDown={onKeyDown}
+        onFocus={(event) => { const field = event.currentTarget; requestAnimationFrame(() => field.scrollIntoView?.({ block: 'nearest' })); }}
+        placeholder={t('MessagingComposer.MESSAGE')}
+        slotProps={{ htmlInput: { 'aria-label': t('MessagingComposer.MESSAGE'), readOnly: draft.sending } }}
+        sx={COMPOSER_MESSAGE_FIELD_SX}
+      />
+      <IconButton type="submit" color="primary" aria-label={t('MessagingComposer.SEND')} disabled={!canSend}><SendIcon /></IconButton>
     </Stack>
-    <Stack direction="row" spacing={1} alignItems="flex-end">
-      <TextField inputRef={messageInputRef} fullWidth multiline minRows={2} value={body} onChange={(event) => setBody(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(); } }} label={t('MessagingComposer.MESSAGE')} disabled={sending} sx={COMPOSER_MESSAGE_FIELD_SX} />
-      <Button type="submit" variant="contained" disabled={sending || (!body.trim() && !files.length)} sx={COMPOSER_SEND_BUTTON_SX}>{t('MessagingComposer.SEND')}</Button>
-    </Stack>
-    {sending && files.length > 0 && <Stack spacing={0.5} role="status">
+    {draft.sending && draft.files.length > 0 && <Stack spacing={0.5} role="status">
       <Stack direction="row" spacing={1} alignItems="center">
-        {uploadProgress == null ? <CircularProgress size={16} /> : <CircularProgress size={16} variant="determinate" value={uploadProgress} />}
+        {draft.uploadProgress == null ? <CircularProgress size={16} /> : <CircularProgress size={16} variant="determinate" value={draft.uploadProgress} />}
         <Typography variant="caption">{t('MessagingComposer.UPLOADING')}</Typography>
       </Stack>
-      {uploadProgress != null && <LinearProgress variant="determinate" value={uploadProgress} />}
+      {draft.uploadProgress != null && <LinearProgress variant="determinate" value={draft.uploadProgress} />}
     </Stack>}
-    {failed && <Button type="button" onClick={() => submit(failed.requestId, true)} disabled={sending}>{t('MessagingComposer.RETRY')}</Button>}
-    <Popover
-      anchorEl={emojiAnchor}
-      open={Boolean(emojiAnchor)}
-      onClose={() => setEmojiAnchor(null)}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-      transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-    >
-      {/*
-        A Popover, not a Menu: this is a grid of plain buttons, not a linear
-        list of menuitems, so MUI's Menu/MenuList roving-tabindex arrow-key
-        navigation does not apply here and (via role="menu") would advertise
-        semantics the grid can't deliver. Popover leaves keyboard traversal to
-        the browser's native Tab order, which does work for a button grid.
-      */}
-      <Box role="group" aria-label={t('MessagingComposer.EMOJI_PICKER')} sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 0.25, p: 0.5, maxWidth: 280 }}>
-        {COMPOSER_EMOJIS.map((emoji) => (
-          <IconButton key={emoji} type="button" size="small" onClick={() => insertEmoji(emoji)} sx={COMPOSER_EMOJI_BUTTON_SX}>
-            {emoji}
-          </IconButton>
-        ))}
-      </Box>
-    </Popover>
-    <Dialog open={pollOpen} onClose={() => !sending && setPollOpen(false)} fullWidth maxWidth="sm">
-      <DialogTitle>{t('MessagingPoll.CREATE')}</DialogTitle><DialogContent><Stack spacing={1} sx={{ pt: 1 }}>
-        <TextField label={t('MessagingPoll.QUESTION')} value={pollQuestion} onChange={(event) => setPollQuestion(event.target.value)} autoFocus />
-        {pollOptions.map((option, index) => <TextField key={index} label={t('MessagingPoll.OPTION', { count: index + 1 })} value={option} onChange={(event) => setPollOptions((current) => current.map((value, optionIndex) => optionIndex === index ? event.target.value : value))} />)}
-        <Button type="button" disabled={pollOptions.length >= 10} onClick={() => setPollOptions((current) => [...current, ''])}>{t('MessagingPoll.ADD_OPTION')}</Button>
-        <FormControlLabel control={<Checkbox checked={allowMultiple} onChange={(event) => setAllowMultiple(event.target.checked)} />} label={t('MessagingPoll.ALLOW_MULTIPLE')} />
-      </Stack></DialogContent><DialogActions><Button onClick={() => setPollOpen(false)}>{t('MessagingPoll.CANCEL')}</Button><Button variant="contained" onClick={submitPoll} disabled={sending}>{t('MessagingPoll.CREATE')}</Button></DialogActions>
-    </Dialog>
-    {canAnnounce && <Dialog open={announcementOpen} onClose={() => !sending && setAnnouncementOpen(false)} fullWidth maxWidth="sm">
-      <DialogTitle>{t('MessagingAnnouncement.CREATE')}</DialogTitle><DialogContent><Stack spacing={1} sx={{ pt: 1 }}>
-        <TextField label={t('MessagingAnnouncement.TITLE')} value={announcementTitle} onChange={(event) => setAnnouncementTitle(event.target.value)} autoFocus />
-        <TextField label={t('MessagingAnnouncement.BODY')} value={announcementBody} onChange={(event) => setAnnouncementBody(event.target.value)} multiline minRows={2} />
-      </Stack></DialogContent><DialogActions><Button onClick={() => setAnnouncementOpen(false)}>{t('MessagingAnnouncement.CANCEL')}</Button><Button variant="contained" onClick={submitAnnouncement} disabled={sending}>{t('MessagingAnnouncement.SEND')}</Button></DialogActions>
-    </Dialog>}
+    {draft.failed && <Stack direction="row"><Button type="button" onClick={submit} disabled={draft.sending}>{t('MessagingComposer.RETRY')}</Button></Stack>}
+    <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)} anchorOrigin={{ vertical: 'top', horizontal: 'left' }} transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}>
+      {canAnnounce && <MenuItem onClick={() => choose('announcement')}><ListItemIcon><CampaignOutlinedIcon fontSize="small" /></ListItemIcon><ListItemText>{t('MessagingComposer.MENU_ANNOUNCEMENT')}</ListItemText></MenuItem>}
+      <MenuItem onClick={() => choose('file')}><ListItemIcon><AttachFileIcon fontSize="small" /></ListItemIcon><ListItemText>{t('MessagingComposer.MENU_FILE')}</ListItemText></MenuItem>
+      {canPoll && <MenuItem onClick={() => choose('poll')}><ListItemIcon><PollOutlinedIcon fontSize="small" /></ListItemIcon><ListItemText>{t('MessagingComposer.MENU_POLL')}</ListItemText></MenuItem>}
+    </Menu>
+    {canPoll && <PollDialog key={`poll-${conversationId}`} open={windowOpen === 'poll'} onClose={closeWindow} onExited={focusPlus} conversationId={conversationId} />}
+    {canAnnounce && <AnnouncementDialog key={`announcement-${conversationId}`} open={windowOpen === 'announcement'} onClose={closeWindow} onExited={focusPlus} conversationId={conversationId} linkTarget={linkTarget} textRequired={serverRights} mailKnown={serverRights} />}
   </Stack>;
 }
