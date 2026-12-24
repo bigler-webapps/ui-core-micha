@@ -95,4 +95,6 @@ Row UCM-MSG-21, short title "Chat: ruhig, mit Zitat und Plus". The push to `main
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-24 (answer "Ja, freigeben" in the Expertenchat to the question naming DCM-MSG-14, UCM-MSG-21 and JG-UX-92; it covers the removals named in Part A).
+
 ## Completion
