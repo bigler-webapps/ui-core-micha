@@ -59,9 +59,9 @@ Token deltas: none; colours come from the theme of the app.
 ## B. Implementation map
 
 - Pages: `src/pages/LoginPage.jsx`, `SignUpPage.jsx`, `SignupConfirmPage.jsx`, `PasswordResetRequestPage.jsx`, `PasswordInvitePage.jsx`, `PasswordChangePage.jsx`; frame `src/layout/PageLayout` (`NarrowPage`, used by apps too).
-- Parts: `src/components/LoginContent.jsx` (`:35` controller, `:77-81` reading `error` and `social`, `:84` recovery link), `LoginForm.jsx`, `SocialLoginButtons.jsx`, `MfaLoginComponent.jsx`, `SignUpContent.jsx`, `SignupConfirmContent.jsx`, `PasswordResetRequestForm.jsx`, `PasswordSetForm.jsx`, `ProfileStepContent.jsx`.
+- Parts: `src/components/LoginContent.jsx` (`LoginFlow` `:35`, reading `error` and `social` `:78`, recovery link below it), `LoginForm.jsx`, `SocialLoginButtons.jsx`, `MfaLoginComponent.jsx`, `SignUpContent.jsx`, `SignupConfirmContent.jsx`, `PasswordResetRequestForm.jsx`, `PasswordSetForm.jsx`, `ProfileStepContent.jsx`.
 - Server: `src/auth/authApi.jsx`, `src/auth/apiClient.jsx`, `src/auth/AuthContext.jsx` (`authMethods`: offers and registration modes), starting Google or Microsoft in `startSocialLogin`.
-- Texts: `src/i18n/authTranslations.ts` (99 lines with Sie), `userMenuTranslations.ts`, two lines each in `privacyTranslations.ts` and `externalAiTranslations.ts`; name of the app: key `App.NAME`.
+- Texts: `src/i18n/authTranslations.ts` (98 lines with Sie; the texts of UCM-AUTH-21 to 23 already say du), `userMenuTranslations.ts`, two lines each in `privacyTranslations.ts` and `externalAiTranslations.ts`; name of the app: key `App.NAME`.
 - Style registry: `src/theme/kitSxRegistry.js`; theme `src/theme/createAppTheme`.
 - Preview page: `dev/entries.jsx`, `dev/main.jsx:33` (scenes in German), `dev/mockTransport.jsx` (answers of the server); entry `account-signin` with `?fixture=<scene of the prototype>`.
 - How apps embed them (read only): `maana/frontend/src/pages/MaanaLoginPage.jsx`, `maana/frontend/src/setup/SetupPage.jsx:341-373`, `jg-ferien/frontend/src/components/SignupRoute.jsx`, `SignupConfirmRoute.jsx`, `innoservice/frontend/src/App.jsx:89`.
