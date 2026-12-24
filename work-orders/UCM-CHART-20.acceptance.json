@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "wo": "UCM-CHART-20",
+  "criteria": [
+    {
+      "id": "UCM-CHART-20-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/activityOverview.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-CHART-20-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/activityVisit.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-CHART-20-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/chart-api-census.test.js",
+        "tests/i18nAggregate.test.js",
+        "tests/i18nGermanVariant.test.js",
+        "tests/BarChart.test.jsx"
+      ]
+    }
+  ]
+}
