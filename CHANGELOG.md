@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.10.0 (2026-12-24) - UCM-CHART-20
+
+An app can show how it is used: how many people open it and its areas, from the numbers that django-core-micha 5.6.0 counts.
+
+- New: `ActivityOverview` in `@micha.bigler/ui-core-micha/charts`. One component gives the number of people for Week, Month (chosen first) or Year with the difference to the span before, the bars per day or month, a comparison of objects, the areas, the window of one object and a footnote. Loading, nothing counted yet and a failed load are three different states; a failed load offers to try again.
+- New: `useActivityVisit` in the package root reports that an area was shown, once per person, area and day in the browser window. It needs no chart library.
+- New: texts `ActivityOverview.*` in `chartsTranslations` (de, en, fr, sw).
+
+Moving an app over:
+
+- Additive: nothing to change for an app that does not use it. To use it, the server needs django-core-micha >= 5.6.0, the app installs `@mui/x-charts` for the charts entry, and it places `ActivityOverview` and calls `useActivityVisit` where an area is shown. An app that builds its translations from `uiCoreTranslations` or `chartsTranslations` has the texts already.
+
 ## 5.9.2 (2026-12-24) - UCM-BILL-24
 
 Numbers appear the way Switzerland writes them: "1'140 Token", "2.5 Stunden", "CHF 39.00" instead of "1.140", "2,5" and "39,00 CHF".

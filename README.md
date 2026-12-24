@@ -315,6 +315,52 @@ extra peers are optional: `@micha.bigler/ui-core-micha/charts` (`@mui/x-charts`)
 (`react-markdown`, `remark-gfm`). Install those peers only in apps that import the sub-path. The 4.0.0 entry in
 `CHANGELOG.md` has the migration table.
 
+## Activity: how an app is used (opt-in; requires django-core-micha >= 5.6.0)
+
+Two parts, both for signed-in people only. The server (`django_core_micha.activity`) counts people, never names.
+
+- `ActivityOverview` from `@micha.bigler/ui-core-micha/charts` (needs `@mui/x-charts`): the whole page. Number of the
+  chosen span (Week, Month, Year; Month first) with the difference to the span before, bars per day or month, a
+  comparison of objects, the areas, the window of one object, and a footnote. Texts: `chartsTranslations`
+  (`ActivityOverview.*`, de, en, fr, sw) or `uiCoreTranslations`.
+- `useActivityVisit` from the package root (no chart library): reports that an area was shown.
+
+```jsx
+useActivityVisit({ appKey: 'my-app', contentType: 'shop.store', objectId: store.id, area: 'orders' });
+
+<ActivityOverview
+  appKey="my-app"
+  contentType="shop.store"
+  objectId={store.id}
+  comparison={{
+    contentType: 'shop.campaign',
+    heading: 'Campaigns',
+    objects: campaigns.map((c) => ({ id: c.id, name: c.title, date: c.dateText, over: c.over })),
+    expectedText: (campaign, { openedPeople }) => `${openedPeople} of ${campaign.invited} invited`,
+    action: (campaign) => ({ label: 'Open campaign', onClick: () => openCampaign(campaign.id) }),
+  }}
+/>
+```
+
+`useActivityVisit({ appKey, contentType, objectId, area, apiBase = '/api/activity/' })` returns nothing and does
+nothing if a value is missing or nobody is signed in. It sends one call per person, scope, area and local calendar day
+in this browser window (`sessionStorage`, in memory if storage fails), also if the page draws itself several times;
+switching `area` reports the new one; a failure is silent and not repeated.
+
+`ActivityOverview` props:
+
+- `appKey`, `contentType`, `objectId` (required): the scope whose numbers and areas are shown.
+- `comparison` (optional, no section without it): `{ contentType, heading, description?, objects, expectedText?,
+  showPastLabel?, hidePastLabel?, action? }`. `objects` is `[{ id, name, date?, over? }]` in display order; `over`
+  objects wait behind the past button and then follow the others; an object the server does not answer for is not
+  shown. `expectedText(object, { openedPeople, neverOpenedPeople, final }, { place: 'row' | 'window' })` returns text
+  or null. `action(object)` returns `{ label, onClick }` or null: the button in the window.
+- `footnote` (optional): replaces the sentence that only signed-in people are counted and that numbers, not names, are
+  shown.
+- `apiBase` (default `/api/activity/`).
+
+Colours, type and spacing come from the app's theme.
+
 ## Shared chat: group permissions
 
 An app that registers a DCM group catalogue gets the shared chat permission control without extra `ChatWorkspace` props. For the selected private, unarchived chat, UCM reads `chats/<id>/group-grants/` under `apiBase`; unsupported apps and older servers retain their existing chat UI. The server supplies localized group and member labels, availability, write confirmation metadata and opaque revisions. UCM sends only selected group IDs and both revisions on save. A stale response requires a reload; failed saves retain the draft. Existing `api` overrides can provide `getGroupGrants(id)` and `saveGroupGrants(id, payload)` using the same response contract. Authorization and enforcement remain server responsibilities.

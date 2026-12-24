@@ -111,6 +111,9 @@ export {
   useChartFormatters,
 } from './components/charts/formatters';
 
+// The page that shows the numbers is `ActivityOverview` in the charts entry; reporting needs no chart library.
+export { useActivityVisit } from './components/activity/useActivityVisit';
+
 // --- 7. Translations ---
 export { SignInRules } from './people/SignInRules';
 export { AccessCodes } from './people/AccessCodes';

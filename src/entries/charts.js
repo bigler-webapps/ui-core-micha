@@ -8,4 +8,5 @@ export {
   ScatterReferenceLine,
   scaleBubbleRadius,
 } from '../components/charts/ScatterChart';
+export { ActivityOverview } from '../components/activity/ActivityOverview';
 export { CHARTS_KIT_SX_REGISTRY } from '../components/charts/kitSxRegistry';

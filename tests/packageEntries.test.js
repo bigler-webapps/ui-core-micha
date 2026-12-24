@@ -118,7 +118,7 @@ describe('package sub-path entries', () => {
 
   it('exports the exact public names from each sub-path entry', async () => {
     const entries = [
-      ['../src/entries/charts', ['BarChart', 'CHARTS_KIT_SX_REGISTRY', 'ChartFrame', 'LineChart', 'ScatterChart', 'ScatterReferenceCurve', 'ScatterReferenceLine', 'TimeSeriesChart', 'scaleBubbleRadius']],
+      ['../src/entries/charts', ['ActivityOverview', 'BarChart', 'CHARTS_KIT_SX_REGISTRY', 'ChartFrame', 'LineChart', 'ScatterChart', 'ScatterReferenceCurve', 'ScatterReferenceLine', 'TimeSeriesChart', 'scaleBubbleRadius']],
       ['../src/entries/chat', ['CHAT_KIT_SX_REGISTRY', 'ChatComposer', 'ChatGroupGrants', 'ChatList', 'ChatThread', 'ChatWorkspace', 'createChatApi', 'defaultChatApi', 'ModelPicker', 'useChatSocket']],
       ['../src/entries/markdown', ['MarkdownReply']],
     ];
