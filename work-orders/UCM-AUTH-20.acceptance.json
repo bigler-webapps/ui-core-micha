@@ -177,6 +177,58 @@
       "prototype": "account-prototype.html?capture#auth/googleeingeladen/spesix"
     },
     {
+      "id": "ACC-S10",
+      "type": "V",
+      "actor": "user",
+      "state": "opened by a registration link or QR code",
+      "criterion": "The title welcomes the person and names the app. One address field and the filled button Weiter. Beneath them a line for people who have an account, with Anmelden. The address field is the single input of the page.",
+      "route": "/?fixture=mitlink#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/mitlink/maana"
+    },
+    {
+      "id": "ACC-S11",
+      "type": "V",
+      "actor": "user",
+      "state": "registration link expired, registration open",
+      "criterion": "The title says that this link is no longer valid, one sentence says to ask for a new one. The filled button Ohne Link eröffnen and a way back to the sign-in.",
+      "route": "/?fixture=linkalt#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/linkalt/maana"
+    },
+    {
+      "id": "ACC-S12",
+      "type": "V",
+      "actor": "user",
+      "state": "registration by address ending",
+      "criterion": "The title Konto eröffnen and a sentence that names the two allowed address endings. One address field, the filled button Weiter and a line with Anmelden.",
+      "route": "/?fixture=endung#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/endung/spesix"
+    },
+    {
+      "id": "ACC-S13",
+      "type": "V",
+      "actor": "user",
+      "state": "address with another ending",
+      "criterion": "One red message above the field says that this address cannot open an account here. The sentence with the allowed endings stands above it. The field is marked in red and still holds the address.",
+      "route": "/?fixture=endungfalsch#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/endungfalsch/spesix"
+    },
+    {
       "id": "ACC-K08",
       "type": "V",
       "actor": "user",

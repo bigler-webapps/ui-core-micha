@@ -11,6 +11,12 @@ WO-Format: 2
   - **Sign in:** address, password with «Passwort vergessen?» and a way to show it, «Anmelden», and directly under it Google, Microsoft and Passkey as far as the app offers them, with the names «Mit Google anmelden» and so on for screen readers. Without a second heading. Under the card what people without an account can do, according to the registration rules of the app.
   - **Second step, help by the support, forgotten password, new password, expired link, invitation, registration, confirmation** as in the prototype. An expired link offers a new one on the same page. After setting a password the person is on the sign-in page with a message that it is saved, and the address filled in where it is known.
   - **Opening with Google** where registration is open: a button on the registration page, and a page that names the address and asks before anything is created. After it the person goes on as after any first sign-in of the app.
+  - **Registering, by the rules of the app,** without a choice between ways:
+    - Registration link or its QR code (the same address): a page that welcomes to the app and asks for the address only; no Google, no code.
+    - Expired, used up, invalid or switched off: the page says that the link is no longer valid and who gives a new one, after «Weiter» as well as after the link in the mail. Where registration is open it leads on without the link.
+    - Address endings, where registration is not open: the page names the endings before anything is typed (more than three: «eine Adresse deiner Organisation»). Another ending gives a message of its own, the address stays in the field.
+    - Access code: a text button next to open registration or address endings, a field where it is the only way.
+    - None of these: one sentence that an invitation, a link or a QR code is needed.
   - **A first password** in «Mein Konto» for an account opened with Google: the row says that there is none and lets the person set one.
   - **Reasons:** the four codes of DCM-AUTH-18 have a text of their own; every other failure keeps the general one.
   - **Form of address:** the German texts say du and the French ones tu, everywhere in the sign-in and account texts of the package, also in the old account page.
@@ -38,19 +44,19 @@ WO-Format: 2
 - **Texts with du in an app whose own texts say Sie** (HRAM) read mixed until that app follows. Accepted by the operator.
 
 ## Mandatory prototype acceptance criteria
-Prototype: `work-orders/assets/account-prototype.html@45c9fc0`, section `#account-checklist`. Scenes open by address, `?capture#auth/<scene>/<app>`.
+Prototype: `work-orders/assets/account-prototype.html@5b87693`, section `#account-checklist`. Scenes open by address, `?capture#auth/<scene>/<app>`.
 Covered screens: all scenes of the area `auth`, and `konto/ohnepw`.
-Adopted criteria: ACC-S01 to ACC-S09 and ACC-K08. The shell of the apps in the prototype is context. Visual and UX parity only: it changes no permission and no data contract.
+Adopted criteria: ACC-S01 to ACC-S13 and ACC-K08. The shell of the apps in the prototype is context. Visual and UX parity only: it changes no permission and no data contract.
 Token deltas: none; colours come from the theme of the app.
 
 ## Required evidence
 - T1 `tests/authPagesSignIn.test.jsx`: which buttons appear for which offer of the server, their accessible names, the foot line for the registration rules, messages for the four codes and for an unknown one, address kept after a wrong password, second step with its other ways.
-- T2 `tests/authPagesRegister.test.jsx`: button for Google only with open registration, nothing sent before «Konto eröffnen», a session that has ended, access code and registration link as today.
+- T2 `tests/authPagesRegister.test.jsx`: button for Google only with open registration, nothing sent before «Konto eröffnen», a session that has ended; the page for each registration rule and for their combinations; a registration link that is good, expired, used up only at the confirmation, invalid or switched off; one, three and four address endings, another ending; the data sent per way as today.
 - T3 `tests/authPagesPassword.test.jsx`: request, neutral answer, expired link with a new one on the same page, conditions of the password, message on the sign-in page.
 - T4 `tests/authFormOfAddress.test.js`: no «Sie», «Ihr», «vous», «votre» as form of address in the sign-in, account and user-menu texts; every new key in de, en and fr.
 - T5 existing tests of the login, registration, invitation and confirmation stay green; only expectations about look and wording may change.
 - T6 `tests/myAccountFirstPassword.test.jsx`: the row for an account without a password, setting one, a refusal by the server; no such row for an account that has one.
-- V rows ACC-S01 to ACC-S09 and ACC-K08 at 375 and 1280 px in the preview page of the package.
+- V rows ACC-S01 to ACC-S13 and ACC-K08 at 375 and 1280 px in the preview page of the package.
 
 ---
 
@@ -60,8 +66,8 @@ Token deltas: none; colours come from the theme of the app.
 
 - Pages: `src/pages/LoginPage.jsx`, `SignUpPage.jsx`, `SignupConfirmPage.jsx`, `PasswordResetRequestPage.jsx`, `PasswordInvitePage.jsx`, `PasswordChangePage.jsx`; frame `src/layout/PageLayout` (`NarrowPage`, used by apps too).
 - Parts: `src/components/LoginContent.jsx` (`LoginFlow` `:35`, reading `error` and `social` `:78`, recovery link below it), `LoginForm.jsx`, `SocialLoginButtons.jsx`, `MfaLoginComponent.jsx`, `SignUpContent.jsx`, `SignupConfirmContent.jsx`, `PasswordResetRequestForm.jsx`, `PasswordSetForm.jsx`, `ProfileStepContent.jsx`.
-- Server: `src/auth/authApi.jsx`, `src/auth/apiClient.jsx`, `src/auth/AuthContext.jsx` (`authMethods`: offers and registration modes), starting Google or Microsoft in `startSocialLogin`.
-- Texts: `src/i18n/authTranslations.ts` (98 lines with Sie; the texts of UCM-AUTH-21 to 23 already say du), `userMenuTranslations.ts`, two lines each in `privacyTranslations.ts` and `externalAiTranslations.ts`; name of the app: key `App.NAME`.
+- Server: `src/auth/authApi.jsx`, `src/auth/apiClient.jsx`, `src/auth/AuthContext.jsx` (`authMethods`: offers, `signup_modes`, address endings in `email_domain_hint`), starting Google or Microsoft in `startSocialLogin`.
+- Texts: `src/i18n/authTranslations.ts` (98 lines with Sie; the texts of UCM-AUTH-21 to 23 already say du), `userMenuTranslations.ts`, two lines each in `privacyTranslations.ts` and `externalAiTranslations.ts`; name of the app: key `App.NAME`. No text exists today for `Auth.SIGNUP_QR_EXPIRED` and `Auth.EMAIL_DOMAIN_NOT_ALLOWED`; `Auth.SIGNUP_QR_INVALID` `:464`, `Auth.QR_TOKEN_EXHAUSTED` `:1927`.
 - Style registry: `src/theme/kitSxRegistry.js`; theme `src/theme/createAppTheme`.
 - Preview page: `dev/entries.jsx`, `dev/main.jsx:33` (scenes in German), `dev/mockTransport.jsx` (answers of the server); entry `account-signin` with `?fixture=<scene of the prototype>`.
 - How apps embed them (read only): `maana/frontend/src/pages/MaanaLoginPage.jsx`, `maana/frontend/src/setup/SetupPage.jsx:341-373`, `jg-ferien/frontend/src/components/SignupRoute.jsx`, `SignupConfirmRoute.jsx`, `innoservice/frontend/src/App.jsx:89`.
