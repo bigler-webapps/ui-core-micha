@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "wo": "UCM-BILL-25",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": {
+    "user": {}
+  },
+  "criteria": [
+    {
+      "id": "UCM-BILL-25-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingPageLayout.test.jsx",
+        "tests/billingSubscriptionStates.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-BILL-25-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingPurchaseDialogUnmount.test.jsx",
+        "tests/billingSubscriptionPage.test.jsx",
+        "tests/billingSeats.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-BILL-25-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingTranslationKeys.test.js",
+        "tests/billingTranslations.test.js",
+        "tests/billingInformal.test.js"
+      ]
+    },
+    {
+      "id": "V-einzel",
+      "type": "V",
+      "actor": "user",
+      "state": "purchase of the subscription for one person",
+      "criterion": "At 1280 px a panel at the right edge with a close button, at 375 px a window in the middle as high as its content. The price CHF 9.00 with pro Monat is the largest text, inkl. MWST small under it. Rows Token, Kündigung, Verkäuferin with label and value. After the sentence on the payment provider directly Zurück and Weiter zur Zahlung. AGB, Datenschutz, Widerruf in one line at the end.",
+      "route": "/?fixture=abowahl#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/abowahl"
+    },
+    {
+      "id": "V-team",
+      "type": "V",
+      "actor": "user",
+      "state": "purchase of the subscription for several persons",
+      "criterion": "Same form at each width as in the design. Price CHF 39.00 with pro Monat. Rows of label and value: Token, Plätze with 5 and the own seat, Kündigung, Verkäuferin. CHF appears once in the dialog. The buttons follow directly after the sentence on the payment provider, not at the foot of the panel.",
+      "route": "/?fixture=kaufenteam#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/kaufenteam"
+    },
+    {
+      "id": "V-paket",
+      "type": "V",
+      "actor": "user",
+      "state": "purchase of 500 tokens",
+      "criterion": "Same form at each width as in the design. Price CHF 8.00 alone, small under it inkl. MWST. Rows of label and value: Token, Gutschrift auf, Verkäuferin. Buttons directly after the sentence on the payment provider, legal links in one line at the end.",
+      "route": "/?fixture=kaufen#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/kaufen"
+    },
+    {
+      "id": "V-fehler",
+      "type": "V",
+      "actor": "user",
+      "state": "the start of the payment failed",
+      "criterion": "The dialog stays open. The message Zahlung nicht möglich. Bitte erneut versuchen. stands directly above the buttons, both buttons can be used, and price, rows and legal links are still there.",
+      "route": "/?fixture=kauffehler#billing-subscription",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "maana-subscription-prototype.html?capture#konto/kauffehler"
+    }
+  ]
+}
