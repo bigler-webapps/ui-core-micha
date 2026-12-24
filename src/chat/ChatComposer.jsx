@@ -4,6 +4,7 @@ import SendIcon from '@mui/icons-material/Send';
 import StopIcon from '@mui/icons-material/Stop';
 import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
+import { intlLocale } from '../utils/intlLocale';
 
 /**
  * Message input. Send is disabled while a turn runs, for an archived chat and while the connection is down;
@@ -84,7 +85,7 @@ export function ChatComposer({ value, onChange, onSend, onStop, onComposeStart, 
   }, [controlled, draftRequest, onDraftRequestApplied]);
   const limitReached = Boolean(usageLimit && usageLimit.usedUsdMicros >= usageLimit.limitUsdMicros);
   const blocked = archived || !connected || limitReached;
-  const language = typeof i18n?.language === 'string' ? i18n.language.split('_')[0] || undefined : undefined;
+  const language = intlLocale(i18n?.language);
   const canSend = !running && !blocked && draft.trim().length > 0;
   const changeDraft = (next) => {
     if (next === '') { focusSignalled.current = false; draftSignalled.current = false; }

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Button, Drawer, IconButton, List, ListItemButton, Popover, Stack, ToggleButton, ToggleButtonGroup, Typography, useMediaQuery, useTheme } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
+import { intlLocale } from '../utils/intlLocale';
 
 const LEVELS = ['top', 'best', 'balanced', 'fast'];
 const EFFORTS = ['low', 'medium', 'high', 'max'];
@@ -107,7 +108,7 @@ function estimateText(entry, effort, t, language) {
 
 export function ModelPicker({ entries: rawEntries = [], selection, onChange, disabled = false, open, onOpenChange, balance = null, shortLabel = false, managed = false }) {
   const { t, i18n } = useTranslation();
-  const language = typeof i18n?.language === 'string' ? i18n.language.split('_')[0] || undefined : undefined;
+  const language = intlLocale(i18n?.language);
   const theme = useTheme();
   const viewportNarrow = useMediaQuery(theme.breakpoints.down('md'));
   // The bottom sheet only on a narrow viewport, whatever the chat container's width (UCM-CHAT-12).

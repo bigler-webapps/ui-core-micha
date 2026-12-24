@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.9.2 (2026-12-24) - UCM-BILL-24
+
+Numbers appear the way Switzerland writes them: "1'140 Token", "2.5 Stunden", "CHF 39.00" instead of "1.140", "2,5" and "39,00 CHF".
+
+- Changed: German (also `de_informal`) and French use the formats of `de-CH` and `fr-CH` in the billing components, the receipts, and the balance, estimates and usage limit of the chat. In French this also writes the date of a receipt as "14.10.2026" instead of "14/10/2026". English and Swahili are unchanged.
+
+Moving an app over:
+
+- Nothing to set. An app that tests a formatted number or amount in German or French adapts the expected text. An app that formats token amounts itself uses `de-CH` and `fr-CH` as well, so that both look the same.
+
 ## 5.9.1 (2026-12-24) - UCM-BILL-23
 
 The balance of a subscription with seats has one name everywhere: "Gemeinsames Guthaben" (en "Shared balance", fr "Solde commun", sw "Salio la pamoja") instead of "Teampool". Wording only, in all languages; the keys and their placeholders stay.

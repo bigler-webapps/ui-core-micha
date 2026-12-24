@@ -1,4 +1,4 @@
-import { intlLocale } from '../billing/format';
+import { intlLocale } from '../utils/intlLocale';
 
 export function formatReceiptAmount(total, currency, language) {
   if (typeof total !== 'string' || !total.trim()) return total || '';

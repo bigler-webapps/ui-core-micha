@@ -1,7 +1,4 @@
-// The kit's own language codes (for example de_informal) are not valid Intl locales; use the base language.
-export function intlLocale(language) {
-  return typeof language === 'string' && language ? language.split('_')[0] : undefined;
-}
+import { intlLocale } from '../utils/intlLocale';
 
 /** A price in major units (9 is CHF 9.00) with two fraction digits and the currency code, never a symbol. */
 export function formatMoney(value, currency, language) {
