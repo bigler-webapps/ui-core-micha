@@ -94,4 +94,6 @@ Row UCM-AUTH-26. The push to `main` publishes the next minor version (normal flo
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-25 (chat "AUTH-Aufgaben koordinieren", reply "Ja" to the question whether to approve UCM-AUTH-26, start its session and publish the new minor version on npm; the removals under "Replaces / removes" were named in that message).
+
 ## Completion
