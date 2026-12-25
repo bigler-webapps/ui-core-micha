@@ -112,6 +112,7 @@ Row UCM-AUTH-25. The push to `main` publishes the next minor version (normal flo
 
 Gate #1 approved by the operator 2026-12-24 (answer "Ja, freigeben" in the Expertenchat to the question naming DCM-AUTH-19, UCM-AUTH-25, JG-UX-93, JG-AI-19 and JG-AI-20; it covers the points listed with it: a confirmation with Google before the red button for accounts without a password).
 
-Part A revised 2026-12-25 on the operator's word in the Expertenchat ("Ja, mit Angleichen, und DCM-CHAT-50 starten"): code by mail, block after a new address, account without an address, title and inset of the sign-in pages. The revised order needs the operator's approval before it starts.
+Part A revised 2026-12-25 on the operator's word in the Expertenchat ("Ja, mit Angleichen, und DCM-CHAT-50 starten"): code by mail, block after a new address, account without an address, title and inset of the sign-in pages.
+Gate #1 approved by the operator 2026-12-25 (chat "AUTH-Aufgaben koordinieren", answer "Freigeben und starten" to the question naming UCM-AUTH-25 in the revised version, its start and its release as a minor version on npm; it covers Part A as of 27bb54c with the prototype f16451d).
 
 ## Completion
