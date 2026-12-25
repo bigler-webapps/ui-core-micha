@@ -22,11 +22,6 @@ vi.mock('react-i18next', () => ({
     i18n: { exists: () => false, t: (key) => key },
   }),
 }));
-vi.mock('../src/components/SocialLoginButtons', () => ({
-  SocialLoginButtons: ({ onProviderClick }) => (
-    <button type="button" onClick={() => onProviderClick('google')}>Google</button>
-  ),
-}));
 vi.mock('../src/components/TurnstileWidget', async () => {
   const ReactModule = await import('react');
   return {
@@ -63,11 +58,11 @@ function renderSignUp(props = {}) {
 function submitEmail(email = 'a@example.test') {
   fireEvent.change(screen.getByRole('textbox', { name: /Auth.EMAIL_LABEL/ }), { target: { value: email } });
   fireEvent.click(screen.getByText('captcha'));
-  fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT_OPEN' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT' }));
 }
 
 describe('SignUpContent', () => {
-  it('reports only the email after an embedded signup and shows the confirmation instruction', async () => {
+  it('reports only the email after an embedded signup and points to the inbox', async () => {
     const onSubmitted = vi.fn();
     mocks.submitRegistrationRequest.mockResolvedValue({ code: 'Auth.INVITE_SENT' });
     renderSignUp({ onSubmitted });
@@ -79,8 +74,9 @@ describe('SignUpContent', () => {
     expect(mocks.submitRegistrationRequest).toHaveBeenCalledWith(
       expect.objectContaining({ email: 'a@example.test', mode: 'self_signup_open', turnstileToken: 'captcha' }),
     );
-    expect(screen.getByText('sent:a@example.test')).toBeTruthy();
-    expect(screen.getByText('Auth.CONFIRMATION_EMAIL_INSTRUCTION')).toBeTruthy();
+    // The address is set in bold inside the sentence.
+    expect(document.body.textContent).toContain('sent:a@example.test');
+    expect(screen.getByRole('button', { name: 'Auth.SEND_AGAIN' })).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: /Auth.EMAIL_LABEL/ })).toBeNull();
   });
 
@@ -88,7 +84,7 @@ describe('SignUpContent', () => {
     mocks.startSocialLogin.mockResolvedValue(undefined);
     renderSignUp({ showProviders: true, continuation: '/setup' });
 
-    fireEvent.click(screen.getByText('Google'));
+    fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_WITH_GOOGLE' }));
 
     await waitFor(() => expect(mocks.startSocialLogin).toHaveBeenCalledWith('google', { callbackUrl: '/setup' }));
     expect(screen.getByText('Auth.PROVIDER_TRANSITION:Google')).toBeTruthy();
@@ -96,7 +92,7 @@ describe('SignUpContent', () => {
 
   it('hides the provider entry unless the host asks for it', () => {
     renderSignUp();
-    expect(screen.queryByText('Google')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Auth.SIGNUP_WITH_GOOGLE' })).toBeNull();
   });
 
   it('resets Turnstile after a failed protected signup', async () => {
@@ -136,7 +132,7 @@ describe('SignUpContent', () => {
       target: { value: 'a@example.test' },
     });
     fireEvent.click(screen.getByText('captcha'));
-    expect(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT_OPEN' }).type).toBe('submit');
+    expect(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT' }).type).toBe('submit');
     fireEvent.submit(field.closest('form'));
 
     await waitFor(() => expect(onSubmitted).toHaveBeenCalledWith('a@example.test'));
@@ -197,14 +193,14 @@ describe('SignUpContent', () => {
       target: { value: 'a@example.test' },
     });
     fireEvent.click(screen.getByText('captcha'));
-    fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT_OPEN' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT' }));
 
     await waitFor(() => expect(field.disabled).toBe(true));
     expect(mocks.submitRegistrationRequest).toHaveBeenCalledWith(expect.objectContaining({
       additionalRegistrationData: { organization: '' },
     }));
     resolveRequest({ code: 'Auth.INVITE_SENT' });
-    await waitFor(() => expect(field.disabled).toBe(false));
+    await screen.findByRole('button', { name: 'Auth.SEND_AGAIN' });
   });
 
   it('preserves retry after an extension submission error', async () => {
@@ -224,16 +220,16 @@ describe('SignUpContent', () => {
       target: { value: 'Research Lab' },
     });
     fireEvent.click(screen.getByText('captcha'));
-    fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT_OPEN' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT' }));
     await screen.findByText('Auth.INVITE_FAILED');
     expect(screen.getByRole('textbox', { name: 'Optional organization' })).toBeTruthy();
 
     fireEvent.click(screen.getByText('captcha'));
-    fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT_OPEN' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT' }));
     await waitFor(() => expect(onSubmitted).toHaveBeenCalledWith('a@example.test'));
     expect(mocks.submitRegistrationRequest).toHaveBeenNthCalledWith(2, expect.objectContaining({
       additionalRegistrationData: { organization: 'Research Lab' },
     }));
-    expect(screen.getByText('Auth.CONFIRMATION_EMAIL_INSTRUCTION')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Auth.SEND_AGAIN' })).toBeTruthy();
   });
 });

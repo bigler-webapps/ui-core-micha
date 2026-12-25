@@ -13,6 +13,7 @@ import {
 } from '../utils/webauthn';
 import { normaliseApiError } from '../utils/auth-errors';
 import apiClient from '../auth/apiClient';
+import { rememberProvider } from '../auth/providerReturn';
 import { HEADLESS_BASE } from '../auth/authConfig'; 
 
 // HILFSFUNKTION: Entpackt die Optionen, falls sie in 'publicKey' stecken
@@ -219,5 +220,6 @@ export async function startSocialLogin(provider, options = {}) {
       console.warn('[startSocialLogin] callbackUrl is not a valid URL — falling back to /login.');
     }
   }
+  rememberProvider(provider);
   submitSocialRedirectForm({ provider, callbackUrl, csrfToken, process });
 }

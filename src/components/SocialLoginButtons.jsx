@@ -1,8 +1,9 @@
 // src/auth/components/SocialLoginButtons.jsx
 import React from 'react';
-import { Stack, Button, Box } from '@mui/material';
+import { Stack, Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { SOCIAL_PROVIDERS } from '../auth/authConfig';
+import { GoogleSignIcon, MicrosoftSignIcon } from './providerIcons';
 
 /**
  * Renders buttons for social login providers.
@@ -28,24 +29,7 @@ export function SocialLoginButtons({ onProviderClick, providers }) {
           variant="outlined"
           fullWidth
           onClick={() => handleClick(SOCIAL_PROVIDERS.google)}
-          startIcon={
-            <Box
-              sx={{
-                width: 24,
-                height: 24,
-                borderRadius: '50%',
-                border: '1px solid',
-                borderColor: 'divider',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 700,
-                fontSize: 14,
-              }}
-            >
-              G
-            </Box>
-          }
+          startIcon={<GoogleSignIcon />}
         >
           {t('Auth.LOGIN_SOCIAL_GOOGLE')}
         </Button>
@@ -56,23 +40,7 @@ export function SocialLoginButtons({ onProviderClick, providers }) {
           variant="outlined"
           fullWidth
           onClick={() => handleClick(SOCIAL_PROVIDERS.microsoft)}
-          startIcon={
-            <Box
-              sx={{
-                width: 24,
-                height: 24,
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gridTemplateRows: '1fr 1fr',
-                gap: '1px',
-              }}
-            >
-              <Box sx={{ bgcolor: 'primary.main', opacity: 0.9 }} />
-              <Box sx={{ bgcolor: 'primary.main', opacity: 0.7 }} />
-              <Box sx={{ bgcolor: 'primary.main', opacity: 0.7 }} />
-              <Box sx={{ bgcolor: 'primary.main', opacity: 0.9 }} />
-            </Box>
-          }
+          startIcon={<MicrosoftSignIcon />}
         >
           {t('Auth.LOGIN_SOCIAL_MICROSOFT')}
         </Button>

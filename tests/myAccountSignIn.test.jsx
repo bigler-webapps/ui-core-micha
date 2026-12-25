@@ -102,7 +102,7 @@ describe('password', () => {
     const hint = (text) => screen.getByText(text).closest('li');
     expect(hint('Not only digits').getAttribute('data-met')).toBe('false');
     expect(hint('Not only digits').textContent).toBe('Not only digits: not met yet');
-    expect(hint(authTranslations['MyAccount.PASSWORD_RULE_LENGTH'].en).textContent).toContain(': met');
+    expect(hint(authTranslations['MyAccount.PASSWORD_RULE_LENGTH'].en.replace('{{min}}', '8')).textContent).toContain(': met');
 
     fill('old-secret-1', '12345678');
     await waitFor(() => expect(changePassword).toHaveBeenCalledWith('old-secret-1', '12345678'));

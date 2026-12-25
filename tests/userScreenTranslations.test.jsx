@@ -137,7 +137,7 @@ describe('German user and invite screen translations', () => {
 
     // UCM-BILL-9: delete is an icon button named "Löschen – {name}".
     fireEvent.click(screen.getByRole('button', { name: /^Löschen – / }));
-    expect(confirm).toHaveBeenCalledWith('Möchten Sie diesen Benutzer wirklich löschen?');
+    expect(confirm).toHaveBeenCalledWith('Möchtest du diesen Benutzer wirklich löschen?');
 
     fireEvent.click(screen.getByRole('button', { name: 'Aktion' }));
     await waitFor(() => expect(alert).toHaveBeenCalledWith('Vorgang fehlgeschlagen.'));

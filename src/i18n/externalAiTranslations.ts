@@ -18,7 +18,7 @@ export const externalAiTranslations = {
   'ExternalAi.selection': { de: 'Auswahl', en: 'Selection', fr: 'Sélection', sw: 'Uteuzi' },
   'ExternalAi.memberUnavailable': { de: 'Nicht verfügbar', en: 'Unavailable', fr: 'Indisponible', sw: 'Haipatikani' },
   'ExternalAi.loading': { de: 'Wird geladen', en: 'Loading', fr: 'Chargement', sw: 'Inapakia' },
-  'ExternalAi.unavailable': { de: 'Die Anfrage ist abgelaufen oder nicht verfügbar. Bitte starten Sie sie erneut.', en: 'The request has expired or is unavailable. Please start again.', fr: 'La demande a expiré ou est indisponible. Veuillez recommencer.', sw: 'Ombi limeisha muda au halipatikani. Tafadhali anza tena.' },
+  'ExternalAi.unavailable': { de: 'Die Anfrage ist abgelaufen oder nicht verfügbar. Bitte starte sie erneut.', en: 'The request has expired or is unavailable. Please start again.', fr: 'La demande a expiré ou est indisponible. Recommence.', sw: 'Ombi limeisha muda au halipatikani. Tafadhali anza tena.' },
   'ExternalAi.deny': { de: 'Ablehnen', en: 'Deny', fr: 'Refuser', sw: 'Kataa' },
   'ExternalAi.approve': { de: 'Zugriff freigeben', en: 'Grant access', fr: 'Autoriser l’accès', sw: 'Ruhusu ufikiaji' },
   'ExternalAi.connections': { de: 'KI-Verbindungen', en: 'AI connections', fr: 'Connexions IA', sw: 'Miunganisho ya AI' },
@@ -27,6 +27,6 @@ export const externalAiTranslations = {
   'ExternalAi.revokeFor': { de: 'Zugriff für {{client}} auf {{project}} widerrufen', en: 'Revoke access for {{client}} to {{project}}', fr: 'Révoquer l’accès de {{client}} à {{project}}', sw: 'Batilisha ufikiaji wa {{client}} kwa {{project}}' },
   'ExternalAi.retry': { de: 'Erneut versuchen', en: 'Retry', fr: 'Réessayer', sw: 'Jaribu tena' },
   'ExternalAi.revoked': { de: 'Zugriff widerrufen.', en: 'Access revoked.', fr: 'Accès révoqué.', sw: 'Ufikiaji umebatilishwa.' },
-  'ExternalAi.error': { de: 'Die Verbindung konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.', en: 'The connection could not be updated. Please try again.', fr: 'La connexion n’a pas pu être actualisée. Veuillez réessayer.', sw: 'Muunganisho haukuweza kusasishwa. Tafadhali jaribu tena.' },
+  'ExternalAi.error': { de: 'Die Verbindung konnte nicht aktualisiert werden. Bitte versuche es erneut.', en: 'The connection could not be updated. Please try again.', fr: 'La connexion n’a pas pu être actualisée. Réessaie.', sw: 'Muunganisho haukuweza kusasishwa. Tafadhali jaribu tena.' },
   'ExternalAi.empty': { de: 'Keine aktiven Verbindungen.', en: 'No active connections.', fr: 'Aucune connexion active.', sw: 'Hakuna miunganisho inayotumika.' },
 };

@@ -1,5 +1,20 @@
 # Changelog
 
+## 5.14.0 - 2026-12-25
+
+Signing in, registering and resetting a password look like one finished page in every app, say what to do in few words and tell people why something did not work. An app gets this by moving its pin; nothing has to change. No permission and no existing request changes.
+
+- One card for all sign-in pages: logo, title, at most one sentence, one filled button. The logo is optional: `<AuthProvider logo="/logo.svg">` (a URL or a React node). Without it the title stands alone. `LoginContent`, `SignUpContent`, `SignupConfirmContent` and `ProfileStepContent` keep their props; embedded, they draw no card and no title.
+- Sign in: address, password (with "Passwort vergessen?" and a way to show it), then Google, Microsoft and passkey in one row. Under the card what a person without an account can do, by the registration rules of the app. A wrong password marks both fields and keeps the address.
+- Second step, help by the support, forgotten password, new password, expired link, invitation, registration and confirmation follow the same page. An expired password link offers a new one on the same page; after saving a password the person is on the sign-in page with a message and, where known, the address.
+- A password is entered once, with its conditions beneath; the second field to repeat it is gone.
+- Registration asks for what the rules need instead of letting the person choose a way. A registration link (or its QR code) asks for the address only; one that no longer works says so. Address endings are named before anything is typed.
+- Opening an account with Google where registration is open: a button on the registration page and a page that asks before anything is created. Needs django-core-micha 5.9.0: with an older server the other pages work as before, but where registration is open and Google is on, the button is there and opens no account, so move both pins together.
+- "Mein Konto": an account opened with Google can set its first password.
+- The sign-in and account texts now say du in German and tu in French, in every app and in both German variants.
+
+For apps with tests of their own around these pages: button and field texts changed ("Weiter" for the registration submit), the confirmation field of the password is gone, and translation keys of the old layout (subtitles, tabs, "or", password confirmation) were removed.
+
 ## 5.13.0 - 2026-12-24
 
 The purchase before the payment page shows at one glance what a person buys, what it costs and how to go on. No change to payments, prices or rights.

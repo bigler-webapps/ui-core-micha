@@ -1,8 +1,8 @@
 // src/auth/pages/PasswordChangePage.jsx
 import React, { useState } from 'react';
-import { Typography } from '@mui/material';
+import { Alert } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { NarrowPage } from '../layout/PageLayout';
+import { AuthCard } from '../layout/AuthCard';
 import { PasswordChangeForm } from '../components/PasswordChangeForm';
 import { changePassword } from '../auth/authApi';
 import { resolveErrorText } from '../utils/resolveErrorText';
@@ -30,28 +30,19 @@ export function PasswordChangePage() {
   };
 
   return (
-    <NarrowPage
-      title={t('Auth.CHANGE_PASSWORD_BUTTON')}
-      subtitle={t('Auth.PAGE_CHANGE_PASSWORD_SUBTITLE')}
-    >
+    <>
       <title>{`${t('App.NAME')} – ${t('Auth.CHANGE_PASSWORD_BUTTON')}`}</title>
-
-      {successKey && (
-        <Typography color="primary" gutterBottom>
-          {t(successKey)}
-        </Typography>
-      )}
-
-      {errorKey && (
-        <Typography color="error" gutterBottom>
-          {errorKey}
-        </Typography>
-      )}
-
-      <PasswordChangeForm
-        onSubmit={handleSubmit}
-        submitting={submitting}
-      />
-    </NarrowPage>
+      <AuthCard
+        title={t('Auth.CHANGE_PASSWORD_BUTTON')}
+        lead={t('Auth.PAGE_CHANGE_PASSWORD_SUBTITLE')}
+      >
+        {successKey && <Alert severity="success" role="status">{t(successKey)}</Alert>}
+        {errorKey && <Alert severity="error">{errorKey}</Alert>}
+        <PasswordChangeForm
+          onSubmit={handleSubmit}
+          submitting={submitting}
+        />
+      </AuthCard>
+    </>
   );
 }

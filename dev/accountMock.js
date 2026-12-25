@@ -61,6 +61,7 @@ export function accountResponse(method, url, config) {
   const request = `${method} ${url}`;
   const body = () => JSON.parse(config.data || '{}');
 
+  if (request === `post ${HEADLESS}/password/change`) return { status: 200 };
   if (request === `get ${HEADLESS}/authenticators`) return { status: 200, data: authenticators() };
   if (request === `get ${HEADLESS}/authenticators/totp`) {
     return state.totp ? { status: 200, data: { type: 'totp' } } : notSetUp(config);

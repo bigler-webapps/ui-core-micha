@@ -1,5 +1,8 @@
 // ui-core-micha/src/i18n/authTranslations.js
+import { signInTexts } from './auth/signInTexts';
+
 export const authTranslations = {
+  ...signInTexts,
   "Auth.INVALID_CREDENTIALS": {
     "de": "E-Mail-Adresse oder Passwort ist falsch.",
     "fr": "Adresse e-mail ou mot de passe incorrect.",
@@ -14,7 +17,7 @@ export const authTranslations = {
   },
   "Auth.RECOVERY_TOKEN_EXPIRED": {
     "de": "Der Recovery-Link ist abgelaufen. Bitte fordere einen neuen an.",
-    "fr": "Le lien de récupération a expiré. Veuillez en demander un nouveau.",
+    "fr": "Le lien de récupération a expiré. Demandes-en un nouveau.",
     "en": "The recovery link has expired. Please request a new one.",
     "sw": "Kiungo cha urejesho kimeisha muda wake. Tafadhali omba kipya."
   },
@@ -26,7 +29,7 @@ export const authTranslations = {
   },
   "Auth.RECOVERY_LOGIN_WARNING": {
     "de": "Recovery-Link validiert. Bitte gib dein Passwort ein.",
-    "fr": "Lien de récupération validé. Veuillez saisir votre mot de passe.",
+    "fr": "Lien de récupération validé. Saisis ton mot de passe.",
     "en": "Recovery link validated. Please enter your password.",
     "sw": "Kiungo cha urejesho kimethibitishwa. Tafadhali weka nenosiri lako."
   },
@@ -58,9 +61,8 @@ export const authTranslations = {
   },
 
   "Auth.INVITE_PERMISSION_DENIED": {
-    "de": "Sie haben keine Berechtigung, Einladungen zu versenden.",
-    "de_informal": "Du hast keine Berechtigung, Einladungen zu versenden.",
-    "fr": "Vous n'avez pas l'autorisation d'envoyer des invitations.",
+    "de": "Du hast keine Berechtigung, Einladungen zu versenden.",
+    "fr": "Tu n'as pas l'autorisation d'envoyer des invitations.",
     "en": "You do not have permission to send invitations.",
     "sw": "Huna ruhusa ya kutuma mialiko."
   },
@@ -101,38 +103,36 @@ export const authTranslations = {
   },
 
   "Auth.INVITE_SENT": {
-    "de": "Die Einladung wurde an {{email}} gesendet.",
-    "fr": "L'invitation a été envoyée à {{email}}.",
-    "en": "The invitation has been sent to {{email}}.",
-    "sw": "Mwaliko umetumwa kwa {{email}}."
+    "de": "Der Link an {{email}} ist unterwegs. Damit wählst du dein Passwort.",
+    "fr": "Le lien envoyé à {{email}} est en route. Il te permet de choisir ton mot de passe.",
+    "en": "The link to {{email}} is on its way. With it you choose your password.",
+    "sw": "Kiungo kwa {{email}} kiko njiani. Kwa kiungo hicho utachagua nenosiri lako."
   },
 
   "Auth.RESET_REQUEST_ACCEPTED": {
-    "de": "Wenn für diese Adresse ein Konto existiert, wurde eine E-Mail zum Zurücksetzen gesendet.",
-    "fr": "Si un compte existe pour cette adresse, un e-mail de réinitialisation a été envoyé.",
-    "en": "If an account exists for this address, a reset email has been sent.",
-    "sw": "Ikiwa akaunti ipo kwa anwani hii, barua pepe ya kuweka upya imetumwa."
+    "de": "Wenn es zu {{email}} ein Konto gibt, ist der Link unterwegs.",
+    "fr": "S’il existe un compte pour {{email}}, le lien est en route.",
+    "en": "If there is an account for {{email}}, the link is on its way.",
+    "sw": "Ikiwa kuna akaunti ya {{email}}, kiungo kiko njiani."
   },
 
   "Auth.RESET_LINK_VALID": {
-    "de": "Der Link ist gültig. Sie können ein neues Passwort setzen.",
-    "de_informal": "Der Link ist gültig. Du kannst ein neues Passwort setzen.",
-    "fr": "Le lien est valide. Vous pouvez définir un nouveau mot de passe.",
+    "de": "Der Link ist gültig. Du kannst ein neues Passwort setzen.",
+    "fr": "Le lien est valide. Tu peux définir un nouveau mot de passe.",
     "en": "The link is valid. You can set a new password.",
     "sw": "Viungo ni sahihi. Unaweza kuweka nenosiri jipya."
   },
 
   "Auth.RESET_LINK_INVALID": {
-    "de": "Der Link ist ungültig oder abgelaufen.",
-    "fr": "Le lien est invalide ou a expiré.",
-    "en": "The link is invalid or has expired.",
-    "sw": "Kiungo si sahihi au muda wake umekwisha."
+    "de": "Er ist abgelaufen oder wurde schon benutzt. Wir schicken dir einen neuen.",
+    "fr": "Il a expiré ou a déjà été utilisé. Nous t’en envoyons un nouveau.",
+    "en": "It has expired or has already been used. We send you a new one.",
+    "sw": "Muda wake umeisha au kimeshatumika. Tutakutumia kipya."
   },
 
   "Auth.RESET_PASSWORD_REQUIRED": {
-    "de": "Bitte geben Sie ein neues Passwort ein.",
-    "de_informal": "Bitte gib ein neues Passwort ein.",
-    "fr": "Veuillez saisir un nouveau mot de passe.",
+    "de": "Bitte gib ein neues Passwort ein.",
+    "fr": "Saisis un nouveau mot de passe.",
     "en": "Please enter a new password.",
     "sw": "Tafadhali ingiza nenosiri jipya."
   },
@@ -151,9 +151,8 @@ export const authTranslations = {
     "sw": "Nenosiri limebadilishwa kwa mafanikio."
   },
   "Auth.GENERIC_ERROR": {
-    "de": "Es ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.",
-    "de_informal": "Es ist ein Fehler aufgetreten. Bitte versuche es erneut.",
-    "fr": "Une erreur s'est produite. Veuillez réessayer.",
+    "de": "Es ist ein Fehler aufgetreten. Bitte versuche es erneut.",
+    "fr": "Une erreur s'est produite. Réessaie.",
     "en": "An error occurred. Please try again.",
     "sw": "Hitilafu imetokea. Tafadhali jaribu tena."
   },
@@ -319,9 +318,8 @@ export const authTranslations = {
     "sw": "Kuingia kwa njia ya urejeshaji kumeshindwa."
   },
   "Auth.PAGE_CHANGE_PASSWORD_SUBTITLE": {
-    "de": "Geben Sie Ihr aktuelles und ein neues Passwort ein.",
-    "de_informal": "Gib dein aktuelles und ein neues Passwort ein.",
-    "fr": "Saisissez votre mot de passe actuel et un nouveau mot de passe.",
+    "de": "Gib dein aktuelles und ein neues Passwort ein.",
+    "fr": "Saisis ton mot de passe actuel et un nouveau mot de passe.",
     "en": "Enter your current password and a new password.",
     "sw": "Ingiza nenosiri lako la sasa na nenosiri jipya."
   },
@@ -332,9 +330,8 @@ export const authTranslations = {
     "sw": "Kiungo kinakaguliwa..."
   },
   "Auth.PAGE_CHECKING_LINK_TEXT": {
-    "de": "Wir prüfen gerade die Gültigkeit Ihres Links.",
-    "de_informal": "Wir prüfen gerade die Gültigkeit deines Links.",
-    "fr": "Nous vérifions la validité de votre lien.",
+    "de": "Wir prüfen gerade die Gültigkeit deines Links.",
+    "fr": "Nous vérifions la validité de ton lien.",
     "en": "We are validating your link.",
     "sw": "Tunathibitisha uhalali wa kiungo chako."
   },
@@ -346,11 +343,10 @@ export const authTranslations = {
     "sw": "Karibu"
   },
   "Auth.PAGE_INVITE_SUBTITLE": {
-    "de": "Bitte wählen Sie ein Passwort, um auf Ihr Konto zuzugreifen.",
-    "de_informal": "Bitte wähle ein Passwort, um auf dein Konto zuzugreifen.",
-    "fr": "Veuillez choisir un mot de passe pour accéder à votre compte.",
-    "en": "Please choose a password to access your account.",
-    "sw": "Tafadhali chagua nenosiri ili kufikia akaunti yako."
+    "de": "Wähle ein Passwort, dann ist dein Konto bereit.",
+    "fr": "Choisis un mot de passe et ton compte est prêt.",
+    "en": "Choose a password and your account is ready.",
+    "sw": "Chagua nenosiri, kisha akaunti yako iko tayari."
   },
 
   "Auth.PAGE_RESET_PASSWORD_TITLE": {
@@ -359,107 +355,30 @@ export const authTranslations = {
     "en": "Reset password",
     "sw": "Weka upya nenosiri"
   },
-  "Auth.PAGE_RESET_PASSWORD_SUBTITLE": {
-    "de": "Bitte wählen Sie ein neues Passwort.",
-    "de_informal": "Bitte wähle ein neues Passwort.",
-    "fr": "Veuillez choisir un nouveau mot de passe.",
-    "en": "Please choose a new password.",
-    "sw": "Tafadhali chagua nenosiri jipya."
-  },
 
   "Auth.RESET_PASSWORD_SUCCESS_INVITE": {
-    "de": "Das Passwort wurde gesetzt. Sie können sich nun anmelden.",
-    "de_informal": "Das Passwort wurde gesetzt. Du kannst dich nun anmelden.",
-    "fr": "Le mot de passe a été défini. Vous pouvez maintenant vous connecter.",
-    "en": "Password set successfully. You can now log in.",
-    "sw": "Nenosiri limewekwa. Sasa unaweza kuingia."
+    "de": "Dein Konto ist bereit. Melde dich jetzt an.",
+    "fr": "Ton compte est prêt. Connecte-toi maintenant.",
+    "en": "Your account is ready. Sign in now.",
+    "sw": "Akaunti yako iko tayari. Ingia sasa."
   },
   "Auth.RESET_PASSWORD_SUCCESS_RESET": {
-    "de": "Das Passwort wurde geändert. Sie können sich nun anmelden.",
-    "de_informal": "Das Passwort wurde geändert. Du kannst dich nun anmelden.",
-    "fr": "Le mot de passe a été modifié. Vous pouvez maintenant vous connecter.",
-    "en": "Password changed successfully. You can now log in.",
-    "sw": "Nenosiri limebadilishwa. Sasa unaweza kuingia."
+    "de": "Dein neues Passwort ist gespeichert.",
+    "fr": "Ton nouveau mot de passe est enregistré.",
+    "en": "Your new password is saved.",
+    "sw": "Nenosiri lako jipya limehifadhiwa."
   },
   "Auth.PAGE_RESET_REQUEST_SUBTITLE": {
-    "de": "Geben Sie Ihre E-Mail-Adresse ein, um den Link zum Zurücksetzen zu erhalten.",
-    "de_informal": "Gib deine E-Mail-Adresse ein, um den Link zum Zurücksetzen zu erhalten.",
-    "fr": "Saisissez votre adresse e-mail pour recevoir le lien de réinitialisation.",
-    "en": "Enter your email address to receive the reset link.",
-    "sw": "Ingiza anwani yako ya barua pepe ili kupokea kiungo cha kuweka upya."
+    "de": "Wir schicken dir einen Link, mit dem du ein neues Passwort wählst.",
+    "fr": "Nous t’envoyons un lien qui te permet de choisir un nouveau mot de passe.",
+    "en": "We send you a link with which you choose a new password.",
+    "sw": "Tutakutumia kiungo cha kuchagua nenosiri jipya."
   },
   "Auth.EMAIL_REQUIRED": {
-    "de": "Bitte geben Sie eine E-Mail-Adresse ein.",
-    "de_informal": "Bitte gib eine E-Mail-Adresse ein.",
-    "fr": "Veuillez saisir une adresse e-mail.",
+    "de": "Bitte gib eine E-Mail-Adresse ein.",
+    "fr": "Saisis une adresse e-mail.",
     "en": "Please enter an email address.",
     "sw": "Tafadhali ingiza anwani ya barua pepe."
-  },
-  "Auth.PAGE_SIGNUP_SUBTITLE": {
-    "de": "Wählen Sie eine Registrierungsart und geben Sie die benötigten Angaben ein.",
-    "de_informal": "Wähle eine Registrierungsart und gib die benötigten Angaben ein.",
-    "fr": "Choisissez une méthode d'inscription et saisissez les informations requises.",
-    "en": "Choose a sign-up method and enter the required details.",
-    "sw": "Chagua njia ya kujisajili na uingize taarifa zinazohitajika."
-  },
-  "Auth.PAGE_SIGNUP_SUBTITLE_ACCESS_CODE": {
-    "de": "Geben Sie Ihre E-Mail-Adresse und den erhaltenen Zugangscode ein.",
-    "de_informal": "Gib deine E-Mail-Adresse und den erhaltenen Zugangscode ein.",
-    "fr": "Saisissez votre adresse e-mail et le code d'accès reçu.",
-    "en": "Enter your email address and the access code you received.",
-    "sw": "Ingiza anwani yako ya barua pepe na msimbo wa ufikiaji uliopokea."
-  },
-  "Auth.PAGE_SIGNUP_SUBTITLE_OPEN": {
-    "de": "Geben Sie Ihre E-Mail-Adresse ein, um sich direkt zu registrieren.",
-    "de_informal": "Gib deine E-Mail-Adresse ein, um dich direkt zu registrieren.",
-    "fr": "Saisissez votre adresse e-mail pour vous inscrire directement.",
-    "en": "Enter your email address to sign up directly.",
-    "sw": "Ingiza anwani yako ya barua pepe ili kujisajili moja kwa moja."
-  },
-  "Auth.PAGE_SIGNUP_SUBTITLE_EMAIL_DOMAIN": {
-    "de": "Verwenden Sie eine E-Mail-Adresse aus einer freigegebenen Domain.",
-    "de_informal": "Verwende eine E-Mail-Adresse aus einer freigegebenen Domain.",
-    "fr": "Utilisez une adresse e-mail provenant d'un domaine autorisé.",
-    "en": "Use an email address from an approved domain.",
-    "sw": "Tumia anwani ya barua pepe kutoka kwenye domeni iliyoidhinishwa."
-  },
-  "Auth.PAGE_SIGNUP_SUBTITLE_QR": {
-    "de": "Öffnen Sie diese Seite über einen gültigen QR-Link und geben Sie dann Ihre E-Mail-Adresse ein.",
-    "de_informal": "Öffne diese Seite über einen gültigen QR-Link und gib dann deine E-Mail-Adresse ein.",
-    "fr": "Ouvrez cette page via un lien QR valide, puis saisissez votre adresse e-mail.",
-    "en": "Open this page from a valid QR link, then enter your email address.",
-    "sw": "Fungua ukurasa huu kupitia kiungo halali cha QR, kisha ingiza anwani yako ya barua pepe."
-  },
-  "Auth.PAGE_SIGNUP_SUBTITLE_QR_READY": {
-    "de": "Geben Sie Ihre E-Mail-Adresse ein, um die Registrierung mit diesem QR-Link abzuschließen.",
-    "de_informal": "Gib deine E-Mail-Adresse ein, um die Registrierung mit diesem QR-Link abzuschließen.",
-    "fr": "Saisissez votre adresse e-mail pour terminer l'inscription avec ce lien QR.",
-    "en": "Enter your email address to complete sign-up with this QR link.",
-    "sw": "Ingiza anwani yako ya barua pepe ili kukamilisha kujisajili kwa kutumia kiungo hiki cha QR."
-  },
-  "Auth.SIGNUP_ACCESS_CODE_TAB": {
-    "de": "Mit Zugangscode",
-    "fr": "Avec code d'accès",
-    "en": "With access code",
-    "sw": "Kwa msimbo wa ufikiaji"
-  },
-  "Auth.SIGNUP_OPEN_TAB": {
-    "de": "Direkte Registrierung",
-    "fr": "Inscription directe",
-    "en": "Direct sign-up",
-    "sw": "Kujisajili moja kwa moja"
-  },
-  "Auth.SIGNUP_EMAIL_DOMAIN_TAB": {
-    "de": "Mit E-Mail-Domain",
-    "fr": "Avec domaine e-mail",
-    "en": "With email domain",
-    "sw": "Kwa domeni ya barua pepe"
-  },
-  "Auth.SIGNUP_QR_TAB": {
-    "de": "Mit QR-Link",
-    "fr": "Avec lien QR",
-    "en": "With QR link",
-    "sw": "Kwa kiungo cha QR"
   },
   "Auth.SIGNUP_QR_INVALID": {
     "de": "Dieser QR-Link ist ungültig oder fehlt.",
@@ -481,16 +400,10 @@ export const authTranslations = {
     "sw": "Anwani ya barua pepe"
   },
   "Auth.SIGNUP_SUBMIT": {
-    "de": "Einladung anfordern",
-    "fr": "Demander une invitation",
-    "en": "Request invitation",
-    "sw": "Omba mwaliko"
-  },
-  "Auth.SIGNUP_SUBMIT_OPEN": {
-    "de": "Konto anlegen",
-    "fr": "Créer un compte",
-    "en": "Create account",
-    "sw": "Fungua akaunti"
+    "de": "Weiter",
+    "fr": "Continuer",
+    "en": "Continue",
+    "sw": "Endelea"
   },
   "Auth.SIGNUP_SUBMITTING": {
     "de": "Sende…",
@@ -500,22 +413,20 @@ export const authTranslations = {
   },
 
   "Auth.SIGNUP_ALREADY_HAVE_ACCOUNT": {
-    "de": "Sie haben bereits ein Konto?",
-    "de_informal": "Du hast bereits ein Konto?",
-    "fr": "Vous avez déjà un compte ?",
+    "de": "Du hast schon ein Konto?",
+    "fr": "Tu as déjà un compte ?",
     "en": "Already have an account?",
     "sw": "Je, tayari una akaunti?"
   },
   "Auth.SIGNUP_GO_TO_LOGIN": {
-    "de": "Zum Login",
-    "fr": "Aller à la connexion",
-    "en": "Go to login",
-    "sw": "Nenda kwenye kuingia"
+    "de": "Anmelden",
+    "fr": "Se connecter",
+    "en": "Sign in",
+    "sw": "Ingia"
   },
   "Auth.SIGNUP_ACCESS_CODE_REQUIRED": {
-    "de": "Bitte geben Sie einen Zugangscode ein.",
-    "de_informal": "Bitte gib einen Zugangscode ein.",
-    "fr": "Veuillez saisir un code d'accès.",
+    "de": "Bitte gib einen Zugangscode ein.",
+    "fr": "Saisis un code d'accès.",
     "en": "Please enter an access code.",
     "sw": "Tafadhali ingiza msimbo wa ufikiaji."
   },
@@ -531,13 +442,6 @@ export const authTranslations = {
     "fr": "Connexion",
     "en": "Login",
     "sw": "Ingia"
-  },
-  "Auth.PAGE_LOGIN_SUBTITLE": {
-    "de": "Melden Sie sich mit Ihrem Konto an.",
-    "de_informal": "Melde dich mit deinem Konto an.",
-    "fr": "Connectez-vous avec votre compte.",
-    "en": "Sign in with your account.",
-    "sw": "Ingia na akaunti yako."
   },
   "Auth.ACCESS_CODE_SECTION_ACTIVE": {
     "de": "Aktive Zugangscodes",
@@ -607,7 +511,7 @@ export const authTranslations = {
   },
   "Auth.ACCESS_CODE_COPY_FALLBACK": {
     "de": "Code markieren und mit Strg+C kopieren.",
-    "fr": "Sélectionnez le code et copiez-le avec Ctrl+C.",
+    "fr": "Sélectionne le code et copie-le avec Ctrl+C.",
     "en": "Select the code and copy it with Ctrl+C.",
     "sw": "Chagua msimbo na unakili kwa Ctrl+C."
   },
@@ -659,12 +563,6 @@ export const authTranslations = {
     "en": "Forgot password?",
     "sw": "Umesahau nenosiri?"
   },
-  "Auth.LOGIN_OR": {
-    "de": "oder",
-    "fr": "ou",
-    "en": "or",
-    "sw": "au"
-  },
   "Auth.LOGIN_USE_PASSKEY_BUTTON": {
     "de": "Passkey verwenden",
     "fr": "Utiliser une clé d’accès",
@@ -691,7 +589,7 @@ export const authTranslations = {
   },
   "Auth.MFA_TOTP_DESCRIPTION": {
     "de": "Nutze eine App wie Google Authenticator oder Microsoft Authenticator, um Anmeldecodes zu erzeugen.",
-    "fr": "Utilisez une application comme Google Authenticator ou Microsoft Authenticator pour générer des codes de vérification.",
+    "fr": "Utilise une application comme Google Authenticator ou Microsoft Authenticator pour générer des codes de vérification.",
     "en": "Use an app like Google Authenticator or Microsoft Authenticator to generate verification codes.",
     "sw": "Tumia programu kama Google Authenticator au Microsoft Authenticator kutengeneza misimbo ya uthibitishaji."
   },
@@ -703,7 +601,7 @@ export const authTranslations = {
   },
   "Auth.MFA_TOTP_DISABLE_CONFIRM": {
     "de": "Authenticator-App deaktivieren? Deine Anmeldung ist danach weniger geschützt.",
-    "fr": "Désactiver l’application d’authentification ? Votre compte sera moins protégé.",
+    "fr": "Désactiver l’application d’authentification ? Ton compte sera moins protégé.",
     "en": "Disable the authenticator app? Your account will be less secure afterwards.",
     "sw": "Je, unataka kuzima programu ya Authenticator? Akaunti yako itakuwa na ulinzi mdogo baada ya hapo."
   },
@@ -727,13 +625,13 @@ export const authTranslations = {
   },
   "Auth.MFA_TOTP_QR_TITLE": {
     "de": "Diesen QR-Code scannen",
-    "fr": "Scannez ce code QR",
+    "fr": "Scanne ce code QR",
     "en": "Scan this QR code",
     "sw": "Changanua msimbo huu wa QR"
   },
   "Auth.MFA_TOTP_MANUAL_HINT": {
     "de": "Kannst du nicht scannen? Gib diesen Schlüssel manuell ein:",
-    "fr": "Vous ne pouvez pas scanner ? Saisissez cette clé manuellement :",
+    "fr": "Tu ne peux pas scanner ? Saisis cette clé manuellement :",
     "en": "Cannot scan? Enter this key manually:",
     "sw": "Huwezi kuchanganua? Ingiza ufunguo huu mwenyewe:"
   },
@@ -770,7 +668,7 @@ export const authTranslations = {
   },
   "Auth.MFA_RECOVERY_DESCRIPTION": {
     "de": "Wenn du dein Gerät verlierst, sind diese Codes der einzige Weg, wieder Zugriff auf dein Konto zu bekommen.",
-    "fr": "Si vous perdez votre appareil, ces codes sont le seul moyen d’accéder à votre compte.",
+    "fr": "Si tu perds ton appareil, ces codes sont le seul moyen d’accéder à ton compte.",
     "en": "If you lose your device, these codes are the only way to access your account.",
     "sw": "Ukipoteza kifaa chako, misimbo hii ndiyo njia pekee ya kufikia akaunti yako."
   },
@@ -782,7 +680,7 @@ export const authTranslations = {
   },
   "Auth.MFA_RECOVERY_WARNING": {
     "de": "Speichere diese Codes an einem sicheren Ort (z. B. im Passwortmanager). Jeder Code kann nur einmal verwendet werden.",
-    "fr": "Enregistrez ces codes dans un endroit sûr (par exemple dans un gestionnaire de mots de passe). Chaque code ne peut être utilisé qu’une seule fois.",
+    "fr": "Enregistre ces codes dans un endroit sûr (par exemple dans un gestionnaire de mots de passe). Chaque code ne peut être utilisé qu’une seule fois.",
     "en": "Store these codes in a safe place (for example in a password manager). Each code can be used only once.",
     "sw": "Hifadhi misimbo hii mahali salama (kwa mfano kwenye meneja wa nenosiri). Kila msimbo unaweza kutumika mara moja tu."
   },
@@ -806,7 +704,7 @@ export const authTranslations = {
   },
   "Auth.PASSKEYS_DESCRIPTION": {
     "de": "Verwende Passkeys für eine passwortlose Anmeldung auf diesem Gerät.",
-    "fr": "Utilisez des passkeys pour une connexion sans mot de passe sur cet appareil.",
+    "fr": "Utilise des passkeys pour une connexion sans mot de passe sur cet appareil.",
     "en": "Use passkeys for passwordless sign-in on this device.",
     "sw": "Tumia Passkeys kuingia bila nenosiri kwenye kifaa hiki."
   },
@@ -945,12 +843,6 @@ export const authTranslations = {
     "en": "Sending link…",
     "sw": "Inatuma kiungo..."
   },
-  "Auth.PASSWORD_CONFIRM_LABEL": {
-    "de": "Neues Passwort bestätigen",
-    "fr": "Confirmer le nouveau mot de passe",
-    "en": "Confirm new password",
-    "sw": "Thibitisha nenosiri jipya"
-  },
   "Auth.PASSWORD_SET_BUTTON": {
     "de": "Passwort setzen",
     "fr": "Définir le mot de passe",
@@ -964,16 +856,10 @@ export const authTranslations = {
     "sw": "Inaweka nenosiri..."
   },
   "Auth.PASSWORD_SET_LOCAL_REQUIRED": {
-    "de": "Bitte gib das neue Passwort zweimal ein.",
-    "fr": "Veuillez saisir le nouveau mot de passe deux fois.",
-    "en": "Please enter the new password twice.",
-    "sw": "Tafadhali ingiza nenosiri jipya mara mbili."
-  },
-  "Auth.PASSWORD_SET_LOCAL_MISMATCH": {
-    "de": "Die Passwörter stimmen nicht überein.",
-    "fr": "Les mots de passe ne correspondent pas.",
-    "en": "The passwords do not match.",
-    "sw": "Manenosiri hayalingani."
+    "de": "Bitte gib ein Passwort ein.",
+    "fr": "Saisis un mot de passe.",
+    "en": "Please enter a password.",
+    "sw": "Tafadhali ingiza nenosiri."
   },
   "Auth.PASSWORD_RULES_HINT": {
     "de": "Mindestens 8 Zeichen, nicht nur Zahlen, kein gängiges Passwort.",
@@ -1091,7 +977,7 @@ export const authTranslations = {
   },
   "Security.RECOVERY_LOGIN_WARNING": {
     "de": "Du hast dich mit einem Recovery-Code angemeldet. Bitte überprüfe deine Sicherheitseinstellungen, richte eine Passkey- oder Authenticator-App ein und generiere neue Recovery-Codes.",
-    "fr": "Vous vous êtes connecté avec un code de récupération. Veuillez vérifier vos paramètres de sécurité, configurer une clé d’accès ou une application d’authentification et générer de nouveaux codes de récupération.",
+    "fr": "Tu t’es connecté avec un code de récupération. Vérifie tes paramètres de sécurité, configure une clé d’accès ou une application d’authentification et génère de nouveaux codes de récupération.",
     "en": "You have signed in using a recovery code. Please review your security settings, set up a passkey or authenticator app, and generate new recovery codes.",
     "sw": "Umeingia kwa kutumia msimbo wa urejesho. Tafadhali kagua mipangilio yako ya usalama, sanidi Passkey au programu ya Authenticator, na utengeneze misimbo mipya ya urejesho."
   },
@@ -1103,27 +989,21 @@ export const authTranslations = {
   },
   "Security.SOCIAL_SECTION_DESCRIPTION": {
     "de": "Melde dich mit einem verknüpften Google- oder Microsoft-Konto an.",
-    "fr": "Connectez-vous avec un compte Google ou Microsoft lié.",
+    "fr": "Connecte-toi avec un compte Google ou Microsoft lié.",
     "en": "Sign in using a connected Google or Microsoft account.",
     "sw": "Ingia kwa kutumia akaunti iliyounganishwa ya Google au Microsoft."
   },
   "Auth.SOCIAL_LOGIN_FAILED": {
-    "de": "Der Social Login konnte nicht gestartet werden.",
-    "fr": "La connexion sociale n’a pas pu être démarrée.",
-    "en": "Social login could not be started.",
-    "sw": "Kuingia kwa jamii haikuweza kuanzishwa."
+    "de": "Die Anmeldung bei Google oder Microsoft hat nicht geklappt. Versuche es noch einmal.",
+    "fr": "La connexion avec Google ou Microsoft n’a pas abouti. Réessaie.",
+    "en": "Signing in with Google or Microsoft did not work. Try again.",
+    "sw": "Kuingia kwa Google au Microsoft hakukufaulu. Jaribu tena."
   },
   "Auth.MFA_TITLE": {
     "de": "Zusätzliche Bestätigung erforderlich",
     "fr": "Vérification supplémentaire requise",
     "en": "Additional verification required",
     "sw": "Uthibitishaji wa ziada unahitajika"
-  },
-  "Auth.MFA_SUBTITLE": {
-    "de": "Bitte bestätige deine Anmeldung mit einer der verfügbaren Methoden.",
-    "fr": "Veuillez confirmer votre connexion à l’aide d’une des méthodes disponibles.",
-    "en": "Please confirm your login using one of the available methods.",
-    "sw": "Tafadhali thibitisha kuingia kwako kwa kutumia mojawapo ya mbinu zinazopatikana."
   },
   "Auth.MFA_USE_PASSKEY": {
     "de": "Passkey / Sicherheitsschlüssel verwenden",
@@ -1132,10 +1012,10 @@ export const authTranslations = {
     "sw": "Tumia Passkey / Ufunguo wa usalama"
   },
   "Auth.MFA_CODE_LABEL": {
-    "de": "Authenticator-Code (oder Recovery-Code)",
-    "fr": "Code d’authentification (ou code de récupération)",
-    "en": "Authenticator code (or recovery code)",
-    "sw": "Msimbo wa Authenticator (au msimbo wa urejesho)"
+    "de": "Code",
+    "fr": "Code",
+    "en": "Code",
+    "sw": "Msimbo"
   },
   "Auth.MFA_VERIFY": {
     "de": "Bestätigen",
@@ -1143,27 +1023,21 @@ export const authTranslations = {
     "en": "Verify",
     "sw": "Thibitisha"
   },
-  "Auth.MFA_BACK_TO_LOGIN": {
-    "de": "Zurück zum Login",
-    "fr": "Retour à la connexion",
-    "en": "Back to login",
-    "sw": "Rudi kwenye kuingia"
-  },
   "Auth.MFA_NEED_HELP": {
-    "de": "Ich kann keine dieser Methoden verwenden",
-    "fr": "Je ne peux utiliser aucune de ces méthodes",
-    "en": "I can't use any of these methods",
-    "sw": "Siwezi kutumia yoyote ya mbinu hizi"
+    "de": "Ich brauche Hilfe",
+    "fr": "J’ai besoin d’aide",
+    "en": "I need help",
+    "sw": "Ninahitaji msaada"
   },
   "Security.WEAK_LOGIN_WARNING": {
     "de": "Dein aktueller Login erfüllt nicht die empfohlenen Sicherheitsanforderungen. Bitte richte eine zusätzliche Sicherheitskomponente (Passkey oder Authenticator-App) ein und generiere Recovery-Codes.",
-    "fr": "Votre connexion actuelle ne satisfait pas aux exigences de sécurité recommandées. Veuillez configurer un facteur de sécurité supplémentaire (clé d’accès ou application d’authentification) et générer des codes de récupération.",
+    "fr": "Ta connexion actuelle ne satisfait pas aux exigences de sécurité recommandées. Configure un facteur de sécurité supplémentaire (clé d’accès ou application d’authentification) et génère des codes de récupération.",
     "en": "Your current sign-in does not meet the recommended security requirements. Please set up an additional security factor (passkey or authenticator app) and generate recovery codes.",
     "sw": "Kuingia kwako kwa sasa hakukidhi mahitaji ya usalama yaliyopendekezwa. Tafadhali sanidi kipengele cha ziada cha usalama (Passkey au programu ya Authenticator) na utengeneze misimbo ya urejesho."
   },
   "Auth.MFA_HELP_REQUEST_FAILED": {
     "de": "Die Support-Anfrage konnte nicht gesendet werden. Bitte versuche es später erneut oder kontaktiere den Support direkt.",
-    "fr": "La demande d'assistance n'a pas pu être envoyée. Veuillez réessayer plus tard ou contacter le support directement.",
+    "fr": "La demande d'assistance n'a pas pu être envoyée. Réessaie plus tard ou contacte le support directement.",
     "en": "Could not send the support request. Please try again later or contact support directly.",
     "sw": "Haikuweza kutuma ombi la usaidizi. Tafadhali jaribu tena baadaye au wasiliana na usaidizi moja kwa moja."
   },
@@ -1186,9 +1060,8 @@ export const authTranslations = {
     "sw": "Thibitisha urejesho wa akaunti"
   },
   "Support.RECOVERY_APPROVE_CONFIRM_QUESTION": {
-    "de": "Sind Sie sicher, dass Sie diese Wiederherstellungsanfrage bewilligen möchten?",
-    "de_informal": "Bist du sicher, dass du diese Wiederherstellungsanfrage bewilligen möchtest?",
-    "fr": "Êtes-vous sûr de vouloir approuver cette demande de récupération ?",
+    "de": "Bist du sicher, dass du diese Wiederherstellungsanfrage bewilligen möchtest?",
+    "fr": "Es-tu sûr de vouloir approuver cette demande de récupération ?",
     "en": "Are you sure you want to approve this recovery request?",
     "sw": "Una uhakika unataka kuidhinisha ombi hili la urejesho?"
   },
@@ -1199,31 +1072,16 @@ export const authTranslations = {
     "sw": "Sababu ya uamuzi huu"
   },
   "Support.RECOVERY_APPROVE_NOTE_HELP": {
-    "de": "Beschreiben Sie kurz, warum Sie diese Anfrage bewilligen.",
-    "de_informal": "Beschreibe kurz, warum du diese Anfrage bewilligst.",
-    "fr": "Décrivez brièvement pourquoi vous approuvez cette demande.",
+    "de": "Beschreibe kurz, warum du diese Anfrage bewilligst.",
+    "fr": "Décris brièvement pourquoi tu approuves cette demande.",
     "en": "Briefly describe why you are approving this request.",
     "sw": "Eleza kwa ufupi kwa nini unaidhinisha ombi hili."
   },
-  "Auth.MFA_HELP_DIALOG_TITLE": {
-    "de": "Hilfe bei der Anmeldung",
-    "fr": "Aide pour la connexion",
-    "en": "Need help with sign-in",
-    "sw": "Unahitaji msaada wa kuingia"
-  },
-  "Auth.MFA_HELP_DIALOG_DESCRIPTION": {
-    "de": "Beschreiben Sie kurz, warum Sie keine der verfügbaren Methoden verwenden können. Eine Supportperson wird Ihre Anfrage prüfen.",
-    "de_informal": "Beschreibe kurz, warum du keine der verfügbaren Methoden verwenden kannst. Eine Supportperson wird deine Anfrage prüfen.",
-    "fr": "Décrivez brièvement pourquoi vous ne pouvez utiliser aucune des méthodes disponibles. Un membre du support examinera votre demande.",
-    "en": "Briefly describe why you cannot use any of the available methods. A support person will review your request.",
-    "sw": "Eleza kwa ufupi kwa nini huwezi kutumia yoyote ya mbinu zinazopatikana. Mtu wa usaidizi atakagua ombi lako."
-  },
   "Auth.MFA_HELP_MESSAGE_LABEL": {
-    "de": "Ihre Nachricht an den Support",
-    "de_informal": "Deine Nachricht an den Support",
-    "fr": "Votre message au support",
-    "en": "Your message to support",
-    "sw": "Ujumbe wako kwa usaidizi"
+    "de": "Was ist passiert?",
+    "fr": "Que s’est-il passé ?",
+    "en": "What happened?",
+    "sw": "Nini kilitokea?"
   },
   "Auth.MFA_HELP_SUBMIT": {
     "de": "Anfrage senden",
@@ -1239,9 +1097,8 @@ export const authTranslations = {
     "sw": "Sababu ya uamuzi huu"
   },
   "Support.RECOVERY_NOTE_HELP": {
-    "de": "Beschreiben Sie kurz, warum Sie diese Anfrage genehmigen oder ablehnen.",
-    "de_informal": "Beschreibe kurz, warum du diese Anfrage genehmigst oder ablehnst.",
-    "fr": "Décrivez brièvement pourquoi vous approuvez ou rejetez cette demande.",
+    "de": "Beschreibe kurz, warum du diese Anfrage genehmigst oder ablehnst.",
+    "fr": "Décris brièvement pourquoi tu approuves ou rejettes cette demande.",
     "en": "Briefly describe why you are approving or rejecting this request.",
     "sw": "Eleza kwa ufupi kwa nini unaidhinisha au kukataa ombi hili."
   },
@@ -1270,9 +1127,8 @@ export const authTranslations = {
     "sw": "Maombi ya urejesho wa akaunti"
   },
   "Support.RECOVERY_REQUESTS_DESCRIPTION": {
-    "de": "Benutzer, die die MFA nicht abschliessen können, können hier eine Anfrage stellen. Sie können die Anfrage prüfen und anschliessend akzeptieren oder ablehnen.",
-    "de_informal": "Benutzer, die die MFA nicht abschliessen können, können hier eine Anfrage stellen. Du kannst die Anfrage prüfen und anschliessend akzeptieren oder ablehnen.",
-    "fr": "Les utilisateurs qui ne peuvent pas terminer la MFA peuvent envoyer ici une demande. Vous pouvez examiner la demande puis l’accepter ou la refuser.",
+    "de": "Benutzer, die die MFA nicht abschliessen können, können hier eine Anfrage stellen. Du kannst die Anfrage prüfen und anschliessend akzeptieren oder ablehnen.",
+    "fr": "Les utilisateurs qui ne peuvent pas terminer la MFA peuvent envoyer ici une demande. Tu peux examiner la demande puis l’accepter ou la refuser.",
     "en": "Users who cannot complete MFA can submit a request here. You can review the request and then approve or reject it.",
     "sw": "Watumiaji ambao hawawezi kukamilisha MFA wanaweza kutuma ombi hapa. Unaweza kukagua ombi na kisha kulikubali au kulikataa."
   },
@@ -1386,18 +1242,16 @@ export const authTranslations = {
     "sw": "Imeshindwa kuidhinisha ombi la urejesho."
   },
   "Auth.MFA_IDENTIFIER_REQUIRED": {
-    "de": "Bitte geben Sie eine E-Mail-Adresse an.",
-    "de_informal": "Bitte gib eine E-Mail-Adresse an.",
-    "fr": "Veuillez indiquer une adresse e-mail.",
+    "de": "Bitte gib eine E-Mail-Adresse an.",
+    "fr": "Indique une adresse e-mail.",
     "en": "Please provide an email address.",
     "sw": "Tafadhali toa anwani ya barua pepe."
   },
   "Auth.MFA_HELP_REQUESTED": {
-    "de": "Falls ein Konto mit dieser E-Mail existiert, wurde Ihre Anfrage an den Support weitergeleitet.",
-    "de_informal": "Falls ein Konto mit dieser E-Mail existiert, wurde deine Anfrage an den Support weitergeleitet.",
-    "fr": "Si un compte existe avec cette adresse e-mail, votre demande a été transmise au support.",
-    "en": "If an account with this email exists, your request has been forwarded to support.",
-    "sw": "Ikiwa akaunti iliyo na barua pepe hii ipo, ombi lako limetumwa kwa usaidizi."
+    "de": "Deine Anfrage ist unterwegs.",
+    "fr": "Ta demande est en route.",
+    "en": "Your request is on its way.",
+    "sw": "Ombi lako liko njiani."
   },
   "Support.RECOVERY_STATUS_pending": {
     "de": "Offen",
@@ -1472,9 +1326,8 @@ export const authTranslations = {
     "sw": "Mahitaji ya uthibitishaji"
   },
   "Auth.AUTH_FACTOR_HINT": {
-    "de": "Legen Sie fest, wie viele Authentifizierungsfaktoren mindestens für die Anmeldung erforderlich sind.",
-    "de_informal": "Lege fest, wie viele Authentifizierungsfaktoren mindestens für die Anmeldung erforderlich sind.",
-    "fr": "Définissez le nombre minimal de facteurs d'authentification requis pour la connexion.",
+    "de": "Lege fest, wie viele Authentifizierungsfaktoren mindestens für die Anmeldung erforderlich sind.",
+    "fr": "Définis le nombre minimal de facteurs d'authentification requis pour la connexion.",
     "en": "Define the minimum number of authentication factors required for sign-in.",
     "sw": "Weka idadi ya chini ya vipengele vya uthibitishaji vinavyohitajika ili kuingia."
   },
@@ -1503,9 +1356,8 @@ export const authTranslations = {
     "sw": "Mbinu za kujisajili"
   },
   "Auth.REGISTRATION_METHODS_HINT": {
-    "de": "Wählen Sie aus, welche Registrierungs- und Einladungswege für diese App aktiv sind.",
-    "de_informal": "Wähle aus, welche Registrierungs- und Einladungswege für diese App aktiv sind.",
-    "fr": "Choisissez quels flux d'inscription et d'invitation sont actifs pour cette application.",
+    "de": "Wähle aus, welche Registrierungs- und Einladungswege für diese App aktiv sind.",
+    "fr": "Choisis quels flux d'inscription et d'invitation sont actifs pour cette application.",
     "en": "Choose which signup and invite flows are active for this app.",
     "sw": "Chagua njia zipi za kujisajili na za mwaliko zimewashwa kwa programu hii."
   },
@@ -1564,9 +1416,8 @@ export const authTranslations = {
     "sw": "Domeni za barua pepe zinazoruhusiwa"
   },
   "Auth.ALLOWED_EMAIL_DOMAINS_HINT": {
-    "de": "Eine Domain pro Zeile, z. B. example.org. Sie können das Feld vorübergehend leer lassen.",
-    "de_informal": "Eine Domain pro Zeile, z. B. example.org. Du kannst das Feld vorübergehend leer lassen.",
-    "fr": "Un domaine par ligne, p. ex. example.org. Vous pouvez laisser ce champ vide temporairement.",
+    "de": "Eine Domain pro Zeile, z. B. example.org. Du kannst das Feld vorübergehend leer lassen.",
+    "fr": "Un domaine par ligne, p. ex. example.org. Tu peux laisser ce champ vide temporairement.",
     "en": "One domain per line, e.g. example.org. You can leave this empty temporarily.",
     "sw": "Domeni moja kwa kila mstari, kwa mfano example.org. Unaweza kuiacha tupu kwa muda."
   },
@@ -1577,9 +1428,8 @@ export const authTranslations = {
     "sw": "Usajili wa QR"
   },
   "Auth.SIGNUP_QR_MANAGER_HINT": {
-    "de": "Erzeugen und teilen Sie hier QR-Registrierungslinks.",
-    "de_informal": "Erzeuge und teile hier QR-Registrierungslinks.",
-    "fr": "Générez et partagez ici des liens d'inscription QR.",
+    "de": "Erzeuge und teile hier QR-Registrierungslinks.",
+    "fr": "Génère et partage ici des liens d'inscription QR.",
     "en": "Generate and share QR signup links below.",
     "sw": "Tengeneza na ushiriki viungo vya usajili wa QR hapa chini."
   },
@@ -1590,9 +1440,8 @@ export const authTranslations = {
     "sw": "Uhalali wa usajili wa QR"
   },
   "Auth.SIGNUP_QR_VALIDITY_HINT": {
-    "de": "Legen Sie die Standard-Gültigkeit für neu erzeugte QR-Registrierungslinks fest.",
-    "de_informal": "Lege die Standard-Gültigkeit für neu erzeugte QR-Registrierungslinks fest.",
-    "fr": "Définissez la validité par défaut des nouveaux liens d'inscription QR générés.",
+    "de": "Lege die Standard-Gültigkeit für neu erzeugte QR-Registrierungslinks fest.",
+    "fr": "Définis la validité par défaut des nouveaux liens d'inscription QR générés.",
     "en": "Set the default validity for newly generated QR signup links.",
     "sw": "Weka muda wa kawaida wa uhalali wa viungo vipya vya usajili wa QR."
   },
@@ -1669,16 +1518,14 @@ export const authTranslations = {
     "sw": "Kunakili kiungo hakupatikani katika kivinjari hiki."
   },
   "Auth.SIGNUP_QR_PDF_NOT_READY": {
-    "de": "Das QR-Bild ist noch nicht bereit. Bitte versuchen Sie es erneut.",
-    "de_informal": "Das QR-Bild ist noch nicht bereit. Bitte versuche es erneut.",
-    "fr": "L'image QR n'est pas encore prête. Veuillez réessayer.",
+    "de": "Das QR-Bild ist noch nicht bereit. Bitte versuche es erneut.",
+    "fr": "L'image QR n'est pas encore prête. Réessaie.",
     "en": "The QR image is not ready yet. Please try again.",
     "sw": "Picha ya QR bado haijawa tayari. Tafadhali jaribu tena."
   },
   "Auth.SIGNUP_QR_PDF_BLOCKED": {
-    "de": "Popup blockiert. Bitte erlauben Sie Popups, um die QR-Karte als PDF zu speichern.",
-    "de_informal": "Popup blockiert. Bitte erlaube Popups, um die QR-Karte als PDF zu speichern.",
-    "fr": "Fenêtre contextuelle bloquée. Veuillez autoriser les popups pour enregistrer la carte QR en PDF.",
+    "de": "Popup blockiert. Bitte erlaube Popups, um die QR-Karte als PDF zu speichern.",
+    "fr": "Fenêtre contextuelle bloquée. Autorise les popups pour enregistrer la carte QR en PDF.",
     "en": "Popup blocked. Please allow popups to save the QR card as PDF.",
     "sw": "Dirisha ibukizi limezuiwa. Tafadhali ruhusu madirisha ibukizi ili kuhifadhi kadi ya QR kama PDF."
   },
@@ -1779,8 +1626,7 @@ export const authTranslations = {
     "sw": "Zaidi"
   },
   "Account.ACCESS_CODES_HINT": {
-    "de": "Verwalten Sie Zugangscodes für die Selbstregistrierung.",
-    "de_informal": "Verwalte Zugangscodes für die Selbstregistrierung.",
+    "de": "Verwalte Zugangscodes für die Selbstregistrierung.",
     "fr": "Gérer les codes d'accès pour l'auto-inscription.",
     "en": "Manage access codes for self-registration.",
     "sw": "Dhibiti misimbo ya ufikiaji kwa kujisajili mwenyewe."
@@ -1864,17 +1710,11 @@ export const authTranslations = {
     "en": "Confirm your registration",
     "sw": "Thibitisha usajili wako"
   },
-  "Auth.SIGNUP_CONFIRM_SUBTITLE": {
-    "de": "Wähle ein Passwort, um dein Konto zu erstellen.",
-    "fr": "Choisissez un mot de passe pour finaliser votre compte.",
-    "en": "Choose a password to finish creating your account.",
-    "sw": "Chagua nenosiri ili kukamilisha kuunda akaunti yako."
-  },
   "Auth.SIGNUP_CONFIRM_SUBMIT": {
-    "de": "Registrierung abschließen",
-    "fr": "Confirmer l'inscription",
-    "en": "Confirm registration",
-    "sw": "Thibitisha usajili"
+    "de": "Konto eröffnen",
+    "fr": "Ouvrir le compte",
+    "en": "Open account",
+    "sw": "Fungua akaunti"
   },
   "Auth.SIGNUP_CONFIRM_SUBMITTING": {
     "de": "Wird bestätigt …",
@@ -1887,12 +1727,6 @@ export const authTranslations = {
     "fr": "Le mot de passe doit contenir au moins 8 caractères.",
     "en": "The password must be at least 8 characters long.",
     "sw": "Nenosiri linahitajika kuwa na angalau herufi 8."
-  },
-  "Auth.PASSWORD_MISMATCH": {
-    "de": "Die Passwörter stimmen nicht überein.",
-    "fr": "Les mots de passe ne correspondent pas.",
-    "en": "Passwords do not match.",
-    "sw": "Manenosiri hayalingani."
   },
   "Auth.SIGNUP_REQUEST_NEW": {
     "de": "Neue Einladung anfordern",
@@ -1914,7 +1748,7 @@ export const authTranslations = {
   },
   "Auth.PENDING_TOKEN_EXPIRED": {
     "de": "Diese Einladung ist abgelaufen. Bitte fordere eine neue an.",
-    "fr": "Cette invitation a expiré. Veuillez en demander une nouvelle.",
+    "fr": "Cette invitation a expiré. Demandes-en une nouvelle.",
     "en": "This invitation has expired. Please request a new one.",
     "sw": "Mwaliko huu umemalizika muda. Tafadhali omba mpya."
   },
@@ -1932,7 +1766,7 @@ export const authTranslations = {
   },
   "Auth.USER_ALREADY_EXISTS": {
     "de": "Für diese E-Mail-Adresse existiert bereits ein Konto. Bitte melde dich an.",
-    "fr": "Un compte existe déjà pour cette adresse e-mail. Veuillez vous connecter.",
+    "fr": "Un compte existe déjà pour cette adresse e-mail. Connecte-toi.",
     "en": "An account already exists for this email address. Please log in.",
     "sw": "Akaunti tayari ipo kwa anwani hii ya barua pepe. Tafadhali ingia."
   },
@@ -2005,13 +1839,13 @@ export const authTranslations = {
   },
   "Auth.REAUTH_TITLE": {
     "de": "Identität bestätigen",
-    "fr": "Confirmer votre identité",
+    "fr": "Confirmer ton identité",
     "en": "Confirm your identity",
     "sw": "Thibitisha utambulisho wako"
   },
   "Auth.REAUTH_SUBTITLE": {
     "de": "Bitte gib dein Passwort ein, um fortzufahren.",
-    "fr": "Veuillez saisir votre mot de passe pour continuer.",
+    "fr": "Saisis ton mot de passe pour continuer.",
     "en": "Please enter your password to continue.",
     "sw": "Tafadhali ingiza nenosiri lako ili kuendelea."
   },
@@ -2023,9 +1857,8 @@ export const authTranslations = {
   },
 
   "UserList.DELETE_CONFIRM": {
-    "de": "Möchten Sie diesen Benutzer wirklich löschen?",
-    "de_informal": "Möchtest du diesen Benutzer wirklich löschen?",
-    "fr": "Voulez-vous vraiment supprimer cet utilisateur ?",
+    "de": "Möchtest du diesen Benutzer wirklich löschen?",
+    "fr": "Veux-tu vraiment supprimer cet utilisateur ?",
     "en": "Are you sure you want to delete this user?",
     "sw": "Je, una uhakika unataka kumfuta mtumiaji huyu?"
   },
@@ -2163,7 +1996,7 @@ export const authTranslations = {
   },
   "Account.BULK_INVITE_HINT": {
     "de": "CSV-Datei mit E-Mail-Adressen hochladen. Header \"email\" wird unterstützt.",
-    "fr": "Téléversez un fichier CSV contenant des adresses e-mail. L’en-tête \"email\" est pris en charge.",
+    "fr": "Téléverse un fichier CSV contenant des adresses e-mail. L’en-tête \"email\" est pris en charge.",
     "en": "Upload a CSV file containing email addresses. Header \"email\" is supported.",
     "sw": "Pakia faili ya CSV yenye anwani za barua pepe. Kichwa \"email\" kinatumika."
   },
@@ -2211,156 +2044,134 @@ export const authTranslations = {
   },
 
   "Auth.field.email.invalid": {
-    "de": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
-    "de_informal": "Bitte gib eine gültige E-Mail-Adresse ein.",
-    "fr": "Saisissez une adresse e-mail valide.",
+    "de": "Bitte gib eine gültige E-Mail-Adresse ein.",
+    "fr": "Saisis une adresse e-mail valide.",
     "en": "Enter a valid email address.",
     "sw": "Weka anwani sahihi ya barua pepe."
   },
   "Auth.field.email.required": {
-    "de": "Bitte geben Sie eine E-Mail-Adresse ein.",
-    "de_informal": "Bitte gib eine E-Mail-Adresse ein.",
-    "fr": "Saisissez une adresse e-mail.",
+    "de": "Bitte gib eine E-Mail-Adresse ein.",
+    "fr": "Saisis une adresse e-mail.",
     "en": "Enter an email address.",
     "sw": "Weka anwani ya barua pepe."
   },
   "Auth.field.password.invalid": {
-    "de": "Bitte geben Sie ein gültiges Passwort ein.",
-    "de_informal": "Bitte gib ein gültiges Passwort ein.",
-    "fr": "Saisissez un mot de passe valide.",
+    "de": "Bitte gib ein gültiges Passwort ein.",
+    "fr": "Saisis un mot de passe valide.",
     "en": "Enter a valid password.",
     "sw": "Weka nenosiri sahihi."
   },
   "Auth.field.password.required": {
-    "de": "Bitte geben Sie ein Passwort ein.",
-    "de_informal": "Bitte gib ein Passwort ein.",
-    "fr": "Saisissez un mot de passe.",
+    "de": "Bitte gib ein Passwort ein.",
+    "fr": "Saisis un mot de passe.",
     "en": "Enter a password.",
     "sw": "Weka nenosiri."
   },
   "Auth.field.new_password.invalid": {
-    "de": "Bitte geben Sie ein gültiges neues Passwort ein.",
-    "de_informal": "Bitte gib ein gültiges neues Passwort ein.",
-    "fr": "Saisissez un nouveau mot de passe valide.",
+    "de": "Bitte gib ein gültiges neues Passwort ein.",
+    "fr": "Saisis un nouveau mot de passe valide.",
     "en": "Enter a valid new password.",
     "sw": "Weka nenosiri jipya sahihi."
   },
   "Auth.field.new_password.required": {
-    "de": "Bitte geben Sie ein neues Passwort ein.",
-    "de_informal": "Bitte gib ein neues Passwort ein.",
-    "fr": "Saisissez un nouveau mot de passe.",
+    "de": "Bitte gib ein neues Passwort ein.",
+    "fr": "Saisis un nouveau mot de passe.",
     "en": "Enter a new password.",
     "sw": "Weka nenosiri jipya."
   },
   "Auth.field.current_password.invalid": {
-    "de": "Bitte geben Sie Ihr aktuelles Passwort korrekt ein.",
-    "de_informal": "Bitte gib dein aktuelles Passwort korrekt ein.",
-    "fr": "Saisissez correctement votre mot de passe actuel.",
+    "de": "Bitte gib dein aktuelles Passwort korrekt ein.",
+    "fr": "Saisis correctement ton mot de passe actuel.",
     "en": "Enter your current password correctly.",
     "sw": "Weka nenosiri lako la sasa kwa usahihi."
   },
   "Auth.field.current_password.required": {
-    "de": "Bitte geben Sie Ihr aktuelles Passwort ein.",
-    "de_informal": "Bitte gib dein aktuelles Passwort ein.",
-    "fr": "Saisissez votre mot de passe actuel.",
+    "de": "Bitte gib dein aktuelles Passwort ein.",
+    "fr": "Saisis ton mot de passe actuel.",
     "en": "Enter your current password.",
     "sw": "Weka nenosiri lako la sasa."
   },
   "Auth.field.key.invalid": {
-    "de": "Bitte geben Sie einen gültigen Schlüssel ein.",
-    "de_informal": "Bitte gib einen gültigen Schlüssel ein.",
-    "fr": "Saisissez une clé valide.",
+    "de": "Bitte gib einen gültigen Schlüssel ein.",
+    "fr": "Saisis une clé valide.",
     "en": "Enter a valid key.",
     "sw": "Weka ufunguo sahihi."
   },
   "Auth.field.key.required": {
-    "de": "Bitte geben Sie einen Schlüssel ein.",
-    "de_informal": "Bitte gib einen Schlüssel ein.",
-    "fr": "Saisissez une clé.",
+    "de": "Bitte gib einen Schlüssel ein.",
+    "fr": "Saisis une clé.",
     "en": "Enter a key.",
     "sw": "Weka ufunguo."
   },
   "Auth.field.code.invalid": {
-    "de": "Bitte geben Sie einen gültigen Code ein.",
-    "de_informal": "Bitte gib einen gültigen Code ein.",
-    "fr": "Saisissez un code valide.",
+    "de": "Bitte gib einen gültigen Code ein.",
+    "fr": "Saisis un code valide.",
     "en": "Enter a valid code.",
     "sw": "Weka msimbo sahihi."
   },
   "Auth.field.code.required": {
-    "de": "Bitte geben Sie einen Code ein.",
-    "de_informal": "Bitte gib einen Code ein.",
-    "fr": "Saisissez un code.",
+    "de": "Bitte gib einen Code ein.",
+    "fr": "Saisis un code.",
     "en": "Enter a code.",
     "sw": "Weka msimbo."
   },
   "Auth.field.credential.invalid": {
-    "de": "Bitte verwenden Sie eine gültige Sicherheitsmethode.",
-    "de_informal": "Bitte verwende eine gültige Sicherheitsmethode.",
-    "fr": "Utilisez une méthode de sécurité valide.",
+    "de": "Bitte verwende eine gültige Sicherheitsmethode.",
+    "fr": "Utilise une méthode de sécurité valide.",
     "en": "Use a valid security method.",
     "sw": "Tumia njia sahihi ya usalama."
   },
   "Auth.field.credential.required": {
-    "de": "Bitte verwenden Sie eine Sicherheitsmethode.",
-    "de_informal": "Bitte verwende eine Sicherheitsmethode.",
-    "fr": "Utilisez une méthode de sécurité.",
+    "de": "Bitte verwende eine Sicherheitsmethode.",
+    "fr": "Utilise une méthode de sécurité.",
     "en": "Use a security method.",
     "sw": "Tumia njia ya usalama."
   },
   "Auth.field.name.invalid": {
-    "de": "Bitte geben Sie einen gültigen Namen ein.",
-    "de_informal": "Bitte gib einen gültigen Namen ein.",
-    "fr": "Saisissez un nom valide.",
+    "de": "Bitte gib einen gültigen Namen ein.",
+    "fr": "Saisis un nom valide.",
     "en": "Enter a valid name.",
     "sw": "Weka jina sahihi."
   },
   "Auth.field.name.required": {
-    "de": "Bitte geben Sie einen Namen ein.",
-    "de_informal": "Bitte gib einen Namen ein.",
-    "fr": "Saisissez un nom.",
+    "de": "Bitte gib einen Namen ein.",
+    "fr": "Saisis un nom.",
     "en": "Enter a name.",
     "sw": "Weka jina."
   },
   "Auth.field.mode.invalid": {
-    "de": "Bitte wählen Sie eine gültige Anmeldemethode.",
-    "de_informal": "Bitte wähle eine gültige Anmeldemethode.",
-    "fr": "Sélectionnez un mode d'inscription valide.",
+    "de": "Bitte wähle eine gültige Anmeldemethode.",
+    "fr": "Sélectionne un mode d'inscription valide.",
     "en": "Choose a valid sign-up method.",
     "sw": "Chagua njia sahihi ya kujisajili."
   },
   "Auth.field.mode.required": {
-    "de": "Bitte wählen Sie eine Anmeldemethode.",
-    "de_informal": "Bitte wähle eine Anmeldemethode.",
-    "fr": "Sélectionnez un mode d'inscription.",
+    "de": "Bitte wähle eine Anmeldemethode.",
+    "fr": "Sélectionne un mode d'inscription.",
     "en": "Choose a sign-up method.",
     "sw": "Chagua njia ya kujisajili."
   },
   "Auth.field.access_code.invalid": {
-    "de": "Bitte geben Sie einen gültigen Zugangscode ein.",
-    "de_informal": "Bitte gib einen gültigen Zugangscode ein.",
-    "fr": "Saisissez un code d'accès valide.",
+    "de": "Bitte gib einen gültigen Zugangscode ein.",
+    "fr": "Saisis un code d'accès valide.",
     "en": "Enter a valid access code.",
     "sw": "Weka msimbo sahihi wa ufikiaji."
   },
   "Auth.field.access_code.required": {
-    "de": "Bitte geben Sie einen Zugangscode ein.",
-    "de_informal": "Bitte gib einen Zugangscode ein.",
-    "fr": "Saisissez un code d'accès.",
+    "de": "Bitte gib einen Zugangscode ein.",
+    "fr": "Saisis un code d'accès.",
     "en": "Enter an access code.",
     "sw": "Weka msimbo wa ufikiaji."
   },
   "Auth.field.registration_context_token.invalid": {
-    "de": "Bitte verwenden Sie einen gültigen Registrierungslink.",
-    "de_informal": "Bitte verwende einen gültigen Registrierungslink.",
-    "fr": "Utilisez un lien d'inscription valide.",
+    "de": "Bitte verwende einen gültigen Registrierungslink.",
+    "fr": "Utilise un lien d'inscription valide.",
     "en": "Use a valid registration link.",
     "sw": "Tumia kiungo sahihi cha usajili."
   },
   "Auth.field.registration_context_token.required": {
-    "de": "Bitte verwenden Sie einen Registrierungslink.",
-    "de_informal": "Bitte verwende einen Registrierungslink.",
-    "fr": "Utilisez un lien d'inscription.",
+    "de": "Bitte verwende einen Registrierungslink.",
+    "fr": "Utilise un lien d'inscription.",
     "en": "Use a registration link.",
     "sw": "Tumia kiungo cha usajili."
   },
@@ -2372,79 +2183,68 @@ export const authTranslations = {
     "sw": "Data ya usajili si sahihi."
   },
   "Auth.field.registration_context.required": {
-    "de": "Bitte geben Sie die Registrierungsdaten an.",
-    "de_informal": "Bitte gib die Registrierungsdaten an.",
-    "fr": "Indiquez les données d'inscription.",
+    "de": "Bitte gib die Registrierungsdaten an.",
+    "fr": "Indique les données d'inscription.",
     "en": "Provide the registration data.",
     "sw": "Weka data ya usajili."
   },
   "Auth.field.turnstile_token.invalid": {
-    "de": "Bitte bestätigen Sie die Sicherheitsprüfung erneut.",
-    "de_informal": "Bitte bestätige die Sicherheitsprüfung erneut.",
-    "fr": "Recommencez la vérification de sécurité.",
+    "de": "Bitte bestätige die Sicherheitsprüfung erneut.",
+    "fr": "Recommence la vérification de sécurité.",
     "en": "Complete the security check again.",
     "sw": "Kamilisha ukaguzi wa usalama tena."
   },
   "Auth.field.turnstile_token.required": {
-    "de": "Bitte bestätigen Sie die Sicherheitsprüfung.",
-    "de_informal": "Bitte bestätige die Sicherheitsprüfung.",
-    "fr": "Confirmez la vérification de sécurité.",
+    "de": "Bitte bestätige die Sicherheitsprüfung.",
+    "fr": "Confirme la vérification de sécurité.",
     "en": "Complete the security check.",
     "sw": "Kamilisha ukaguzi wa usalama."
   },
   "Auth.field.token.invalid": {
-    "de": "Bitte verwenden Sie einen gültigen Bestätigungstoken.",
-    "de_informal": "Bitte verwende einen gültigen Bestätigungstoken.",
-    "fr": "Utilisez un jeton de confirmation valide.",
+    "de": "Bitte verwende einen gültigen Bestätigungstoken.",
+    "fr": "Utilise un jeton de confirmation valide.",
     "en": "Use a valid confirmation token.",
     "sw": "Tumia tokeni sahihi ya uthibitishaji."
   },
   "Auth.field.token.required": {
-    "de": "Bitte geben Sie den Bestätigungstoken an.",
-    "de_informal": "Bitte gib den Bestätigungstoken an.",
-    "fr": "Indiquez le jeton de confirmation.",
+    "de": "Bitte gib den Bestätigungstoken an.",
+    "fr": "Indique le jeton de confirmation.",
     "en": "Provide the confirmation token.",
     "sw": "Weka tokeni ya uthibitishaji."
   },
   "Auth.field.first_name.invalid": {
-    "de": "Bitte geben Sie einen gültigen Vornamen ein.",
-    "de_informal": "Bitte gib einen gültigen Vornamen ein.",
-    "fr": "Saisissez un prénom valide.",
+    "de": "Bitte gib einen gültigen Vornamen ein.",
+    "fr": "Saisis un prénom valide.",
     "en": "Enter a valid first name.",
     "sw": "Weka jina la kwanza sahihi."
   },
   "Auth.field.first_name.required": {
-    "de": "Bitte geben Sie Ihren Vornamen ein.",
-    "de_informal": "Bitte gib deinen Vornamen ein.",
-    "fr": "Saisissez votre prénom.",
+    "de": "Bitte gib deinen Vornamen ein.",
+    "fr": "Saisis ton prénom.",
     "en": "Enter your first name.",
     "sw": "Weka jina lako la kwanza."
   },
   "Auth.field.last_name.invalid": {
-    "de": "Bitte geben Sie einen gültigen Nachnamen ein.",
-    "de_informal": "Bitte gib einen gültigen Nachnamen ein.",
-    "fr": "Saisissez un nom de famille valide.",
+    "de": "Bitte gib einen gültigen Nachnamen ein.",
+    "fr": "Saisis un nom de famille valide.",
     "en": "Enter a valid last name.",
     "sw": "Weka jina la mwisho sahihi."
   },
   "Auth.field.last_name.required": {
-    "de": "Bitte geben Sie Ihren Nachnamen ein.",
-    "de_informal": "Bitte gib deinen Nachnamen ein.",
-    "fr": "Saisissez votre nom de famille.",
+    "de": "Bitte gib deinen Nachnamen ein.",
+    "fr": "Saisis ton nom de famille.",
     "en": "Enter your last name.",
     "sw": "Weka jina lako la mwisho."
   },
   "Auth.field.accepted_privacy_statement.invalid": {
-    "de": "Bitte bestätigen Sie die Datenschutzerklärung.",
-    "de_informal": "Bitte bestätige die Datenschutzerklärung.",
-    "fr": "Confirmez la déclaration de confidentialité.",
+    "de": "Bitte bestätige die Datenschutzerklärung.",
+    "fr": "Confirme la déclaration de confidentialité.",
     "en": "Confirm the privacy statement.",
     "sw": "Thibitisha taarifa ya faragha."
   },
   "Auth.field.accepted_privacy_statement.required": {
-    "de": "Bitte bestätigen Sie die Datenschutzerklärung.",
-    "de_informal": "Bitte bestätige die Datenschutzerklärung.",
-    "fr": "Confirmez la déclaration de confidentialité.",
+    "de": "Bitte bestätige die Datenschutzerklärung.",
+    "fr": "Confirme la déclaration de confidentialité.",
     "en": "Confirm the privacy statement.",
     "sw": "Thibitisha taarifa ya faragha."
   },
@@ -2456,79 +2256,68 @@ export const authTranslations = {
     "sw": "Chaguo la vidakuzi si sahihi."
   },
   "Auth.field.accepted_convenience_cookies.required": {
-    "de": "Bitte geben Sie Ihre Cookie-Einstellung an.",
-    "de_informal": "Bitte gib deine Cookie-Einstellung an.",
-    "fr": "Indiquez votre choix de cookies.",
+    "de": "Bitte gib deine Cookie-Einstellung an.",
+    "fr": "Indique ton choix de cookies.",
     "en": "Provide your cookie preference.",
     "sw": "Weka chaguo lako la vidakuzi."
   },
   "Auth.field.expires_minutes.invalid": {
-    "de": "Bitte geben Sie eine gültige Ablaufzeit ein.",
-    "de_informal": "Bitte gib eine gültige Ablaufzeit ein.",
-    "fr": "Saisissez une durée de validité valide.",
+    "de": "Bitte gib eine gültige Ablaufzeit ein.",
+    "fr": "Saisis une durée de validité valide.",
     "en": "Enter a valid expiry period.",
     "sw": "Weka muda sahihi wa kuisha."
   },
   "Auth.field.expires_minutes.required": {
-    "de": "Bitte geben Sie eine Ablaufzeit an.",
-    "de_informal": "Bitte gib eine Ablaufzeit an.",
-    "fr": "Indiquez une durée de validité.",
+    "de": "Bitte gib eine Ablaufzeit an.",
+    "fr": "Indique une durée de validité.",
     "en": "Provide an expiry period.",
     "sw": "Weka muda wa kuisha."
   },
   "Auth.field.max_redemptions.invalid": {
-    "de": "Bitte geben Sie eine gültige Anzahl von Einlösungen ein.",
-    "de_informal": "Bitte gib eine gültige Anzahl von Einlösungen ein.",
-    "fr": "Saisissez un nombre de validations valide.",
+    "de": "Bitte gib eine gültige Anzahl von Einlösungen ein.",
+    "fr": "Saisis un nombre de validations valide.",
     "en": "Enter a valid redemption count.",
     "sw": "Weka idadi sahihi ya matumizi."
   },
   "Auth.field.max_redemptions.required": {
-    "de": "Bitte geben Sie die maximale Anzahl von Einlösungen an.",
-    "de_informal": "Bitte gib die maximale Anzahl von Einlösungen an.",
-    "fr": "Indiquez le nombre maximal de validations.",
+    "de": "Bitte gib die maximale Anzahl von Einlösungen an.",
+    "fr": "Indique le nombre maximal de validations.",
     "en": "Provide the maximum redemption count.",
     "sw": "Weka idadi ya juu ya matumizi."
   },
   "Auth.field.signup_qr_expiry_days.invalid": {
-    "de": "Bitte geben Sie eine gültige QR-Gültigkeitsdauer ein.",
-    "de_informal": "Bitte gib eine gültige QR-Gültigkeitsdauer ein.",
-    "fr": "Saisissez une durée de validité QR valide.",
+    "de": "Bitte gib eine gültige QR-Gültigkeitsdauer ein.",
+    "fr": "Saisis une durée de validité QR valide.",
     "en": "Enter a valid QR validity period.",
     "sw": "Weka muda sahihi wa QR."
   },
   "Auth.field.signup_qr_expiry_days.required": {
-    "de": "Bitte geben Sie die QR-Gültigkeitsdauer an.",
-    "de_informal": "Bitte gib die QR-Gültigkeitsdauer an.",
-    "fr": "Indiquez la durée de validité QR.",
+    "de": "Bitte gib die QR-Gültigkeitsdauer an.",
+    "fr": "Indique la durée de validité QR.",
     "en": "Provide the QR validity period.",
     "sw": "Weka muda wa QR."
   },
   "Auth.field.allowed_email_domains.invalid": {
-    "de": "Bitte geben Sie gültige E-Mail-Domains ein.",
-    "de_informal": "Bitte gib gültige E-Mail-Domains ein.",
-    "fr": "Saisissez des domaines e-mail valides.",
+    "de": "Bitte gib gültige E-Mail-Domains ein.",
+    "fr": "Saisis des domaines e-mail valides.",
     "en": "Enter valid email domains.",
     "sw": "Weka vikoa sahihi vya barua pepe."
   },
   "Auth.field.allowed_email_domains.required": {
-    "de": "Bitte geben Sie die erlaubten E-Mail-Domains an.",
-    "de_informal": "Bitte gib die erlaubten E-Mail-Domains an.",
-    "fr": "Indiquez les domaines e-mail autorisés.",
+    "de": "Bitte gib die erlaubten E-Mail-Domains an.",
+    "fr": "Indique les domaines e-mail autorisés.",
     "en": "Provide the allowed email domains.",
     "sw": "Weka vikoa vinavyoruhusiwa vya barua pepe."
   },
   "Auth.field.required_auth_factor_count.invalid": {
-    "de": "Bitte wählen Sie eine gültige Anzahl von Sicherheitsfaktoren.",
-    "de_informal": "Bitte wähle eine gültige Anzahl von Sicherheitsfaktoren.",
-    "fr": "Sélectionnez un nombre de facteurs de sécurité valide.",
+    "de": "Bitte wähle eine gültige Anzahl von Sicherheitsfaktoren.",
+    "fr": "Sélectionne un nombre de facteurs de sécurité valide.",
     "en": "Choose a valid number of security factors.",
     "sw": "Chagua idadi sahihi ya vipengele vya usalama."
   },
   "Auth.field.required_auth_factor_count.required": {
-    "de": "Bitte wählen Sie die Anzahl der Sicherheitsfaktoren.",
-    "de_informal": "Bitte wähle die Anzahl der Sicherheitsfaktoren.",
-    "fr": "Sélectionnez le nombre de facteurs de sécurité.",
+    "de": "Bitte wähle die Anzahl der Sicherheitsfaktoren.",
+    "fr": "Sélectionne le nombre de facteurs de sécurité.",
     "en": "Choose the number of security factors.",
     "sw": "Chagua idadi ya vipengele vya usalama."
   },
@@ -2540,9 +2329,8 @@ export const authTranslations = {
     "sw": "Mpangilio huu wa mialiko ya msimamizi si sahihi."
   },
   "Auth.field.allow_admin_invite.required": {
-    "de": "Bitte geben Sie die Einstellung für Admin-Einladungen an.",
-    "de_informal": "Bitte gib die Einstellung für Admin-Einladungen an.",
-    "fr": "Indiquez le paramètre d'invitation administrateur.",
+    "de": "Bitte gib die Einstellung für Admin-Einladungen an.",
+    "fr": "Indique le paramètre d'invitation administrateur.",
     "en": "Provide the admin-invite setting.",
     "sw": "Toa mpangilio wa mialiko ya msimamizi."
   },
@@ -2554,9 +2342,8 @@ export const authTranslations = {
     "sw": "Mpangilio huu wa kujisajili kwa msimbo wa ufikiaji si sahihi."
   },
   "Auth.field.allow_self_signup_access_code.required": {
-    "de": "Bitte geben Sie die Einstellung für die Registrierung per Zugangscode an.",
-    "de_informal": "Bitte gib die Einstellung für die Registrierung per Zugangscode an.",
-    "fr": "Indiquez le paramètre d'inscription par code d'accès.",
+    "de": "Bitte gib die Einstellung für die Registrierung per Zugangscode an.",
+    "fr": "Indique le paramètre d'inscription par code d'accès.",
     "en": "Provide the access-code sign-up setting.",
     "sw": "Toa mpangilio wa kujisajili kwa msimbo wa ufikiaji."
   },
@@ -2568,9 +2355,8 @@ export const authTranslations = {
     "sw": "Mpangilio huu wa kujisajili wazi si sahihi."
   },
   "Auth.field.allow_self_signup_open.required": {
-    "de": "Bitte geben Sie die Einstellung für die offene Registrierung an.",
-    "de_informal": "Bitte gib die Einstellung für die offene Registrierung an.",
-    "fr": "Indiquez le paramètre d'inscription ouverte.",
+    "de": "Bitte gib die Einstellung für die offene Registrierung an.",
+    "fr": "Indique le paramètre d'inscription ouverte.",
     "en": "Provide the open sign-up setting.",
     "sw": "Toa mpangilio wa kujisajili wazi."
   },
@@ -2582,9 +2368,8 @@ export const authTranslations = {
     "sw": "Mpangilio huu wa kujisajili kwa domeni ya barua pepe si sahihi."
   },
   "Auth.field.allow_self_signup_email_domain.required": {
-    "de": "Bitte geben Sie die Einstellung für die Registrierung per E-Mail-Domain an.",
-    "de_informal": "Bitte gib die Einstellung für die Registrierung per E-Mail-Domain an.",
-    "fr": "Indiquez le paramètre d'inscription par domaine e-mail.",
+    "de": "Bitte gib die Einstellung für die Registrierung per E-Mail-Domain an.",
+    "fr": "Indique le paramètre d'inscription par domaine e-mail.",
     "en": "Provide the email-domain sign-up setting.",
     "sw": "Toa mpangilio wa kujisajili kwa domeni ya barua pepe."
   },
@@ -2596,37 +2381,32 @@ export const authTranslations = {
     "sw": "Mpangilio huu wa kujisajili kwa QR si sahihi."
   },
   "Auth.field.allow_self_signup_qr.required": {
-    "de": "Bitte geben Sie die Einstellung für die QR-Registrierung an.",
-    "de_informal": "Bitte gib die Einstellung für die QR-Registrierung an.",
-    "fr": "Indiquez le paramètre d'inscription par QR.",
+    "de": "Bitte gib die Einstellung für die QR-Registrierung an.",
+    "fr": "Indique le paramètre d'inscription par QR.",
     "en": "Provide the QR sign-up setting.",
     "sw": "Toa mpangilio wa kujisajili kwa QR."
   },
   "Auth.field.message.invalid": {
-    "de": "Bitte geben Sie eine gültige Nachricht ein.",
-    "de_informal": "Bitte gib eine gültige Nachricht ein.",
-    "fr": "Saisissez un message valide.",
+    "de": "Bitte gib eine gültige Nachricht ein.",
+    "fr": "Saisis un message valide.",
     "en": "Enter a valid message.",
     "sw": "Weka ujumbe sahihi."
   },
   "Auth.field.message.required": {
-    "de": "Bitte geben Sie eine Nachricht ein.",
-    "de_informal": "Bitte gib eine Nachricht ein.",
-    "fr": "Saisissez un message.",
+    "de": "Bitte gib eine Nachricht ein.",
+    "fr": "Saisis un message.",
     "en": "Enter a message.",
     "sw": "Weka ujumbe."
   },
   "Auth.field.support_note.invalid": {
-    "de": "Bitte geben Sie eine gültige Supportnotiz ein.",
-    "de_informal": "Bitte gib eine gültige Supportnotiz ein.",
-    "fr": "Saisissez une note de support valide.",
+    "de": "Bitte gib eine gültige Supportnotiz ein.",
+    "fr": "Saisis une note de support valide.",
     "en": "Enter a valid support note.",
     "sw": "Weka dokezo sahihi la usaidizi."
   },
   "Auth.field.support_note.required": {
-    "de": "Bitte geben Sie eine Supportnotiz ein.",
-    "de_informal": "Bitte gib eine Supportnotiz ein.",
-    "fr": "Saisissez une note de support.",
+    "de": "Bitte gib eine Supportnotiz ein.",
+    "fr": "Saisis une note de support.",
     "en": "Enter a support note.",
     "sw": "Weka dokezo la usaidizi."
   },
@@ -2635,7 +2415,7 @@ export const authTranslations = {
   // Keyed by the exact code string so the existing `t(err.code)` call sites resolve
   // as a drop-in, without any component change. See AUTH-2.
   "email_password_mismatch": {
-    "de": "E-Mail-Adresse oder Passwort ist falsch.",
+    "de": "E-Mail-Adresse oder Passwort stimmt nicht.",
     "fr": "Adresse e-mail ou mot de passe incorrect.",
     "en": "Email address or password is incorrect.",
     "sw": "Barua pepe au nenosiri sio sahihi."
@@ -2653,9 +2433,8 @@ export const authTranslations = {
     "sw": "Nambari ya simu au nenosiri sio sahihi."
   },
   "too_many_login_attempts": {
-    "de": "Zu viele fehlgeschlagene Anmeldeversuche. Bitte versuchen Sie es später erneut.",
-    "de_informal": "Zu viele fehlgeschlagene Anmeldeversuche. Bitte versuche es später erneut.",
-    "fr": "Trop de tentatives de connexion échouées. Veuillez réessayer plus tard.",
+    "de": "Zu viele fehlgeschlagene Anmeldeversuche. Bitte versuche es später erneut.",
+    "fr": "Trop de tentatives de connexion échouées. Réessaie plus tard.",
     "en": "Too many failed login attempts. Please try again later.",
     "sw": "Majaribio mengi ya kuingia yameshindwa. Tafadhali jaribu tena baadaye."
   },
@@ -2696,9 +2475,8 @@ export const authTranslations = {
     "sw": "Nenosiri haliwezi kuwa na tarakimu tu."
   },
   "password_too_similar": {
-    "de": "Das Passwort ist Ihren persönlichen Daten zu ähnlich.",
-    "de_informal": "Das Passwort ist deinen persönlichen Daten zu ähnlich.",
-    "fr": "Le mot de passe est trop similaire à vos informations personnelles.",
+    "de": "Das Passwort ist deinen persönlichen Daten zu ähnlich.",
+    "fr": "Le mot de passe est trop similaire à tes informations personnelles.",
     "en": "The password is too similar to your personal information.",
     "sw": "Nenosiri linafanana sana na taarifa zako binafsi."
   },
@@ -2710,17 +2488,9 @@ export const authTranslations = {
   },
   "Auth.PROVIDER_TRANSITION": {
     "de": "Die Anmeldung erfolgt bei {{provider}}. Danach geht es hier weiter.",
-    "de_informal": "Die Anmeldung erfolgt bei {{provider}}. Danach geht es hier weiter.",
-    "fr": "La connexion se poursuit auprès de {{provider}}. Vous reviendrez ici ensuite.",
+    "fr": "La connexion se poursuit auprès de {{provider}}. Tu reviendras ici ensuite.",
     "en": "Sign-in continues with {{provider}}. You’ll return here afterwards.",
     "sw": "Kuingia kunaendelea kupitia {{provider}}. Utarudi hapa baadaye."
-  },
-  "Auth.CONFIRMATION_EMAIL_INSTRUCTION": {
-    "de": "Öffnen Sie den Bestätigungslink in der E-Mail.",
-    "de_informal": "Öffne den Bestätigungslink in der E-Mail.",
-    "fr": "Ouvrez le lien de confirmation reçu par e-mail.",
-    "en": "Open the confirmation link in your email.",
-    "sw": "Fungua kiungo cha uthibitisho kwenye barua pepe yako."
   },
   "Auth.TERMS_PRIVACY_PREFIX": {
     "de": "Ich akzeptiere die ",
@@ -2765,30 +2535,26 @@ export const authTranslations = {
     "sw": "Ruhusu vidakuzi vya urahisi (hiari)"
   },
   "Auth.PROFILE_NAME_REQUIRED": {
-    "de": "Bitte geben Sie Vor- und Nachnamen an.",
-    "de_informal": "Bitte gib deinen Vor- und Nachnamen an.",
-    "fr": "Veuillez indiquer votre prénom et votre nom.",
+    "de": "Bitte gib deinen Vor- und Nachnamen an.",
+    "fr": "Indique ton prénom et ton nom.",
     "en": "Please enter your first and last name.",
     "sw": "Tafadhali weka jina lako la kwanza na la mwisho."
   },
   "Auth.TERMS_PRIVACY_REQUIRED": {
-    "de": "Bitte akzeptieren Sie die Nutzungsbedingungen und die Datenschutzerklärung.",
-    "de_informal": "Bitte akzeptiere die Nutzungsbedingungen und die Datenschutzerklärung.",
-    "fr": "Veuillez accepter les conditions d’utilisation et la politique de confidentialité.",
+    "de": "Bitte akzeptiere die Nutzungsbedingungen und die Datenschutzerklärung.",
+    "fr": "Accepte les conditions d’utilisation et la politique de confidentialité.",
     "en": "Please accept the terms of use and the privacy statement.",
     "sw": "Tafadhali kubali masharti ya matumizi na taarifa ya faragha."
   },
   "Auth.TERMS_REQUIRED": {
-    "de": "Bitte akzeptieren Sie die Nutzungsbedingungen.",
-    "de_informal": "Bitte akzeptiere die Nutzungsbedingungen.",
-    "fr": "Veuillez accepter les conditions d’utilisation.",
+    "de": "Bitte akzeptiere die Nutzungsbedingungen.",
+    "fr": "Accepte les conditions d’utilisation.",
     "en": "Please accept the terms of use.",
     "sw": "Tafadhali kubali masharti ya matumizi."
   },
   "Auth.PRIVACY_REQUIRED": {
-    "de": "Bitte akzeptieren Sie die Datenschutzerklärung.",
-    "de_informal": "Bitte akzeptiere die Datenschutzerklärung.",
-    "fr": "Veuillez accepter la politique de confidentialité.",
+    "de": "Bitte akzeptiere die Datenschutzerklärung.",
+    "fr": "Accepte la politique de confidentialité.",
     "en": "Please accept the privacy statement.",
     "sw": "Tafadhali kubali taarifa ya faragha."
   },
@@ -2805,9 +2571,8 @@ export const authTranslations = {
     "sw": "Kukubali kwako masharti ya matumizi hakukuweza kuhifadhiwa."
   },
   "Auth.TERMS_VERSION_CHANGED": {
-    "de": "Die Nutzungsbedingungen wurden aktualisiert. Bitte akzeptieren Sie die aktuelle Fassung.",
-    "de_informal": "Die Nutzungsbedingungen wurden aktualisiert. Bitte akzeptiere die aktuelle Fassung.",
-    "fr": "Les conditions d’utilisation ont été mises à jour. Veuillez accepter la version actuelle.",
+    "de": "Die Nutzungsbedingungen wurden aktualisiert. Bitte akzeptiere die aktuelle Fassung.",
+    "fr": "Les conditions d’utilisation ont été mises à jour. Accepte la version actuelle.",
     "en": "The terms of use have been updated. Please accept the current version.",
     "sw": "Masharti ya matumizi yamesasishwa. Tafadhali kubali toleo la sasa."
   },
@@ -2983,10 +2748,10 @@ export const authTranslations = {
     "sw": "Ficha nenosiri"
   },
   "MyAccount.PASSWORD_RULE_LENGTH": {
-    "de": "Mindestens 8 Zeichen",
-    "fr": "Au moins 8 caractères",
-    "en": "At least 8 characters",
-    "sw": "Angalau herufi 8"
+    "de": "Mindestens {{min}} Zeichen",
+    "fr": "Au moins {{min}} caractères",
+    "en": "At least {{min}} characters",
+    "sw": "Angalau herufi {{min}}"
   },
   "MyAccount.PASSWORD_RULE_DIGITS": {
     "de": "Nicht nur Zahlen",
@@ -3029,6 +2794,24 @@ export const authTranslations = {
     "fr": "Mot de passe modifié",
     "en": "Password changed",
     "sw": "Nenosiri limebadilishwa"
+  },
+  "MyAccount.PASSWORD_SAVED": {
+    "de": "Passwort gespeichert",
+    "fr": "Mot de passe enregistré",
+    "en": "Password saved",
+    "sw": "Nenosiri limehifadhiwa"
+  },
+  "MyAccount.PASSWORD_NONE": {
+    "de": "Keines",
+    "fr": "Aucun",
+    "en": "None",
+    "sw": "Hakuna"
+  },
+  "MyAccount.PASSWORD_GOOGLE_ONLY": {
+    "de": "Du meldest dich mit Google an. Mit einem Passwort kommst du auch ohne Google ins Konto.",
+    "fr": "Tu te connectes avec Google. Avec un mot de passe, tu accèdes aussi à ton compte sans Google.",
+    "en": "You sign in with Google. With a password you can also get into your account without Google.",
+    "sw": "Unaingia kwa Google. Ukiwa na nenosiri, unaweza pia kuingia kwenye akaunti yako bila Google."
   },
   "MyAccount.FACTOR_ON": {
     "de": "An",

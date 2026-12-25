@@ -1,5 +1,6 @@
 // "My account" (UCM-AUTH-21): the real page in informal German against the harness transport. Open
-// `?fixture=<scene>#account-self` with start, angaben, einrichten, codes, passkeys, verbunden or datenschutz.
+// `?fixture=<scene>#account-self` with start, angaben, ohnepw, einrichten, codes, passkeys, verbunden or
+// datenschutz.
 import { useEffect, useMemo, useState } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -35,6 +36,7 @@ const AUTH_METHODS = {
 
 const SCENE_ROWS = {
   angaben: 'profile',
+  ohnepw: 'password',
   einrichten: 'two-factor',
   codes: 'two-factor',
   passkeys: 'passkeys',
@@ -92,7 +94,10 @@ export default function AccountSelfEntry() {
   // Before the first request of the page.
   useState(enableAccountHarness);
   const [scene] = useState(() => new URLSearchParams(window.location.search).get('fixture') || 'start');
-  const [user, setUser] = useState(accountHarnessUser);
+  // `ohnepw`: the account was opened with Google and has no password yet.
+  const [user, setUser] = useState(() => (
+    scene === 'ohnepw' ? { ...accountHarnessUser, has_password: false } : accountHarnessUser
+  ));
   const navigate = useNavigate();
 
   useEffect(() => {

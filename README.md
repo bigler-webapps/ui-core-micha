@@ -10,6 +10,14 @@ To add an entry, create a small component in `dev/entries.jsx` and append it to 
 
 Spread `uiCoreTranslations` into the default i18n namespace as the supported aggregate; per-feature translation exports remain available to selective apps that accept responsibility for pairing every adopted feature with its bundle.
 
+## Sign-in pages
+
+The sign-in, registration and password pages share one card. To put the app's logo on it, give `AuthProvider` the
+optional `logo` prop, a URL or a React node: `<AuthProvider logo="/logo.svg">`. Without it the title stands alone.
+Opening an account with Google needs django-core-micha 5.9.0 or newer; with an older server the button shows where
+registration is open and Google is on, but opens no account.
+The harness shows the pages at `?fixture=login#account-signin`.
+
 ## My account (opt-in)
 
 `MyAccountPage` shows everything a person sets for themself: name, password, two-step confirmation, passkeys,

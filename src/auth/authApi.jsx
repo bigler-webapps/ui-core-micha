@@ -164,10 +164,11 @@ export async function resetPasswordWithKey(key, newPassword) {
   }
 }
 
+/** `currentPassword` is left out for an account that has no password yet. */
 export async function changePassword(currentPassword, newPassword) {
   try {
     await apiClient.post(`${HEADLESS_BASE}/account/password/change`, {
-      current_password: currentPassword,
+      ...(currentPassword ? { current_password: currentPassword } : {}),
       new_password: newPassword,
     });
   } catch (error) {

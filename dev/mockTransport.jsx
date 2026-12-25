@@ -5,6 +5,7 @@ import { RealtimeContext } from '../src/notifications/realtime';
 import { accountResponse } from './accountMock';
 import { rulesResponse } from './accountRulesMock';
 import { peopleResponse } from './peopleMock';
+import { signInResponse } from './signInMock';
 import { notificationFixtures, privacyManifestFixture } from './fixtures';
 
 const MockTransportContext = createContext(null);
@@ -151,7 +152,7 @@ export function createMockTransport({ notifications = notificationFixtures } = {
     async adapter(config) {
       const { method = 'get', url = '' } = config;
       let data = {};
-      const accountData = accountResponse(method, url, config);
+      const accountData = accountResponse(method, url, config) ?? signInResponse(method, url, config);
       if (accountData !== null) {
         if (typeof accountData.then === 'function') return accountData;
         return { config, data: accountData, headers: {}, status: 200, statusText: 'OK' };

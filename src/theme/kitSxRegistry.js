@@ -11,7 +11,6 @@ import {
 } from '../components/AllowedEmailDomainsManager';
 import { AUTH_FACTOR_REQUIREMENT_ALERT_SX } from '../components/AuthFactorRequirementCard';
 import { BULK_INVITE_ACTION_SX, BULK_INVITE_ALERT_SX } from '../components/BulkInviteCsvTab';
-import { LOGIN_FORM_DIVIDER_SX } from '../components/LoginForm';
 import {
   MFA_ACTIVE_CARD_SX,
   MFA_ALERT_SX,
@@ -20,11 +19,6 @@ import {
   MFA_RECOVERY_BUTTON_SX,
   MFA_TEXT_FIELD_SX,
 } from '../components/MFAComponent';
-import {
-  MFA_LOGIN_ALERT_SX,
-  MFA_LOGIN_DIVIDER_SX,
-  MFA_LOGIN_TEXT_FIELD_SX,
-} from '../components/MfaLoginComponent';
 import {
   MOBILE_BOTTOM_NAV_ACTION_SX,
   MOBILE_BOTTOM_NAV_ROOT_SX,
@@ -89,10 +83,6 @@ import { NOTIFICATION_ROWS_DIVIDER_SX, NOTIFICATION_ROWS_GROUP_SX } from '../not
 import { POPUP_SURFACE_DISMISS_BUTTON_SX } from '../notifications/PopupSurface';
 import { BROWSER_PUSH_FORM_CONTROL_LABEL_SX } from '../onboarding/steps/BrowserPushStep';
 import { ACCOUNT_PAGE_SECTION_PAPER_SX } from '../pages/AccountPage';
-import { LOGIN_PAGE_ALERT_SX } from '../pages/LoginPage';
-import { SIGN_UP_PAGE_ALERT_SX } from '../pages/SignUpPage';
-import { SIGNUP_CONFIRM_PAGE_ALERT_SX } from '../pages/SignupConfirmPage';
-import { SIGN_UP_PROVIDER_ALERT_SX, SIGN_UP_PROVIDER_DIVIDER_SX } from '../components/SignUpContent';
 import { PROFILE_STEP_CHECKBOX_SX, PROFILE_STEP_OPTION_SX } from '../components/ProfileStepContent';
 import { SETUP_WIZARD_CARD_SX } from '../onboarding/SetupWizardShell';
 import { REAUTH_MODAL_ALERT_SX, REAUTH_MODAL_TEXT_FIELD_SX } from '../auth/ReauthModal';
@@ -161,17 +151,12 @@ const SX_EXPORTS = {
   COMPOSER_MESSAGE_FIELD_SX,
   CONVERSATION_LIST_GROUP_BUTTON_SX,
   DIRECT_MESSAGE_LAUNCHER_ALERT_SX,
-  LOGIN_FORM_DIVIDER_SX,
-  LOGIN_PAGE_ALERT_SX,
   MESSAGE_BUBBLE_ACTION_SX,
   MESSAGE_BUBBLE_ROOT_SX,
   MFA_ACTIVE_CARD_SX,
   MFA_ALERT_SX,
   MFA_CARD_SX,
   MFA_DIVIDER_SX,
-  MFA_LOGIN_ALERT_SX,
-  MFA_LOGIN_DIVIDER_SX,
-  MFA_LOGIN_TEXT_FIELD_SX,
   MFA_RECOVERY_BUTTON_SX,
   MFA_TEXT_FIELD_SX,
   MOBILE_BOTTOM_NAV_ACTION_SX,
@@ -206,10 +191,6 @@ const SX_EXPORTS = {
   SOFT_CHIP_CAVEAT_SX,
   SOFT_CHIP_ROOT_SX,
   SOFT_CHIP_STATUS_SX,
-  SIGNUP_CONFIRM_PAGE_ALERT_SX,
-  SIGN_UP_PAGE_ALERT_SX,
-  SIGN_UP_PROVIDER_ALERT_SX,
-  SIGN_UP_PROVIDER_DIVIDER_SX,
   PROFILE_STEP_CHECKBOX_SX,
   PROFILE_STEP_OPTION_SX,
   SETUP_WIZARD_CARD_SX,
@@ -277,16 +258,12 @@ export const KIT_COMPONENT_SX_REGISTRY = [
   entry('AuthFactorRequirementCard.alert', 'MuiAlert', AUTH_FACTOR_REQUIREMENT_ALERT_SX),
   entry('BulkInviteCsvTab.action', 'MuiButton', BULK_INVITE_ACTION_SX),
   entry('BulkInviteCsvTab.alert', 'MuiAlert', BULK_INVITE_ALERT_SX),
-  entry('LoginForm.divider', 'MuiDivider', LOGIN_FORM_DIVIDER_SX),
   entry('MFAComponent.alert', 'MuiAlert', MFA_ALERT_SX),
   entry('MFAComponent.card', 'MuiCard', MFA_CARD_SX),
   entry('MFAComponent.activeCard', 'MuiCard', MFA_ACTIVE_CARD_SX),
   entry('MFAComponent.field', 'MuiTextField', MFA_TEXT_FIELD_SX),
   entry('MFAComponent.divider', 'MuiDivider', MFA_DIVIDER_SX),
   entry('MFAComponent.recoveryAction', 'MuiButton', MFA_RECOVERY_BUTTON_SX),
-  entry('MfaLoginComponent.alert', 'MuiAlert', MFA_LOGIN_ALERT_SX),
-  entry('MfaLoginComponent.divider', 'MuiDivider', MFA_LOGIN_DIVIDER_SX),
-  entry('MfaLoginComponent.field', 'MuiTextField', MFA_LOGIN_TEXT_FIELD_SX),
   entry('MobileBottomNav.root', 'MuiBottomNavigation', MOBILE_BOTTOM_NAV_ROOT_SX),
   entry('MobileBottomNav.action', 'MuiBottomNavigationAction', MOBILE_BOTTOM_NAV_ACTION_SX),
   entry('PasskeysComponent.alert', 'MuiAlert', PASSKEYS_ALERT_SX),
@@ -337,11 +314,6 @@ export const KIT_COMPONENT_SX_REGISTRY = [
   entry('PopupSurface.dismissAction', 'MuiButton', POPUP_SURFACE_DISMISS_BUTTON_SX),
   entry('BrowserPushStep.formControl', 'MuiFormControlLabel', BROWSER_PUSH_FORM_CONTROL_LABEL_SX),
   entry('AccountPage.sectionPaper', 'MuiPaper', ACCOUNT_PAGE_SECTION_PAPER_SX),
-  entry('LoginPage.alert', 'MuiAlert', LOGIN_PAGE_ALERT_SX),
-  entry('SignUpPage.alert', 'MuiAlert', SIGN_UP_PAGE_ALERT_SX),
-  entry('SignupConfirmPage.alert', 'MuiAlert', SIGNUP_CONFIRM_PAGE_ALERT_SX),
-  entry('SignUpContent.providerAlert', 'MuiAlert', SIGN_UP_PROVIDER_ALERT_SX),
-  entry('SignUpContent.providerDivider', 'MuiDivider', SIGN_UP_PROVIDER_DIVIDER_SX),
   entry('ProfileStepContent.option', 'MuiFormControlLabel', PROFILE_STEP_OPTION_SX),
   entry('ProfileStepContent.checkbox', 'MuiCheckbox', PROFILE_STEP_CHECKBOX_SX),
   entry('SetupWizardShell.card', 'MuiPaper', SETUP_WIZARD_CARD_SX),

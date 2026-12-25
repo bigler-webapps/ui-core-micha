@@ -24,7 +24,7 @@ vi.mock('react-i18next', () => ({
       'Auth.PAGE_RESET_PASSWORD_TITLE': 'Reset password',
       'Auth.LOGIN_SIGNUP_BUTTON': 'Sign up',
       'Auth.SIGNUP_CONFIRM_TITLE': 'Confirm registration',
-    }[key] ?? fallback ?? key),
+    }[key] ?? (typeof fallback === 'string' ? fallback : key)),
     i18n: { exists: () => false, t: (key) => key },
   }),
 }));

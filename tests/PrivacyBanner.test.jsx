@@ -22,8 +22,8 @@ afterEach(cleanup);
 describe('PrivacyBanner', () => {
   it.each([
     ['en', 'Privacy choices', 'Necessary only', 'Allow all', 'Close', 'Privacy notice', '/privacy/en/', 'Necessary functions are always active. You can change your choice here at any time.'],
-    ['de', 'Datenschutzauswahl', 'Nur notwendige Funktionen', 'Alle erlauben', 'Schliessen', 'Datenschutzerklärung', '/privacy/de/', 'Notwendige Funktionen sind immer aktiv. Sie können Ihre Auswahl jederzeit hier ändern.'],
-    ['fr', 'Choix de confidentialité', 'Fonctions nécessaires uniquement', 'Tout autoriser', 'Fermer', 'Politique de confidentialité', 'https://example.test/fr/privacy', 'Les fonctions nécessaires sont toujours actives. Vous pouvez modifier votre choix ici à tout moment.'],
+    ['de', 'Datenschutzauswahl', 'Nur notwendige Funktionen', 'Alle erlauben', 'Schliessen', 'Datenschutzerklärung', '/privacy/de/', 'Notwendige Funktionen sind immer aktiv. Du kannst deine Auswahl jederzeit hier ändern.'],
+    ['fr', 'Choix de confidentialité', 'Fonctions nécessaires uniquement', 'Tout autoriser', 'Fermer', 'Politique de confidentialité', 'https://example.test/fr/privacy', 'Les fonctions nécessaires sont toujours actives. Tu peux modifier ton choix ici à tout moment.'],
   ])('shows the translated two-button choice and notice in %s', async (language, title, refuse, accept, close, notice, href, shortText) => {
     const i18n = await makeTestI18n(language);
     render(<TranslationRoot i18n={i18n}><PrivacyProvider api={apiFor()}><PrivacyBanner /></PrivacyProvider></TranslationRoot>);

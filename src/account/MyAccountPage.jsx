@@ -142,7 +142,12 @@ function AccountOverview({ appName, appRows, profileContent, notifications, show
   const signInRows = [];
   if (offers.password) {
     signInRows.push(
-      <AccountRow key="password" label={t('MyAccount.ROW_PASSWORD')} {...rowProps('password')}>
+      <AccountRow
+        key="password"
+        label={t('MyAccount.ROW_PASSWORD')}
+        state={user.has_password === false ? t('MyAccount.PASSWORD_NONE') : undefined}
+        {...rowProps('password')}
+      >
         <AccountPasswordSettings />
       </AccountRow>,
     );

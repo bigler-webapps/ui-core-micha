@@ -41,7 +41,11 @@ const DEFAULT_AUTH_METHODS = {
   qr_signup_enabled: false,
 };
 
-export const AuthProvider = ({ children, bootstrap = false }) => {
+/**
+ * `logo` (a URL or a React node) is shown on the card of the shared sign-in pages; without it their title
+ * stands alone.
+ */
+export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
   const [user, setUser] = useState(null);
   const [authMethods, setAuthMethods] = useState(DEFAULT_AUTH_METHODS);
   const [loading, setLoading] = useState(true);
@@ -75,6 +79,8 @@ export const AuthProvider = ({ children, bootstrap = false }) => {
       is_support_agent: Boolean(data?.is_support_agent ?? profile?.is_support_agent),
       support_contact_id: data?.support_contact_id ?? profile?.support_contact_id ?? null,
       security_state: data?.security_state,
+      // A server that does not say so has no accounts without a password.
+      has_password: data?.has_password ?? true,
       available_roles: data?.available_roles || [],
       ui_permissions: data?.ui_permissions || {},
       can_manage_support_agents: Boolean(data?.can_manage_support_agents),
@@ -232,6 +238,7 @@ export const AuthProvider = ({ children, bootstrap = false }) => {
         bootstrapNotificationSeed: notificationSeed,
         consumeBootstrapNotificationSeed,
         bootstrapExtensions,
+        logo,
       }}
     >
       {children}

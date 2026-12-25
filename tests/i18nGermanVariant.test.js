@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { authTranslations } from '../src/i18n/authTranslations';
+import { billingTranslations } from '../src/i18n/billingTranslations';
 import { messagingTranslations } from '../src/i18n/messagingTranslations';
 import {
   createUiCoreTranslations,
@@ -11,14 +11,14 @@ const SIE_FORM = /\b(Sie|Ihr|Ihre|Ihrem|Ihren|Ihrer|Ihres)\b/;
 const REQUIRED_LOCALES = ['de', 'en', 'fr', 'sw'];
 
 describe('German translation variants', () => {
-  it('keeps formal German by default and switches representative auth copy to du', () => {
-    const key = 'Auth.PAGE_INVITE_SUBTITLE';
+  it('keeps formal German by default and switches representative billing copy to du', () => {
+    const key = 'Billing.CHECKOUT_CONFIRMED';
     const formal = createUiCoreTranslations();
     const informal = createUiCoreTranslations({ germanVariant: 'informal' });
 
     expect(formal[key].de).toBe(uiCoreTranslations[key].de);
     expect(formal[key]).not.toHaveProperty('de_informal');
-    expect(informal[key].de).toBe('Bitte wähle ein Passwort, um auf dein Konto zuzugreifen.');
+    expect(informal[key].de).toBe('Deine Zahlung wurde bestätigt.');
     expect(informal[key].de).not.toMatch(SIE_FORM);
     expect(informal['Auth.EMAIL_LABEL'].de).toBe(formal['Auth.EMAIL_LABEL'].de);
   });
@@ -27,7 +27,7 @@ describe('German translation variants', () => {
     // Not just one representative key -- a factory hardcoded to a single
     // (key, value) pair would pass the test above but fail here the moment a
     // second Sie-form key is checked against ITS OWN de_informal value.
-    const formalKeys = Object.entries(authTranslations)
+    const formalKeys = Object.entries(billingTranslations)
       .filter(([, value]) => SIE_FORM.test(value.de))
       .map(([key]) => key);
     expect(formalKeys.length).toBeGreaterThan(1);
@@ -35,23 +35,9 @@ describe('German translation variants', () => {
     const informal = createUiCoreTranslations({ germanVariant: 'informal' });
     const formal = createUiCoreTranslations();
     for (const key of formalKeys) {
-      expect(informal[key].de, `${key} should switch to its own de_informal`).toBe(authTranslations[key].de_informal);
+      expect(informal[key].de, `${key} should switch to its own de_informal`).toBe(billingTranslations[key].de_informal);
       expect(informal[key].de).not.toMatch(SIE_FORM);
-      expect(formal[key].de, `${key} default must stay formal`).toBe(authTranslations[key].de);
-    }
-  });
-
-  it('requires every Sie-form auth string to have a rewritten informal variant', () => {
-    const formalKeys = Object.entries(authTranslations)
-      .filter(([, value]) => SIE_FORM.test(value.de))
-      .map(([key]) => key);
-
-    expect(formalKeys.length).toBeGreaterThan(0);
-    for (const key of formalKeys) {
-      const informal = authTranslations[key].de_informal;
-      expect(informal, `${key} needs de_informal`).toEqual(expect.any(String));
-      expect(informal.trim(), `${key}.de_informal must not be empty`).not.toBe('');
-      expect(informal, `${key}.de_informal must not retain Sie-form`).not.toMatch(SIE_FORM);
+      expect(formal[key].de, `${key} default must stay formal`).toBe(billingTranslations[key].de);
     }
   });
 

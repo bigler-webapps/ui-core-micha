@@ -49,7 +49,7 @@ function textNodes(container) {
 const KIT_KEYS = new Set(Object.keys(uiCoreTranslations));
 // Every legitimate string the kit itself ships, across all locales -- a short,
 // all-lowercase, no-space word can still be entirely legitimate rendered prose
-// (e.g. `Auth.LOGIN_OR`'s German value is literally "oder", which the bare
+// (e.g. `Auth.SIGNUP_ENDINGS_OR`'s German value is literally "oder", which the bare
 // RAW_CODE shape below would otherwise flag as a raw backend code). Exempting
 // anything that IS one of the kit's own translated values keeps the check
 // looking for text that is NEITHER a key NOR a real translation -- which is

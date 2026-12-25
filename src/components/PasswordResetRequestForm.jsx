@@ -1,9 +1,9 @@
 // src/auth/components/PasswordResetRequestForm.jsx
 import React, { useState } from 'react';
-import { Box, TextField, Button } from '@mui/material';
+import { Box, TextField, Button, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
-export function PasswordResetRequestForm({ onSubmit, submitting = false }) {
+export function PasswordResetRequestForm({ onSubmit, submitting = false, submitLabel }) {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
 
@@ -14,30 +14,25 @@ export function PasswordResetRequestForm({ onSubmit, submitting = false }) {
   };
 
   return (
-    <Box
-      component="form"
-      onSubmit={handleSubmit}
-      sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}
-    >
-      <TextField
-        label={t('Auth.EMAIL_LABEL')}
-        type="email"
-        required
-        fullWidth
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        disabled={submitting}
-      />
-      <Button
-        type="submit"
-        variant="contained"
-        disabled={submitting}
-      >
-        {submitting
-          ? t('Auth.RESET_REQUEST_BUTTON_LOADING')
-          : t('Auth.RESET_REQUEST_BUTTON')}
-      </Button>
+    <Box component="form" onSubmit={handleSubmit}>
+      <Stack spacing={2}>
+        <TextField
+          label={t('Auth.EMAIL_LABEL')}
+          name="email"
+          type="email"
+          autoComplete="username"
+          required
+          fullWidth
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          disabled={submitting}
+        />
+        <Button type="submit" variant="contained" fullWidth disabled={submitting}>
+          {submitting
+            ? t('Auth.RESET_REQUEST_BUTTON_LOADING')
+            : submitLabel || t('Auth.RESET_REQUEST_BUTTON')}
+        </Button>
+      </Stack>
     </Box>
   );
-};
-
+}

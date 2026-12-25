@@ -39,7 +39,6 @@ vi.mock('../src/components/LoginForm', () => ({
         submit-login
       </button>
       {props.onSocialLogin && <button type="button" onClick={() => props.onSocialLogin('google')}>provider-google</button>}
-      {props.onSignUp && <button type="button" onClick={props.onSignUp}>sign-up</button>}
     </div>
   ),
 }));
@@ -101,7 +100,7 @@ describe('LoginPage', () => {
   it('keeps the page title, its sign-up route and its provider call without a callback URL', () => {
     render(withAuth(<LoginPage />));
     expect(document.querySelector('title').textContent).toContain('Auth.PAGE_LOGIN_TITLE');
-    fireEvent.click(screen.getByText('sign-up'));
+    fireEvent.click(screen.getByRole('button', { name: 'Auth.LOGIN_SIGNUP_BUTTON' }));
     expect(mocks.navigate).toHaveBeenCalledWith('/signup');
     fireEvent.click(screen.getByText('provider-google'));
     expect(mocks.startSocialLogin).toHaveBeenCalledWith('google');
@@ -120,11 +119,13 @@ describe('SignupConfirmPage', () => {
     mocks.confirmRegistration.mockResolvedValue({});
     render(<SignupConfirmPage />);
 
-    fireEvent.change(screen.getByLabelText(/New password/), { target: { value: 'StrongPass123' } });
-    fireEvent.change(screen.getByLabelText(/Confirm new password/), { target: { value: 'StrongPass123' } });
+    fireEvent.change(screen.getByLabelText(/Password/, { selector: 'input' }), { target: { value: 'StrongPass123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirm registration' }));
 
-    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith('/login', { replace: true }));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith(
+      '/login',
+      { replace: true, state: { passwordSaved: 'invite', email: '' } },
+    ));
     expect(mocks.confirmRegistration).toHaveBeenCalledWith({ token: 'confirm-token', password: 'StrongPass123' });
   });
 
@@ -138,18 +139,17 @@ describe('SignupConfirmPage', () => {
 });
 
 describe('SignUpPage', () => {
-  it('keeps the success message on the page and the login link', async () => {
+  it('replaces the form by the check-your-inbox notice and keeps a way to the sign-in', async () => {
     mocks.submitRegistrationRequest.mockResolvedValue({ code: 'Auth.INVITE_SENT' });
     render(withAuth(<SignUpPage />));
 
     fireEvent.change(screen.getByRole('textbox', { name: /Auth.EMAIL_LABEL/ }), { target: { value: 'a@example.test' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT_OPEN' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT' }));
 
     await waitFor(() => expect(screen.getByText('Auth.INVITE_SENT')).toBeTruthy());
-    expect(screen.getByRole('textbox', { name: /Auth.EMAIL_LABEL/ })).toBeTruthy();
-    expect(screen.queryByText('Auth.CONFIRMATION_EMAIL_INSTRUCTION')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_GO_TO_LOGIN' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Auth.BACK_TO_LOGIN' }));
     expect(mocks.navigate).toHaveBeenCalledWith('/login');
   });
 

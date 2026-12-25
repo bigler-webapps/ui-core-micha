@@ -1,89 +1,49 @@
 import React, {
   useContext,
   useEffect,
-  useMemo,
+  useId,
   useRef,
   useState,
 } from 'react';
-import {
-  Alert,
-  Box,
-  Button,
-  Divider,
-  Stack,
-  TextField,
-} from '@mui/material';
+import { Alert, Box, Button, Stack, TextField } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
 import { AuthContext } from '../auth/AuthContext';
 import { submitRegistrationRequest } from '../auth/authApi';
+import { AuthBackButton, AuthCard, AuthFootAction, AuthSection } from '../layout/AuthCard';
 import { TurnstileWidget } from './TurnstileWidget';
-import { SocialLoginButtons } from './SocialLoginButtons';
+import { GoogleSignUp } from './GoogleSignUp';
+import { MailSentNotice } from './MailSentNotice';
+import { RegistrationLinkExpired } from './RegistrationLinkExpired';
+import { GoogleSignIcon } from './providerIcons';
 import { startSocialLogin } from '../utils/authService';
 import { sanitizeContinuation } from '../utils/continuation';
 import { resolveErrorText } from '../utils/resolveErrorText';
-
-export const SIGN_UP_PAGE_ALERT_SX = { mb: 2 };
-export const SIGN_UP_PROVIDER_ALERT_SX = { mt: 2 };
-export const SIGN_UP_PROVIDER_DIVIDER_SX = { mt: 2 };
+import { namedEndings, registrationRules } from '../utils/signupRules';
 
 const TURNSTILE_SIGNUP_MODES = new Set([
   'self_signup_open',
   'self_signup_email_domain',
 ]);
 
-const MODE_LABELS = {
-  self_signup_access_code: 'Auth.SIGNUP_ACCESS_CODE_TAB',
-  self_signup_open: 'Auth.SIGNUP_OPEN_TAB',
-  self_signup_email_domain: 'Auth.SIGNUP_EMAIL_DOMAIN_TAB',
-  self_signup_qr: 'Auth.SIGNUP_QR_TAB',
-};
+// Refusals that mean the registration link itself no longer works.
+const DEAD_LINK_CODES = new Set([
+  'Auth.SIGNUP_QR_EXPIRED',
+  'Auth.SIGNUP_QR_INVALID',
+  'Auth.QR_TOKEN_EXHAUSTED',
+  'Auth.SELF_SIGNUP_DISABLED',
+]);
 
-const PROVIDER_NAMES = { google: 'Google', microsoft: 'Microsoft' };
-
-export function resolveSignupModes(authMethods) {
-  const configured = Array.isArray(authMethods?.signup_modes)
-    ? authMethods.signup_modes.filter(Boolean)
-    : [];
-  if (configured.length > 0) {
-    return configured;
-  }
-  return authMethods?.signup ? ['self_signup_access_code'] : [];
-}
-
-// An app's preferred mode moves to the front only when the server offers it; the server decides which modes exist.
-export function orderSignupModes(modes, preferredMode) {
-  return preferredMode && modes.includes(preferredMode)
-    ? [preferredMode, ...modes.filter((entry) => entry !== preferredMode)]
-    : modes;
-}
+const googleReturned = () => typeof window !== 'undefined'
+  && new URLSearchParams(window.location.search).get('error') === 'signup_available';
 
 /**
- * The sign-up form shared by SignUpPage and embedded flows: every configured
- * sign-up mode, Turnstile, the QR registration context and the existing
- * registration request.
- *
- * Props:
- * - `registrationContextToken`: the QR token (SignUpPage passes `?rt`).
- * - `preferredSignupMode`: optional available mode to show and select first.
- * - `onModeChange(mode)`: reports the selected sign-up mode.
- * - `onSubmitted(email)`: embedded use. Called after the request succeeded with
- *   the email only; the component then shows the confirmation instruction instead
- *   of the form (remount it, e.g. with a new `key`, to let the person change the
- *   email). Without it the form stays with the success message, as on the page.
- * - `showProviders` (default false) and `continuation`: Google/Microsoft entry
- *   above the email form when the app enables it; the validated continuation is
- *   the provider callback URL.
- * - `renderAdditionalField({ disabled })`: optional host-rendered field placed
- *   in the form. The host owns its label, translations, validation and error
- *   text; `disabled` follows the shared form's submitting state.
- * - `additionalRegistrationData`: optional flat object of app-owned request
- *   fields. Empty values are omitted and protected registration fields are
- *   ignored by the request helper. Keep this value in transient component state;
- *   the shared form does not persist it or add it to a URL or logs.
- * The access code, QR token and Turnstile token never leave this component.
+ * The registration shared by SignUpPage (`pageMode`: card, title and the way to the sign-in) and
+ * SignUpContent. It asks for what the rules of the app need; see SignUpContent for the props.
  */
-export function SignUpContent({
+export function SignUpFlow({
+  pageMode = false,
+  onGoToLogin,
   registrationContextToken = '',
   preferredSignupMode,
   onModeChange,
@@ -94,81 +54,79 @@ export function SignUpContent({
   additionalRegistrationData,
 }) {
   const { t, i18n } = useTranslation();
-  const { authMethods } = useContext(AuthContext) || {};
+  const { authMethods, login } = useContext(AuthContext) || {};
+  const Frame = pageMode ? AuthCard : AuthSection;
 
-  const serverSignupModes = useMemo(() => resolveSignupModes(authMethods), [authMethods]);
-  const signupModes = useMemo(
-    () => orderSignupModes(serverSignupModes, preferredSignupMode),
-    [preferredSignupMode, serverSignupModes],
-  );
-
-  const initialMode = useMemo(() => {
-    if (registrationContextToken && signupModes.includes('self_signup_qr')) {
-      return 'self_signup_qr';
-    }
-    return signupModes[0] || 'self_signup_access_code';
-  }, [signupModes, registrationContextToken]);
-
-  const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState('');
   const [accessCode, setAccessCode] = useState('');
+  const [codeAsked, setCodeAsked] = useState(false);
+  const [linkDropped, setLinkDropped] = useState(false);
+  const [linkDead, setLinkDead] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [successKey, setSuccessKey] = useState(null);
-  const [errorKey, setErrorKey] = useState(null);
+  const [sent, setSent] = useState(null); // { key, email, mode }
+  const [error, setError] = useState(null); // { text, address: the address is the reason }
   const [turnstileToken, setTurnstileToken] = useState('');
-  const [providerTransition, setProviderTransition] = useState('');
+  const [providerTransition, setProviderTransition] = useState(false);
+  const [confirmingGoogle, setConfirmingGoogle] = useState(() => !pageMode && showProviders && googleReturned());
   const turnstileWidgetRef = useRef(null);
+  const errorId = useId();
+
+  const rules = registrationRules(authMethods, preferredSignupMode);
+  const byLink = Boolean(registrationContextToken) && !linkDropped;
+  const codeShown = !byLink && (rules.codeRequired || (rules.codeOffered && (rules.codeFirst || codeAsked)));
+  let mode = codeShown ? 'self_signup_access_code' : rules.mode;
+  if (byLink) mode = 'self_signup_qr';
 
   const turnstileRequired = Boolean(authMethods?.turnstile_site_key)
     && TURNSTILE_SIGNUP_MODES.has(mode);
-  const socialProviders = Array.isArray(authMethods?.social_providers)
-    ? authMethods.social_providers
-    : [];
-  const providersVisible = showProviders
+  // Google brings no fields of the host along, so it is not offered where the host asks for some,
+  // and it would drop an access code the person typed.
+  const googleOffered = showProviders
+    && !byLink
+    && rules.open
+    && !accessCode
+    && !renderAdditionalField
+    && !additionalRegistrationData
     && Boolean(authMethods?.social_login)
-    && socialProviders.length > 0;
+    && Boolean(authMethods?.social_providers?.includes('google'));
+
+  // Coming back with the browser's back button can restore the page as it was left: still redirecting.
+  useEffect(() => {
+    const restored = (event) => {
+      if (event.persisted) setProviderTransition(false);
+    };
+    window.addEventListener('pageshow', restored);
+    return () => window.removeEventListener('pageshow', restored);
+  }, []);
 
   useEffect(() => {
-    setMode(initialMode);
-  }, [initialMode]);
-
-  useEffect(() => {
-    onModeChange?.(mode);
+    if (mode) onModeChange?.(mode);
   }, [mode]);
 
   useEffect(() => {
     setTurnstileToken('');
   }, [mode, authMethods?.turnstile_site_key]);
 
-  const handleProviderLogin = async (provider) => {
-    setErrorKey(null);
-    setProviderTransition(provider);
-    const callbackUrl = sanitizeContinuation(continuation);
-    try {
-      await startSocialLogin(provider, callbackUrl ? { callbackUrl } : {});
-    } catch (err) {
-      setProviderTransition('');
-      setErrorKey(resolveErrorText(i18n, err, 'Auth.SOCIAL_LOGIN_FAILED'));
-    }
-  };
+  const send = (address, sendMode) => submitRegistrationRequest({
+    email: address,
+    mode: sendMode,
+    accessCode: sendMode === 'self_signup_access_code' ? accessCode : '',
+    registrationContextToken: sendMode === 'self_signup_qr' ? registrationContextToken : null,
+    turnstileToken: turnstileRequired ? turnstileToken : undefined,
+    ...(additionalRegistrationData ? { additionalRegistrationData } : {}),
+  });
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setSuccessKey(null);
-    setErrorKey(null);
+    setError(null);
 
     if (!email) {
-      setErrorKey(t('Auth.EMAIL_REQUIRED'));
+      setError({ text: t('Auth.EMAIL_REQUIRED'), address: true });
       return;
     }
 
     if (mode === 'self_signup_access_code' && !accessCode) {
-      setErrorKey(t('Auth.SIGNUP_ACCESS_CODE_REQUIRED'));
-      return;
-    }
-
-    if (mode === 'self_signup_qr' && !registrationContextToken) {
-      setErrorKey(t('Auth.SIGNUP_QR_INVALID'));
+      setError({ text: t('Auth.SIGNUP_ACCESS_CODE_REQUIRED') });
       return;
     }
 
@@ -176,22 +134,20 @@ export function SignUpContent({
 
     setSubmitting(true);
     try {
-      const res = await submitRegistrationRequest({
-        email,
-        mode,
-        accessCode,
-        registrationContextToken: mode === 'self_signup_qr' ? registrationContextToken : null,
-        turnstileToken: turnstileRequired ? turnstileToken : undefined,
-        ...(additionalRegistrationData ? { additionalRegistrationData } : {}),
-      });
-      // The backend's own response code is already mode-agnostic and accurate
-      // (Auth.INVITE_SENT). Falling back to the access-code-specific "if valid,
-      // an invite was sent" wording here was wrong for open/email-domain/QR
-      // signup, which have no code whose validity needs hiding.
-      setSuccessKey(res?.code || 'Auth.INVITE_SENT');
+      const res = await send(email, mode);
+      // The backend's own response code is already mode-agnostic and accurate.
+      setSent({ key: res?.code || 'Auth.INVITE_SENT', email, mode });
+      setTurnstileToken('');
       onSubmitted?.(email);
     } catch (err) {
-      setErrorKey(resolveErrorText(i18n, err, 'Auth.INVITE_FAILED'));
+      if (byLink && DEAD_LINK_CODES.has(err?.code)) {
+        setLinkDead(true);
+        return;
+      }
+      setError({
+        text: resolveErrorText(i18n, err, 'Auth.INVITE_FAILED'),
+        address: err?.code === 'Auth.EMAIL_DOMAIN_NOT_ALLOWED',
+      });
       if (turnstileRequired) {
         setTurnstileToken('');
         turnstileWidgetRef.current?.reset();
@@ -201,115 +157,229 @@ export function SignUpContent({
     }
   };
 
-  if (signupModes.length === 0) {
+  const handleGoogle = async () => {
+    setError(null);
+    setProviderTransition(true);
+    const callbackUrl = sanitizeContinuation(continuation);
+    try {
+      await startSocialLogin('google', callbackUrl ? { callbackUrl } : {});
+    } catch (err) {
+      setProviderTransition(false);
+      setError({ text: resolveErrorText(i18n, err, 'Auth.SOCIAL_LOGIN_FAILED') });
+    }
+  };
+
+  const continueWithoutLink = () => {
+    setLinkDropped(true);
+    setLinkDead(false);
+    setError(null);
+  };
+
+  // The provider answer is used up once the confirmation is left: a reload must not reopen it.
+  const leaveGoogle = () => {
+    setConfirmingGoogle(false);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('error');
+    window.history.replaceState(window.history.state, '', url);
+  };
+
+  const backFoot = pageMode && (
+    <AuthBackButton onClick={onGoToLogin}>{t('Auth.BACK_TO_LOGIN')}</AuthBackButton>
+  );
+  // Always there on the page, closed or open: a person must have a way forward.
+  const accountFoot = pageMode && (
+    <AuthFootAction
+      text={t('Auth.SIGNUP_ALREADY_HAVE_ACCOUNT')}
+      action={t('Auth.SIGNUP_GO_TO_LOGIN')}
+      onClick={onGoToLogin}
+    />
+  );
+
+  if (confirmingGoogle) {
     return (
-      <Alert severity="info" sx={SIGN_UP_PAGE_ALERT_SX}>
-        {t('Auth.SELF_SIGNUP_DISABLED', 'Self sign-up is currently disabled.')}
-      </Alert>
+      <GoogleSignUp
+        frame={Frame}
+        onSignedIn={login}
+        onEnded={() => {
+          leaveGoogle();
+          setError({ text: t('Auth.PROVIDER_SIGNUP_ENDED') });
+        }}
+        onLeave={leaveGoogle}
+      />
     );
   }
 
-  if (onSubmitted && successKey) {
+  if (linkDead) {
     return (
-      <Stack spacing={2}>
-        <Alert severity="success">{t(successKey, { email })}</Alert>
-        <Alert severity="info">{t('Auth.CONFIRMATION_EMAIL_INSTRUCTION')}</Alert>
-      </Stack>
+      <RegistrationLinkExpired
+        frame={Frame}
+        onContinueWithoutLink={rules.open ? continueWithoutLink : null}
+        foot={backFoot}
+      />
     );
+  }
+
+  if (sent) {
+    return (
+      <MailSentNotice
+        frame={Frame}
+        email={sent.email}
+        lead={t(sent.key, { email: sent.email, interpolation: { escapeValue: false } })}
+        // A protected request needs a new captcha answer, which only the form can get.
+        onResend={TURNSTILE_SIGNUP_MODES.has(sent.mode) && authMethods?.turnstile_site_key
+          ? () => setSent(null)
+          : () => send(sent.email, sent.mode)}
+        onOtherAddress={() => {
+          setSent(null);
+          setEmail('');
+        }}
+        failedKey="Auth.INVITE_FAILED"
+        foot={backFoot}
+      />
+    );
+  }
+
+  const title = byLink
+    ? t('Auth.WELCOME_TO_APP', { app: t('App.NAME'), interpolation: { escapeValue: false } })
+    : t('Auth.OPEN_ACCOUNT');
+
+  if (!mode) {
+    return <Frame title={title} lead={t('Auth.SIGNUP_NEEDS_INVITATION')} foot={accountFoot} />;
+  }
+
+  let lead = t('Auth.SIGNUP_LINK_LEAD');
+  if (mode === 'self_signup_email_domain') {
+    const endings = namedEndings(authMethods?.email_domain_hint, t('Auth.SIGNUP_ENDINGS_OR'));
+    lead = endings
+      ? t('Auth.SIGNUP_ENDINGS_LEAD', { endings, interpolation: { escapeValue: false } })
+      : t('Auth.SIGNUP_ORGANISATION_LEAD');
   }
 
   return (
-    <>
-      {successKey && (
-        <Alert severity="success" sx={SIGN_UP_PAGE_ALERT_SX}>
-          {t(successKey, { email })}
-        </Alert>
-      )}
+    <Frame title={title} lead={lead} foot={accountFoot}>
+      {error && <Alert id={errorId} severity="error">{error.text}</Alert>}
 
-      {errorKey && (
-        <Alert severity="error" sx={SIGN_UP_PAGE_ALERT_SX}>
-          {errorKey}
-        </Alert>
-      )}
-
-      {providersVisible && (
-        <Box sx={{ mb: 2 }}>
-          <SocialLoginButtons
-            onProviderClick={handleProviderLogin}
-            providers={socialProviders}
-          />
-          {providerTransition && (
-            <Alert severity="info" sx={SIGN_UP_PROVIDER_ALERT_SX}>
-              {t('Auth.PROVIDER_TRANSITION', { provider: PROVIDER_NAMES[providerTransition] || providerTransition })}
-            </Alert>
-          )}
-          <Divider sx={SIGN_UP_PROVIDER_DIVIDER_SX}>{t('Auth.LOGIN_OR')}</Divider>
-        </Box>
-      )}
-
-      {signupModes.length > 1 && (
-        <Stack spacing={1} sx={{ mb: 2 }}>
-          {signupModes.map((entry) => (
-            <Button
-              key={entry}
-              variant={mode === entry ? 'contained' : 'outlined'}
-              onClick={() => setMode(entry)}
-              disabled={submitting}
-              fullWidth
-            >
-              {t(MODE_LABELS[entry] || entry, entry)}
-            </Button>
-          ))}
-        </Stack>
-      )}
-
-      <Box
-        component="form"
-        onSubmit={handleSubmit}
-        sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
-      >
-        <TextField
-          label={t('Auth.EMAIL_LABEL')}
-          type="email"
-          required
-          fullWidth
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          disabled={submitting}
-        />
-
-        {mode === 'self_signup_access_code' && (
+      <Box component="form" onSubmit={handleSubmit}>
+        <Stack spacing={2}>
           <TextField
-            label={t('Auth.ACCESS_CODE_LABEL')}
-            type="text"
+            label={t('Auth.EMAIL_LABEL')}
+            name="email"
+            type="email"
+            autoComplete="email"
             required
             fullWidth
-            value={accessCode}
-            onChange={(e) => setAccessCode(e.target.value)}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
             disabled={submitting}
+            error={Boolean(error?.address)}
+            slotProps={{ htmlInput: error?.address ? { 'aria-describedby': errorId } : undefined }}
           />
-        )}
 
-        {renderAdditionalField?.({ disabled: submitting })}
+          {codeShown && (
+            <TextField
+              label={t('Auth.ACCESS_CODE_LABEL')}
+              name="access_code"
+              type="text"
+              autoComplete="off"
+              required
+              fullWidth
+              value={accessCode}
+              onChange={(event) => setAccessCode(event.target.value)}
+              disabled={submitting}
+            />
+          )}
 
-        {turnstileRequired && (
-          <TurnstileWidget
-            ref={turnstileWidgetRef}
-            siteKey={authMethods.turnstile_site_key}
-            onToken={setTurnstileToken}
-          />
-        )}
+          {renderAdditionalField?.({ disabled: submitting })}
 
-        <Button
-          type="submit"
-          variant="contained"
-          disabled={submitting || Boolean(providerTransition) || (turnstileRequired && !turnstileToken)}
-        >
-          {submitting
-            ? t('Auth.SIGNUP_SUBMITTING')
-            : t(mode === 'self_signup_open' ? 'Auth.SIGNUP_SUBMIT_OPEN' : 'Auth.SIGNUP_SUBMIT')}
-        </Button>
+          {turnstileRequired && (
+            <TurnstileWidget
+              ref={turnstileWidgetRef}
+              siteKey={authMethods.turnstile_site_key}
+              onToken={setTurnstileToken}
+            />
+          )}
+
+          <Button
+            type="submit"
+            variant="contained"
+            fullWidth
+            disabled={submitting || providerTransition || (turnstileRequired && !turnstileToken)}
+          >
+            {submitting ? t('Auth.SIGNUP_SUBMITTING') : t('Auth.SIGNUP_SUBMIT')}
+          </Button>
+        </Stack>
       </Box>
-    </>
+
+      {googleOffered && (
+        <Button
+          type="button"
+          variant="outlined"
+          color="inherit"
+          fullWidth
+          startIcon={<GoogleSignIcon />}
+          onClick={handleGoogle}
+          disabled={submitting || providerTransition}
+        >
+          {t('Auth.SIGNUP_WITH_GOOGLE')}
+        </Button>
+      )}
+
+      {providerTransition && (
+        <Alert severity="info">{t('Auth.PROVIDER_TRANSITION', { provider: 'Google' })}</Alert>
+      )}
+
+      {!byLink && rules.codeOffered && !codeShown && (
+        <Button type="button" onClick={() => setCodeAsked(true)} disabled={submitting}>
+          {t('Auth.SIGNUP_HAVE_ACCESS_CODE')}
+        </Button>
+      )}
+    </Frame>
+  );
+}
+
+/**
+ * The sign-up form for embedded flows: what the registration rules of the app ask for, Turnstile, the
+ * registration link context and the existing registration request. No card and no title.
+ *
+ * Props:
+ * - `registrationContextToken`: the token of a registration link or its QR code. With it the address is
+ *   the only thing asked for.
+ * - `preferredSignupMode`: `self_signup_access_code` shows the access code field right away where the code
+ *   is optional.
+ * - `onModeChange(mode)`: reports the mode the next request is sent with.
+ * - `onSubmitted(email)`: called after the request succeeded, with the email only.
+ * - `showProviders` (default false) and `continuation`: opening an account with Google where registration
+ *   is open and the app offers Google; the validated continuation is the provider callback URL, and this
+ *   component asks for the confirmation when the browser returns there.
+ * - `renderAdditionalField({ disabled })`: optional host-rendered field placed
+ *   in the form. The host owns its label, translations, validation and error
+ *   text; `disabled` follows the shared form's submitting state.
+ * - `additionalRegistrationData`: optional flat object of app-owned request
+ *   fields. Empty values are omitted and protected registration fields are
+ *   ignored by the request helper. Keep this value in transient component state;
+ *   the shared form does not persist it or add it to a URL or logs.
+ * The access code, link token and Turnstile token never leave this component.
+ */
+export function SignUpContent({
+  registrationContextToken,
+  preferredSignupMode,
+  onModeChange,
+  onSubmitted,
+  showProviders,
+  continuation,
+  renderAdditionalField,
+  additionalRegistrationData,
+}) {
+  return (
+    <SignUpFlow
+      registrationContextToken={registrationContextToken}
+      preferredSignupMode={preferredSignupMode}
+      onModeChange={onModeChange}
+      onSubmitted={onSubmitted}
+      showProviders={showProviders}
+      continuation={continuation}
+      renderAdditionalField={renderAdditionalField}
+      additionalRegistrationData={additionalRegistrationData}
+    />
   );
 }

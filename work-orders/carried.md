@@ -137,6 +137,9 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-24 | UCM-MSG-21 | src/messaging/Thread.jsx | Two identical new messages in a row are announced only once to a screen reader. | nit |
 | 2026-12-24 | UCM-MSG-21 | src/messaging/MessagingProvider.jsx | The answer or the rollback of a reaction or a vote writes back the whole message as it was before the request: a delete or an edit that arrived meanwhile is undone on screen (unchanged behaviour). | defect |
 | 2026-12-24 | UCM-MSG-21 | src/messaging/composerSend.js | Files picked while an upload is running are dropped when that upload succeeds (unchanged behaviour). | nit |
+| 2026-12-25 | UCM-AUTH-20 | src/components/LoginContent.jsx | The file is about 470 lines, over the guideline of about 400. | nit |
+| 2026-12-25 | UCM-AUTH-20 | src/components/SignUpContent.jsx | After opening the access code field there is no way back to registering without a code except reloading (the prototype has none either). | nit |
+| 2026-12-25 | UCM-AUTH-20 | src/components/SignupConfirmContent.jsx | The set of refusals that mean a dead registration link is written twice (here and in SignUpContent.jsx); it belongs in utils/signupRules.js. | nit |
 
 ## Resolved
 

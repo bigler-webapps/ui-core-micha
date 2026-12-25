@@ -1,11 +1,14 @@
 // src/auth/components/PasswordSetForm.jsx
 import React, { useState } from 'react';
-import { Box, TextField, Button } from '@mui/material';
+import { Box, Button, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
+import { PasswordField, PasswordRules } from './passwordFields';
+
 /**
- * Simple form to set a new password (once, with confirmation).
+ * Choosing a new password: one field that can be shown, with its conditions beneath.
  * Caller passes onSubmit(newPassword) and handles redirect / API call.
+ * `passwordRulesHint` replaces the listed conditions of an app with other rules.
  */
 export function PasswordSetForm({
   onSubmit,
@@ -13,85 +16,67 @@ export function PasswordSetForm({
   passwordRulesHint,
   minPasswordLength = 8,
   allowNumericPassword = false,
+  label,
+  submitLabel,
 }) {
   const { t } = useTranslation();
 
-  const [password1, setPassword1] = useState('');
-  const [password2, setPassword2] = useState('');
+  const [password, setPassword] = useState('');
   const [localErrorKey, setLocalErrorKey] = useState(null);
 
   const handleSubmit = (event) => {
     event.preventDefault();
     setLocalErrorKey(null);
 
-    if (!password1 || !password2) {
+    if (!password) {
       setLocalErrorKey('Auth.PASSWORD_SET_LOCAL_REQUIRED');
       return;
     }
 
-    if (password1 !== password2) {
-      setLocalErrorKey('Auth.PASSWORD_SET_LOCAL_MISMATCH');
+    if (minPasswordLength > 0 && password.length < minPasswordLength) {
+      // The fixed sentence names 8; any other minimum is named by the condition itself.
+      setLocalErrorKey(minPasswordLength === 8 ? 'Auth.PASSWORD_TOO_SHORT_LOCAL' : 'MyAccount.PASSWORD_RULE_LENGTH');
       return;
     }
 
-    if (minPasswordLength > 0 && password1.length < minPasswordLength) {
-      setLocalErrorKey('Auth.PASSWORD_TOO_SHORT_LOCAL');
-      return;
-    }
-
-    if (!allowNumericPassword && /^\d+$/.test(password1)) {
+    if (!allowNumericPassword && /^\d+$/.test(password)) {
       setLocalErrorKey('Auth.PASSWORD_NUMERIC_LOCAL');
       return;
     }
 
     if (onSubmit) {
-      onSubmit(password1);
+      onSubmit(password);
     }
   };
 
   return (
-    <Box
-      component="form"
-      onSubmit={handleSubmit}
-      sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}
-    >
-      {localErrorKey && (
-        <Box sx={{ color: 'error.main', fontSize: 14 }}>
-          {t(localErrorKey)}
+    <Box component="form" onSubmit={handleSubmit} noValidate>
+      <Stack spacing={2}>
+        <Box>
+          <PasswordField
+            label={label || t('Auth.NEW_PASSWORD_LABEL')}
+            name="new_password"
+            autoComplete="new-password"
+            value={password}
+            onChange={setPassword}
+            disabled={submitting}
+            error={Boolean(localErrorKey)}
+            helperText={localErrorKey ? t(localErrorKey, { min: minPasswordLength }) : passwordRulesHint}
+          />
+          {!passwordRulesHint && (
+            <PasswordRules
+              password={password}
+              showLength={minPasswordLength > 0}
+              minLength={minPasswordLength}
+              showDigits={!allowNumericPassword}
+            />
+          )}
         </Box>
-      )}
 
-      <TextField
-        label={t('Auth.NEW_PASSWORD_LABEL')}
-        type="password"
-        fullWidth
-        autoComplete="new-password"
-        value={password1}
-        onChange={(e) => setPassword1(e.target.value)}
-        disabled={submitting}
-        helperText={passwordRulesHint || t('Auth.PASSWORD_RULES_HINT')}
-      />
-
-      <TextField
-        label={t('Auth.PASSWORD_CONFIRM_LABEL')}
-        type="password"
-        fullWidth
-        autoComplete="new-password"
-        value={password2}
-        onChange={(e) => setPassword2(e.target.value)}
-        disabled={submitting}
-      />
-
-      <Button
-        type="submit"
-        variant="contained"
-        disabled={submitting}
-      >
-        {submitting
-          ? t('Auth.PASSWORD_SET_BUTTON_LOADING')
-          : t('Auth.PASSWORD_SET_BUTTON')}
-      </Button>
+        <Button type="submit" variant="contained" fullWidth disabled={submitting}>
+          {submitLabel || t(submitting ? 'Auth.PASSWORD_SET_BUTTON_LOADING' : 'Auth.PASSWORD_SET_BUTTON')}
+        </Button>
+      </Stack>
     </Box>
   );
-};
-
+}

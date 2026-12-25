@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+
+import { authTranslations } from '../src/i18n/authTranslations';
+import { externalAiTranslations } from '../src/i18n/externalAiTranslations';
+import { privacyTranslations } from '../src/i18n/privacyTranslations';
+import { signInTexts } from '../src/i18n/auth/signInTexts';
+import { userMenuTranslations } from '../src/i18n/userMenuTranslations';
+
+const FORMAL_GERMAN = /\b(Sie|Ihr|Ihre|Ihrem|Ihren|Ihrer|Ihres|Ihnen)\b/;
+const FORMAL_FRENCH = /\b(vous|votre|vos|veuillez)\b/i;
+
+const signInAndAccountTexts = Object.entries({
+  ...authTranslations,
+  ...externalAiTranslations,
+  ...privacyTranslations,
+  ...userMenuTranslations,
+});
+
+describe('form of address in the sign-in and account texts', () => {
+  it('says du in German, in every variant', () => {
+    const formal = signInAndAccountTexts.filter(([, value]) => (
+      FORMAL_GERMAN.test(value.de) || FORMAL_GERMAN.test(value.de_informal ?? '')
+    ));
+    expect(formal.map(([key]) => key)).toEqual([]);
+  });
+
+  it('says tu in French', () => {
+    const formal = signInAndAccountTexts.filter(([, value]) => FORMAL_FRENCH.test(value.fr ?? ''));
+    expect(formal.map(([key]) => key)).toEqual([]);
+  });
+
+  it('has every new sign-in key in German, English, French and Swahili', () => {
+    const accountKeys = ['MyAccount.PASSWORD_SAVED', 'MyAccount.PASSWORD_NONE', 'MyAccount.PASSWORD_GOOGLE_ONLY'];
+    const added = [
+      ...Object.entries(signInTexts),
+      ...accountKeys.map((key) => [key, authTranslations[key]]),
+    ];
+    for (const [key, value] of added) {
+      expect(authTranslations[key], key).toBe(value);
+      for (const language of ['de', 'en', 'fr', 'sw']) {
+        expect(value?.[language]?.trim(), `${key}.${language}`).toBeTruthy();
+      }
+    }
+  });
+
+  it('has a text for each reason the server gives', () => {
+    for (const key of [
+      'Auth.SELF_SIGNUP_DISABLED',
+      'Auth.EMAIL_DOMAIN_NOT_ALLOWED',
+      'Auth.SIGNUP_QR_EXPIRED',
+      'Auth.SIGNUP_QR_INVALID',
+    ]) {
+      expect(authTranslations[key]?.de, key).toBeTruthy();
+    }
+  });
+});

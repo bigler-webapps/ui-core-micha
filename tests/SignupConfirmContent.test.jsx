@@ -18,9 +18,10 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function fillPasswords(password, confirmation = password) {
-  fireEvent.change(screen.getByLabelText(/Auth.NEW_PASSWORD_LABEL/), { target: { value: password } });
-  fireEvent.change(screen.getByLabelText(/Auth.PASSWORD_CONFIRM_LABEL/), { target: { value: confirmation } });
+const passwordField = () => screen.getByLabelText(/Auth.LOGIN_PASSWORD_LABEL/, { selector: 'input' });
+
+function fillPassword(password) {
+  fireEvent.change(passwordField(), { target: { value: password } });
   fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_CONFIRM_SUBMIT' }));
 }
 
@@ -35,13 +36,13 @@ describe('SignupConfirmContent', () => {
       </AuthContext.Provider>,
     );
 
-    fillPasswords('StrongPass123');
+    fillPassword('StrongPass123');
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
     expect(onSuccess).toHaveBeenCalledWith();
     expect(confirmRegistration).toHaveBeenCalledWith({ token: 'private-token', password: 'StrongPass123' });
     expect(login).not.toHaveBeenCalled();
-    expect(screen.getByLabelText(/Auth.NEW_PASSWORD_LABEL/).value).toBe('');
+    await waitFor(() => expect(passwordField().value).toBe(''));
   });
 
   it('validates locally and shows a server rejection without reporting success', async () => {
@@ -49,14 +50,14 @@ describe('SignupConfirmContent', () => {
     confirmRegistration.mockRejectedValueOnce({ code: 'Auth.PENDING_TOKEN_INVALID' });
     render(<SignupConfirmContent token="private-token" onSuccess={onSuccess} />);
 
-    fillPasswords('short');
-    expect(screen.getByText('Auth.PASSWORD_TOO_SHORT')).toBeTruthy();
-    fillPasswords('StrongPass123', 'Different123');
-    expect(screen.getByText('Auth.PASSWORD_MISMATCH')).toBeTruthy();
+    fillPassword('short');
+    expect(screen.getByText('Auth.PASSWORD_TOO_SHORT_LOCAL')).toBeTruthy();
     expect(confirmRegistration).not.toHaveBeenCalled();
 
-    fillPasswords('StrongPass123');
+    fillPassword('StrongPass123');
     await waitFor(() => expect(screen.getByText('Auth.PENDING_TOKEN_INVALID')).toBeTruthy());
+    // A link that no longer works leaves no form to send again.
+    expect(screen.queryByLabelText(/Auth.LOGIN_PASSWORD_LABEL/, { selector: 'input' })).toBeNull();
     expect(onSuccess).not.toHaveBeenCalled();
   });
 

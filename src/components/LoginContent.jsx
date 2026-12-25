@@ -1,16 +1,18 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Box, Alert } from '@mui/material';
+import { Alert } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
-import { NarrowPage } from '../layout/PageLayout';
+import { AuthCard, AuthFootAction, AuthSection } from '../layout/AuthCard';
 import { AuthContext } from '../auth/AuthContext';
 import {
   fetchRecoverySessionToken,
   loginWithPassword,
   loginWithRecoveryPassword,
 } from '../auth/authApi';
+import { providerReturnMessage } from '../auth/providerReturn';
 import { loginWithPasskey, startSocialLogin } from '../utils/authService';
+import { GoogleSignUp } from './GoogleSignUp';
 import { LoginForm } from './LoginForm';
 import { MfaLoginComponent } from './MfaLoginComponent';
 import { resolveErrorText } from '../utils/resolveErrorText';
@@ -20,10 +22,15 @@ import {
   sanitizeContinuation,
 } from '../utils/continuation';
 import { profileIdentity } from '../utils/profileDraft';
-
-export const LOGIN_PAGE_ALERT_SX = { mb: 2 };
+import { canRegisterWithoutLink } from '../utils/signupRules';
 
 const PROVIDER_NAMES = { google: 'Google', microsoft: 'Microsoft' };
+
+// What the password pages hand over in the router state after a password was saved.
+const PASSWORD_SAVED_KEYS = {
+  reset: 'Auth.RESET_PASSWORD_SUCCESS_RESET',
+  invite: 'Auth.RESET_PASSWORD_SUCCESS_INVITE',
+};
 
 /**
  * The login controller shared by LoginPage (`pageMode`) and LoginContent: password,
@@ -44,10 +51,14 @@ export function LoginFlow({
   const location = useLocation();
   const { user, loading, login, authMethods } = useContext(AuthContext) || {};
   const { t, i18n } = useTranslation();
+  const errorId = useId();
+  const Frame = pageMode ? AuthCard : AuthSection;
 
-  const [step, setStep] = useState('credentials'); // 'credentials' | 'mfa'
+  const [step, setStep] = useState('credentials'); // 'credentials' | 'mfa' | 'google'
   const [submitting, setSubmitting] = useState(false);
   const [errorKey, setErrorKey] = useState(null);
+  const [returnCode, setReturnCode] = useState(null); // `?error=` of a provider return
+  const [rejected, setRejected] = useState(false);
   const [mfaState, setMfaState] = useState(null); // { availableTypes: [...], identifier }
   // S164: token never travels through the URL/fragment anymore. It is held
   // in component state only, fetched from the server-side session handoff
@@ -74,11 +85,27 @@ export function LoginFlow({
   const recoveryEmail = pageMode ? hashParams.get('email') || params.get('email') || '' : '';
   const requestedNext = pageMode ? params.get('next') : continuation;
 
+  const clearMessages = () => {
+    setErrorKey(null);
+    setReturnCode(null);
+    setRejected(false);
+  };
+
+  // Coming back with the browser's back button can restore the page as it was left: still redirecting.
+  useEffect(() => {
+    const restored = (event) => {
+      if (event.persisted) setProviderTransition('');
+    };
+    window.addEventListener('pageshow', restored);
+    return () => window.removeEventListener('pageshow', restored);
+  }, []);
+
   useEffect(() => {
     const socialError = params.get('error') || params.get('social');
-    if (socialError) {
-      setErrorKey(t('Auth.SOCIAL_LOGIN_FAILED'));
-    }
+    if (!socialError) return;
+    if (socialError !== 'signup_available') setReturnCode(socialError);
+    // An embedding host that switched the providers off does not offer a Google account either.
+    else if (pageMode || showProviders) setStep('google');
   }, [location.search]);
 
   // S164 handoff: on `#recovery=ok`, pull the plaintext token out of the
@@ -192,7 +219,7 @@ export function LoginFlow({
   // --- Handlers ---
 
   const handleSubmitCredentials = async ({ identifier, password }) => {
-    setErrorKey(null);
+    clearMessages();
     setSubmitting(true);
     try {
       // A) Recovery Flow
@@ -219,6 +246,7 @@ export function LoginFlow({
         handleLoginSuccess(result.user);
       }
     } catch (err) {
+      setRejected(err?.status === 400 || err?.status === 401);
       setErrorKey(resolveErrorText(i18n, err, 'Auth.LOGIN_FAILED'));
     } finally {
       setSubmitting(false);
@@ -226,7 +254,7 @@ export function LoginFlow({
   };
 
   const handlePasskeyLoginInitial = async () => {
-    setErrorKey(null);
+    clearMessages();
     setSubmitting(true);
     try {
       // Service handles browser interaction + API calls
@@ -246,17 +274,45 @@ export function LoginFlow({
     handleLoginSuccess(mfaUser, method === 'recovery_code' ? RECOVERY_SECURITY_TARGET : undefined);
   };
 
-  const handleMfaCancel = () => {
+  const backToCredentials = () => {
     setStep('credentials');
     setMfaState(null);
-    setErrorKey(null);
+    clearMessages();
+  };
+
+  // The provider answer is used up once the Google confirmation is left: a reload must not reopen it.
+  const leaveSignUp = () => {
+    backToCredentials();
+    const rest = new URLSearchParams(location.search);
+    rest.delete('error');
+    rest.delete('social');
+    const search = rest.toString();
+    navigate(
+      { pathname: location.pathname, search: search ? `?${search}` : '', hash: location.hash },
+      { replace: true, state: location.state },
+    );
+  };
+
+  const handleSignUpEnded = () => {
+    leaveSignUp();
+    setErrorKey(t('Auth.PROVIDER_SIGNUP_ENDED'));
+  };
+
+  const handlePageProviderLogin = async (provider) => {
+    clearMessages();
+    setProviderTransition(provider);
+    try {
+      await startSocialLogin(provider);
+    } catch (err) {
+      setProviderTransition('');
+      setErrorKey(resolveErrorText(i18n, err, 'Auth.SOCIAL_LOGIN_FAILED'));
+    }
   };
 
   // Embedded provider entry: the validated continuation becomes the callback URL
-  // (no continuation -> `startSocialLogin`'s own `/login` default). The page keeps
-  // its existing call unchanged.
+  // (no continuation -> `startSocialLogin`'s own `/login` default).
   const handleProviderLogin = async (provider) => {
-    setErrorKey(null);
+    clearMessages();
     setProviderTransition(provider);
     const callbackUrl = sanitizeContinuation(continuation);
     try {
@@ -274,99 +330,119 @@ export function LoginFlow({
   const socialLoginEnabled = Boolean(authMethods?.social_login) && socialProviders.length > 0
     && (pageMode || showProviders);
   const passkeyLoginEnabled = Boolean(authMethods?.passkey_login);
-  const signupModes = Array.isArray(authMethods?.signup_modes)
-    ? authMethods.signup_modes.filter(Boolean)
-    : [];
-  const signupEnabled = signupModes.length > 0 || Boolean(authMethods?.signup);
   const passwordResetEnabled = Boolean(authMethods?.password_reset);
   const twoFactorRequired = Boolean(authMethods?.two_factor_required)
     || Number(authMethods?.required_auth_factor_count || 1) >= 2;
 
-  const pageSignUp = signupEnabled ? () => navigate('/signup') : null;
   const pageForgotPassword = passwordResetEnabled ? () => navigate('/reset-request-password') : null;
+
+  // What a person without an account can do. An embedding host decides itself by passing `onSignUp`.
+  const signUp = pageMode
+    ? (canRegisterWithoutLink(authMethods) ? () => navigate('/signup') : null)
+    : (onSignUp || null);
+  let foot = null;
+  if (signUp) {
+    foot = (
+      <AuthFootAction
+        text={t('Auth.NO_ACCOUNT_YET')}
+        action={t('Auth.LOGIN_SIGNUP_BUTTON')}
+        onClick={signUp}
+        disabled={submitting || Boolean(providerTransition)}
+      />
+    );
+  } else if (pageMode) {
+    foot = <AuthFootAction text={t('Auth.NO_ACCOUNT_BY_INVITATION')} />;
+  }
+
+  const errorMessage = errorKey
+    || (returnCode ? providerReturnMessage(t, returnCode, socialProviders) : null);
+  const savedKey = PASSWORD_SAVED_KEYS[location.state?.passwordSaved];
 
   // --- Render ---
 
-  const content = (
-    <>
-      {errorKey && (
-        <Alert severity="error" sx={LOGIN_PAGE_ALERT_SX}>
-          {errorKey}
-        </Alert>
-      )}
+  let view;
+  if (step === 'google') {
+    view = (
+      <GoogleSignUp
+        frame={Frame}
+        onSignedIn={(newUser) => handleLoginSuccess(newUser)}
+        onEnded={handleSignUpEnded}
+        onLeave={leaveSignUp}
+      />
+    );
+  } else if (step === 'mfa' && mfaState) {
+    view = (
+      <MfaLoginComponent
+        frame={Frame}
+        availableTypes={mfaState.availableTypes}
+        identifier={mfaState.identifier}
+        onSuccess={handleMfaSuccess}
+        onCancel={backToCredentials}
+      />
+    );
+  } else {
+    view = (
+      <Frame title={t('Auth.PAGE_LOGIN_TITLE')} foot={foot}>
+        {errorMessage && <Alert id={errorId} severity="error">{errorMessage}</Alert>}
 
-      {!pageMode && providerTransition && (
-        <Alert severity="info" sx={LOGIN_PAGE_ALERT_SX}>
-          {t('Auth.PROVIDER_TRANSITION', { provider: PROVIDER_NAMES[providerTransition] || providerTransition })}
-        </Alert>
-      )}
+        {savedKey && !errorMessage && <Alert severity="success" role="status">{t(savedKey)}</Alert>}
 
-      {recoveryFetching && !errorKey && (
-        <Alert severity="info" sx={LOGIN_PAGE_ALERT_SX}>
-          {t('Auth.RECOVERY_LINK_VALIDATING', 'Validating recovery link…')}
-        </Alert>
-      )}
+        {!pageMode && providerTransition && (
+          <Alert severity="info">
+            {t('Auth.PROVIDER_TRANSITION', { provider: PROVIDER_NAMES[providerTransition] || providerTransition })}
+          </Alert>
+        )}
 
-      {recoveryToken && !errorKey && (
-        <Alert severity="info" sx={LOGIN_PAGE_ALERT_SX}>
-          {t('Auth.RECOVERY_LOGIN_WARNING', 'Recovery link validated. Please enter your password.')}
-        </Alert>
-      )}
+        {recoveryFetching && !errorMessage && (
+          <Alert severity="info">
+            {t('Auth.RECOVERY_LINK_VALIDATING', 'Validating recovery link…')}
+          </Alert>
+        )}
 
-      {pageMode && twoFactorRequired && !recoveryToken && !recoveryFetching && (
-        <Alert severity="info" sx={LOGIN_PAGE_ALERT_SX}>
-          {t('Auth.TWO_FACTOR_REQUIRED_HINT', 'This app requires two authentication factors for full access.')}
-        </Alert>
-      )}
+        {recoveryToken && !errorMessage && (
+          <Alert severity="info">
+            {t('Auth.RECOVERY_LOGIN_WARNING', 'Recovery link validated. Please enter your password.')}
+          </Alert>
+        )}
 
-      {step === 'credentials' && (
+        {pageMode && twoFactorRequired && !recoveryToken && !recoveryFetching && (
+          <Alert severity="info">
+            {t('Auth.TWO_FACTOR_REQUIRED_HINT', 'This app requires two authentication factors for full access.')}
+          </Alert>
+        )}
+
         <LoginForm
           onSubmit={passwordLoginEnabled ? handleSubmitCredentials : null}
           onForgotPassword={pageMode ? pageForgotPassword : (onForgotPassword || null)}
           onSocialLogin={socialLoginEnabled
-            ? (pageMode ? (provider) => startSocialLogin(provider) : handleProviderLogin)
+            ? (pageMode ? handlePageProviderLogin : handleProviderLogin)
             : null}
           socialProviders={socialProviders}
           onPasskeyLogin={passkeyLoginEnabled ? handlePasskeyLoginInitial : null}
-          onSignUp={pageMode ? pageSignUp : (onSignUp || null)}
+          invalid={rejected}
+          errorId={errorId}
           // Block submit while the handoff is in flight so the user does not
           // race the recovery-token fetch with a normal password POST.
           disabled={submitting || recoveryFetching || Boolean(providerTransition)}
-          initialIdentifier={recoveryEmail}
+          initialIdentifier={recoveryEmail || location.state?.email || ''}
         />
-      )}
-
-      {step === 'mfa' && mfaState && (
-        <Box>
-          <MfaLoginComponent
-            availableTypes={mfaState.availableTypes}
-            identifier={mfaState.identifier}
-            onSuccess={handleMfaSuccess}
-            onCancel={handleMfaCancel}
-          />
-        </Box>
-      )}
-    </>
-  );
-
-  if (!pageMode) {
-    return <Box sx={{ width: '100%' }}>{content}</Box>;
+      </Frame>
+    );
   }
 
+  if (!pageMode) return view;
+
   return (
-    <NarrowPage
-      title={t('Auth.PAGE_LOGIN_TITLE')}
-      subtitle={t('Auth.PAGE_LOGIN_SUBTITLE')}
-    >
+    <>
       <title>{`${t('App.NAME')} – ${t('Auth.PAGE_LOGIN_TITLE')}`}</title>
-      {content}
-    </NarrowPage>
+      {view}
+    </>
   );
 }
 
 /**
  * Embeddable login for a host flow such as a setup wizard (requires no new DCM
- * version). Same controller as LoginPage, rendered without page framing, with the
+ * version). Same controller as LoginPage, rendered without card and title, with the
  * MFA step inline.
  *
  * Props:
@@ -379,8 +455,9 @@ export function LoginFlow({
  * - `onSignUp`, `onForgotPassword`: optional handlers; the buttons are hidden
  *   without them.
  * - `showProviders` (default true): Google/Microsoft entry when the app enables it.
- * A provider callback that returns with `?error=` or `?social=` shows the existing
- * failure message and the provider choice again.
+ * A provider callback that returns with `?error=` or `?social=` shows the reason
+ * and the provider choice again; `?error=signup_available` asks whether to open an
+ * account (not with `showProviders={false}`).
  */
 export function LoginContent({ continuation, onSuccess, onSignUp, onForgotPassword, showProviders = true }) {
   return (

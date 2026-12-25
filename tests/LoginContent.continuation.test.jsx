@@ -45,7 +45,6 @@ vi.mock('../src/components/LoginForm', () => ({
       {props.onSocialLogin && (
         <button type="button" onClick={() => props.onSocialLogin('google')}>provider-google</button>
       )}
-      {props.onSignUp && <button type="button" onClick={props.onSignUp}>sign-up</button>}
     </div>
   ),
 }));
@@ -137,7 +136,7 @@ describe('LoginContent continuation', () => {
     mocks.location.search = '?error=access_denied';
     const { onSuccess } = renderLogin();
 
-    await waitFor(() => expect(screen.getByText('Auth.SOCIAL_LOGIN_FAILED')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Auth.SOCIAL_RETURN_FAILED:Google')).toBeTruthy());
     expect(onSuccess).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('provider-google'));
     await waitFor(() => expect(mocks.startSocialLogin).toHaveBeenCalledTimes(1));
@@ -191,8 +190,7 @@ describe('LoginContent continuation', () => {
       </AuthContext.Provider>,
     );
 
-    fireEvent.change(screen.getByLabelText(/Auth.NEW_PASSWORD_LABEL/), { target: { value: 'StrongPass123' } });
-    fireEvent.change(screen.getByLabelText(/Auth.PASSWORD_CONFIRM_LABEL/), { target: { value: 'StrongPass123' } });
+    fireEvent.change(screen.getByLabelText(/Auth.LOGIN_PASSWORD_LABEL/, { selector: 'input' }), { target: { value: 'StrongPass123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_CONFIRM_SUBMIT' }));
     await waitFor(() => expect(screen.getByText('submit-login')).toBeTruthy());
     expect(login).not.toHaveBeenCalled();
@@ -205,12 +203,12 @@ describe('LoginContent continuation', () => {
     mocks.location.hash = '#recovery=ok';
     renderLogin();
     expect(mocks.fetchRecoverySessionToken).not.toHaveBeenCalled();
-    expect(screen.queryByText('sign-up')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Auth.LOGIN_SIGNUP_BUTTON' })).toBeNull();
     cleanup();
 
     const onSignUp = vi.fn();
     renderLogin({ onSignUp });
-    fireEvent.click(screen.getByText('sign-up'));
+    fireEvent.click(screen.getByRole('button', { name: 'Auth.LOGIN_SIGNUP_BUTTON' }));
     expect(onSignUp).toHaveBeenCalledTimes(1);
   });
 });

@@ -58,24 +58,22 @@ describe('SignUpPage Turnstile integration', () => {
     delete window.turnstile;
   });
 
-  it('renders only for open and email-domain signup modes when the site key is present', async () => {
-    renderSignUp({
-      signupModes: ['self_signup_open', 'self_signup_access_code', 'self_signup_email_domain'],
-      siteKey: 'site-key',
-    });
+  it('renders for open and email-domain registration, not once an access code is asked for', async () => {
+    renderSignUp({ signupModes: ['self_signup_open', 'self_signup_access_code'], siteKey: 'site-key' });
 
     await waitFor(() => expect(screen.getByTestId('turnstile-widget')).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: 'self_signup_access_code' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_HAVE_ACCESS_CODE' }));
     expect(screen.queryByTestId('turnstile-widget')).toBeNull();
+    cleanup();
 
-    fireEvent.click(screen.getByRole('button', { name: 'self_signup_email_domain' }));
+    renderSignUp({ signupModes: ['self_signup_email_domain'], siteKey: 'site-key' });
     await waitFor(() => expect(screen.getByTestId('turnstile-widget')).toBeTruthy());
   });
 
   it('explains that signup is closed and omits the form when no signup modes are available', () => {
     renderSignUp({ signup: false, signupModes: [] });
 
-    expect(screen.getByText('Self sign-up is currently disabled.')).toBeTruthy();
+    expect(screen.getByText('Auth.SIGNUP_NEEDS_INVITATION')).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: /Auth\.EMAIL_LABEL/ })).toBeNull();
     expect(screen.queryByRole('textbox', { name: /Auth\.ACCESS_CODE_LABEL/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Auth.SIGNUP_SUBMIT' })).toBeNull();
@@ -93,7 +91,7 @@ describe('SignUpPage Turnstile integration', () => {
       target: { value: 'ada@example.com' },
     });
 
-    const submit = screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT_OPEN' });
+    const submit = screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT' });
     expect(submit.disabled).toBe(true);
 
     await act(async () => {
@@ -124,10 +122,10 @@ describe('SignUpPage Turnstile integration', () => {
       window.turnstile.render.mock.calls[0][1].callback('turnstile-token');
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT_OPEN' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT' }));
 
     await waitFor(() => expect(window.turnstile.reset).toHaveBeenCalledWith('widget-id'));
-    expect(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT_OPEN' }).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT' }).disabled).toBe(true);
   });
 
   it('resets the widget and gates submission when its token expires', async () => {
@@ -137,14 +135,14 @@ describe('SignUpPage Turnstile integration', () => {
     await act(async () => {
       window.turnstile.render.mock.calls[0][1].callback('turnstile-token');
     });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT_OPEN' }).disabled).toBe(false));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT' }).disabled).toBe(false));
 
     await act(async () => {
       window.turnstile.render.mock.calls[0][1]['expired-callback']();
     });
 
     expect(window.turnstile.reset).toHaveBeenCalledWith('widget-id');
-    expect(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT_OPEN' }).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT' }).disabled).toBe(true);
   });
 
   it.each([
@@ -153,8 +151,11 @@ describe('SignUpPage Turnstile integration', () => {
     ['self_signup_open', ''],
   ])('does not render for %s without an eligible key/mode combination', async (mode, siteKey) => {
     renderSignUp({ signupModes: [mode], siteKey });
+    // A widget would be rendered by an effect: let those run before saying that there is none.
+    await act(async () => {});
 
-    await waitFor(() => expect(screen.getByRole('button', { name: mode === 'self_signup_open' ? 'Auth.SIGNUP_SUBMIT_OPEN' : 'Auth.SIGNUP_SUBMIT' })).toBeTruthy());
+    // Without a link, a registration by QR code alone has no form at all.
+    expect(screen.queryAllByRole('button', { name: 'Auth.SIGNUP_SUBMIT' })).toHaveLength(mode === 'self_signup_qr' ? 0 : 1);
     expect(screen.queryByTestId('turnstile-widget')).toBeNull();
     expect(window.turnstile.render).not.toHaveBeenCalled();
   });
@@ -179,7 +180,7 @@ describe('SignUpPage — success message reflects the backend response, not a ha
         target: { value: 'some-code' },
       });
     }
-    fireEvent.click(screen.getByRole('button', { name: mode === 'self_signup_open' ? 'Auth.SIGNUP_SUBMIT_OPEN' : 'Auth.SIGNUP_SUBMIT' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Auth.SIGNUP_SUBMIT' }));
     await waitFor(() => expect(authApi.submitRegistrationRequest).toHaveBeenCalled());
   }
 

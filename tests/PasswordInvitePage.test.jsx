@@ -15,18 +15,14 @@ vi.mock('react-i18next', () => {
     'Auth.PAGE_INVITE_TITLE': 'Set password',
     'Auth.PAGE_INVITE_SUBTITLE': 'Choose a password.',
     'Auth.PAGE_RESET_PASSWORD_TITLE': 'Reset password',
-    'Auth.PAGE_RESET_PASSWORD_SUBTITLE': 'Choose a new password.',
     'Auth.PAGE_CHECKING_LINK_TITLE': 'Checking link',
     'Auth.PAGE_CHECKING_LINK_TEXT': 'Checking…',
     'Auth.RESET_LINK_INVALID': 'The link is invalid or expired.',
-    'Auth.RESET_PASSWORD_SUCCESS_INVITE': 'Password set successfully.',
-    'Auth.RESET_PASSWORD_SUCCESS_RESET': 'Password changed successfully.',
-    'Auth.SIGNUP_GO_TO_LOGIN': 'Go to login',
+    'Auth.LOGIN_PASSWORD_LABEL': 'Password',
     'Auth.NEW_PASSWORD_LABEL': 'New password',
-    'Auth.PASSWORD_CONFIRM_LABEL': 'Confirm password',
-    'Auth.PASSWORD_RULES_HINT': 'Password rules',
-    'Auth.PASSWORD_SET_BUTTON': 'Set password',
-    'Auth.PASSWORD_SET_BUTTON_LOADING': 'Setting password…',
+    'Auth.OPEN_ACCOUNT': 'Open account',
+    'Auth.SAVE_PASSWORD': 'Save password',
+    'Auth.SEND_NEW_LINK': 'Send a new link',
   };
   const t = (key, fallback) => KEYS[key] ?? (typeof fallback === 'string' ? fallback : key);
   return {
@@ -41,7 +37,21 @@ vi.mock('react-i18next', () => {
 
 function LocationProbe() {
   const location = useLocation();
-  return <output data-testid="pathname">{location.pathname}</output>;
+  return (
+    <>
+      <output data-testid="pathname">{location.pathname}</output>
+      <output data-testid="search">{location.search}</output>
+      <output data-testid="state">{JSON.stringify(location.state)}</output>
+    </>
+  );
+}
+
+const pathname = () => screen.getByTestId('pathname').textContent;
+const passwordFields = () => [...screen.queryAllByLabelText('Password'), ...screen.queryAllByLabelText('New password')];
+
+function enterPassword(label, password, button) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value: password } });
+  fireEvent.click(screen.getByRole('button', { name: button }));
 }
 
 function renderPage(route = '/invite/uid/token') {
@@ -79,17 +89,14 @@ describe('PasswordInvitePage auth flow', () => {
       .mockResolvedValueOnce({});
 
     renderPage();
-    await waitFor(() => expect(screen.getByLabelText('New password')).toBeTruthy());
-
-    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'password123' } });
-    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'password123' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Set password' }));
+    await screen.findByLabelText('Password');
+    enterPassword('Password', 'password123', 'Open account');
 
     await waitFor(() => expect(screen.getByText('This password is too common.')).toBeTruthy());
-    expect(screen.getByLabelText('New password')).toBeTruthy();
+    expect(screen.getByLabelText('Password')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Set password' }));
-    await waitFor(() => expect(screen.getByText('Password set successfully.')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Open account' }));
+    await waitFor(() => expect(pathname()).toBe('/login'));
     expect(authApi.setNewPassword).toHaveBeenCalledTimes(2);
   });
 
@@ -101,24 +108,21 @@ describe('PasswordInvitePage auth flow', () => {
     authApi.setNewPassword.mockRejectedValueOnce({ code: 'Auth.RESET_LINK_INVALID' });
 
     renderPage();
-    await waitFor(() => expect(screen.getByLabelText('New password')).toBeTruthy());
-
-    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'password123' } });
-    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'password123' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Set password' }));
+    await screen.findByLabelText('Password');
+    enterPassword('Password', 'password123', 'Open account');
 
     await waitFor(() => expect(screen.getByText('The link is invalid or expired.')).toBeTruthy());
-    expect(screen.queryByLabelText('New password')).toBeNull();
+    expect(passwordFields()).toHaveLength(0);
   });
 
-  it('shows the invalid-link state without a password form when token verification fails', async () => {
+  it('shows the invalid-link state with a new link on offer when token verification fails', async () => {
     authApi.verifyResetToken.mockRejectedValue({ code: 'Auth.RESET_LINK_INVALID' });
 
     renderPage();
 
     await waitFor(() => expect(screen.getByText('The link is invalid or expired.')).toBeTruthy());
-    expect(screen.queryByLabelText('New password')).toBeNull();
-    expect(screen.queryByLabelText('Confirm password')).toBeNull();
+    expect(passwordFields()).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Send a new link' })).toBeTruthy();
   });
 
   it('verifies a well-formed link with the unchanged arguments', async () => {
@@ -131,7 +135,7 @@ describe('PasswordInvitePage auth flow', () => {
   it('verifies a well-formed invite link with the unchanged arguments', async () => {
     renderPage('/invite/MQ_a-b/c1x2-0123abcdef');
 
-    await waitFor(() => expect(screen.getByLabelText('New password')).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText('Password')).toBeTruthy());
     expect(authApi.verifyResetToken).toHaveBeenCalledWith('MQ_a-b', 'c1x2-0123abcdef');
   });
 
@@ -144,26 +148,36 @@ describe('PasswordInvitePage auth flow', () => {
     renderPage(route);
 
     await waitFor(() => expect(screen.getByText('The link is invalid or expired.')).toBeTruthy());
-    expect(screen.queryByLabelText('New password')).toBeNull();
+    expect(passwordFields()).toHaveLength(0);
     expect(authApi.verifyResetToken).not.toHaveBeenCalled();
     expect(authApi.setNewPassword).not.toHaveBeenCalled();
   });
 
-  it('shows confirmation and waits for an explicit login action after success', async () => {
+  it('leads to the sign-in page after saving, with the message and the address', async () => {
+    authApi.verifyResetToken.mockResolvedValue({ email: 'ada@example.test' });
     authApi.setNewPassword.mockResolvedValue({});
 
     renderPage('/reset/uid/token?next=/account');
-    await waitFor(() => expect(screen.getByLabelText('New password')).toBeTruthy());
+    await screen.findByLabelText('New password');
+    enterPassword('New password', 'new-password', 'Save password');
 
-    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'new-password' } });
-    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'new-password' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Set password' }));
+    await waitFor(() => expect(pathname()).toBe('/login'));
+    expect(JSON.parse(screen.getByTestId('state').textContent))
+      .toEqual({ passwordSaved: 'reset', email: 'ada@example.test' });
+  });
 
-    await waitFor(() => expect(screen.getByText('Password changed successfully.')).toBeTruthy());
-    expect(screen.getByRole('button', { name: 'Go to login' })).toBeTruthy();
-    expect(screen.getByTestId('pathname').textContent).toBe('/reset/uid/token');
+  it.each([
+    ['keeps a path of this app', '/account', '?next=%2Faccount'],
+    ['drops a protocol-relative address', '//evil.com', ''],
+    ['drops a backslash address', '/\\evil.com', ''],
+  ])('%s given as next', async (_label, next, search) => {
+    authApi.setNewPassword.mockResolvedValue({});
 
-    fireEvent.click(screen.getByRole('button', { name: 'Go to login' }));
-    await waitFor(() => expect(screen.getByTestId('pathname').textContent).toBe('/login'));
+    renderPage(`/reset/uid/token?next=${next}`);
+    await screen.findByLabelText('New password');
+    enterPassword('New password', 'new-password', 'Save password');
+
+    await waitFor(() => expect(pathname()).toBe('/login'));
+    expect(screen.getByTestId('search').textContent).toBe(search);
   });
 });

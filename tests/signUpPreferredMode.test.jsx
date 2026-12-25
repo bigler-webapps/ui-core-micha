@@ -61,54 +61,39 @@ function renderPage(props = {}) {
   );
 }
 
+const codeField = () => screen.queryByRole('textbox', { name: /Access code/ });
+
 describe('signup preferred mode and submit labels', () => {
-  it('puts an available preferred mode first and selects it', () => {
-    renderContent({ preferredSignupMode: 'self_signup_open' });
+  it('shows the access code field right away when the code is preferred', () => {
+    renderContent({ preferredSignupMode: 'self_signup_access_code' });
 
-    const buttons = screen.getAllByRole('button');
-    expect(buttons[0].textContent).toBe('Direct sign-up');
-    expect(buttons[0].className).toContain('contained');
-    expect(screen.queryByLabelText('With access code')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Create account' })).toBeTruthy();
+    expect(codeField()).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'I have an access code' })).toBeNull();
   });
 
-  it('ignores a preferred mode the server does not offer', () => {
-    renderContent({ preferredSignupMode: 'self_signup_qr' });
+  it.each([undefined, 'self_signup_open', 'self_signup_qr'])(
+    'asks for the address only, with the code one press away, for the preference %j',
+    (preferredSignupMode) => {
+      renderContent({ preferredSignupMode });
 
-    const buttons = screen.getAllByRole('button');
-    expect(buttons[0].textContent).toBe('With access code');
-    expect(buttons[0].className).toContain('contained');
-    expect(screen.queryByRole('button', { name: 'QR registration' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Request invitation' })).toBeTruthy();
-  });
-
-  it('keeps server order without the preferred mode prop', () => {
-    renderContent();
-
-    expect(screen.getAllByRole('button')[0].textContent).toBe('With access code');
-    expect(screen.getByRole('button', { name: 'Request invitation' })).toBeTruthy();
-  });
-
-  it('uses the invitation label for access-code signup', () => {
-    renderContent();
-
-    expect(screen.getByRole('button', { name: 'Request invitation' })).toBeTruthy();
-  });
+      expect(codeField()).toBeNull();
+      expect(screen.getByRole('button', { name: 'I have an access code' })).toBeTruthy();
+    },
+  );
 
   it.each([
-    ['de', 'Konto anlegen'],
-    ['en', 'Create account'],
-  ])('resolves the open signup label from shared i18n in %s', (language, label) => {
-    renderContent({ preferredSignupMode: 'self_signup_open' }, language);
+    ['de', 'Weiter'],
+    ['en', 'Continue'],
+  ])('resolves the submit label from shared i18n in %s', (language, label) => {
+    renderContent({}, language);
 
     expect(screen.getByRole('button', { name: label })).toBeTruthy();
   });
 
-  it('passes the preferred mode through SignUpPage and shows its matching subtitle initially', () => {
-    renderPage({ preferredSignupMode: 'self_signup_open' });
+  it('passes the preferred mode through SignUpPage', () => {
+    renderPage({ preferredSignupMode: 'self_signup_access_code' });
 
-    expect(screen.getAllByRole('button')[0].textContent).toBe('Direct sign-up');
-    expect(screen.getByText('Enter your email address to sign up directly.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Create account' })).toBeTruthy();
+    expect(codeField()).toBeTruthy();
+    expect(screen.getByText('We send you a link to confirm your address.')).toBeTruthy();
   });
 });

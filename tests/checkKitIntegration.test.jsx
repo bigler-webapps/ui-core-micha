@@ -2,7 +2,7 @@
 import React from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import i18next from 'i18next';
-import { I18nextProvider } from 'react-i18next';
+import { I18nextProvider, useTranslation } from 'react-i18next';
 
 import apiClient from '../src/auth/apiClient';
 import { AuthContext } from '../src/auth/AuthContext';
@@ -78,15 +78,15 @@ describe('checkKitIntegration', () => {
   });
 
   it('does not flag a legitimate short lowercase translated word as a raw backend code', async () => {
-    // Auth.LOGIN_OR's German value is literally "oder" -- all-lowercase, no
-    // spaces, length 4 -- the exact shape a naive raw-code heuristic would
-    // false-positive on. Render LoginForm's sign-up/forgot-password divider
-    // (onSignUp truthy) in German to actually exercise that rendered text.
+    // Auth.SIGNUP_ENDINGS_OR's German value is literally "oder" -- all-lowercase,
+    // no spaces, length 4 -- the exact shape a naive raw-code heuristic would
+    // false-positive on. Render the word on its own, in German.
     await i18next.changeLanguage('de');
+    const Joiner = () => <p>{useTranslation().t('Auth.SIGNUP_ENDINGS_OR')}</p>;
     const { findings } = await checkKitIntegration({
       i18n: i18next,
-      wrapper: makeWrapper(i18next, { ...authMethods, signup: true, signup_modes: ['self_signup_open'] }),
-      pages: [LoginPage],
+      wrapper: makeWrapper(i18next),
+      pages: [Joiner],
     });
 
     expect(findings).toEqual([]);
