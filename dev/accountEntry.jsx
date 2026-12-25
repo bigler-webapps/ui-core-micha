@@ -1,6 +1,7 @@
 // "My account" (UCM-AUTH-21): the real page in informal German against the harness transport. Open
 // `?fixture=<scene>#account-self` with start, angaben, ohnepw, einrichten, codes, passkeys, verbunden or
-// datenschutz.
+// datenschutz, or with a state of "Konto löschen" (UCM-AUTH-25): loeschen, loeschenoffen, loeschencode,
+// loeschenfalsch, loeschencodefalsch, loeschengesperrt, loeschenohnemail, loeschengoogle or loeschenbestaetigt.
 import { useEffect, useMemo, useState } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -11,7 +12,9 @@ import { MyAccountPage } from '../src/account/MyAccountPage';
 import { AuthContext } from '../src/auth/AuthContext';
 import { createUiCoreTranslations } from '../src/i18n/uiCoreTranslations';
 import { PrivacyProvider } from '../src/privacy/PrivacyProvider';
-import { accountHarnessUser, enableAccountHarness } from './accountMock';
+import {
+  DELETION_CODE, DELETION_WRONG_PASSWORD, accountHarnessUser, enableAccountHarness,
+} from './accountMock';
 
 const translations = createUiCoreTranslations({ germanVariant: 'informal' });
 const accountI18n = i18next.createInstance();
@@ -43,6 +46,35 @@ const SCENE_ROWS = {
   verbunden: 'connections',
   datenschutz: 'privacy',
 };
+
+// The states of "Konto löschen" and what a person does in the open row to get there:
+// `[selector, text]` types, `[selector]` presses.
+const SEND_CODE = ['button'];
+const deleteWith = (password, code) => [
+  SEND_CODE,
+  ['input[autocomplete="current-password"]', password],
+  ['input[autocomplete="one-time-code"]', code],
+  ['button[type="submit"]'],
+];
+const DELETION_SCENES = {
+  loeschen: [],
+  loeschenoffen: [],
+  loeschencode: [SEND_CODE],
+  loeschenfalsch: deleteWith(DELETION_WRONG_PASSWORD, DELETION_CODE),
+  loeschencodefalsch: deleteWith('ein-passwort', '000000'),
+  loeschengesperrt: [],
+  loeschenohnemail: [],
+  loeschengoogle: [],
+  loeschenbestaetigt: [],
+};
+// Both without a password.
+const GOOGLE_SCENES = ['loeschengoogle', 'loeschenbestaetigt'];
+
+function sceneUser(scene) {
+  if (scene === 'ohnepw' || GOOGLE_SCENES.includes(scene)) return { ...accountHarnessUser, has_password: false };
+  if (scene === 'loeschenohnemail') return { ...accountHarnessUser, email: '' };
+  return accountHarnessUser;
+}
 
 const APP_ROWS = [{ key: 'departments', label: 'Meine Ressorts', state: 'JG', to: '/departments' }];
 const NOTIFICATIONS = {
@@ -90,23 +122,59 @@ function useSceneSteps(scene) {
   }, [scene]);
 }
 
+// Acts in the open row "Konto löschen" like a person, then brings it into view: it is the last one of its box.
+function useDeletionScene(scene) {
+  useEffect(() => {
+    const steps = DELETION_SCENES[scene];
+    if (!steps) return undefined;
+    const label = accountI18n.t('MyAccount.ROW_DELETE');
+    let index = 0;
+    const timer = window.setInterval(() => {
+      const region = document.querySelector(`[role="region"][aria-label="${label}"]`);
+      if (!region || region.querySelector('[role="progressbar"]')) return;
+      if (index < steps.length) {
+        const [selector, text] = steps[index];
+        const element = region.querySelector(selector);
+        if (!element || element.disabled) return;
+        if (text === undefined) element.click();
+        else setInputValue(element, text);
+        index += 1;
+        return;
+      }
+      region.parentElement.scrollIntoView({ block: 'start' });
+      window.clearInterval(timer);
+    }, 50);
+    return () => window.clearInterval(timer);
+  }, [scene]);
+}
+
 export default function AccountSelfEntry() {
-  // Before the first request of the page.
-  useState(enableAccountHarness);
   const [scene] = useState(() => new URLSearchParams(window.location.search).get('fixture') || 'start');
-  // `ohnepw`: the account was opened with Google and has no password yet.
-  const [user, setUser] = useState(() => (
-    scene === 'ohnepw' ? { ...accountHarnessUser, has_password: false } : accountHarnessUser
-  ));
+  // Before the first request of the page.
+  useState(() => {
+    enableAccountHarness(scene);
+    // `loeschenbestaetigt`: the person comes back from confirming with Google, as the page itself noted it.
+    if (scene === 'loeschenbestaetigt') {
+      window.sessionStorage.setItem(
+        'ui-core:account-deletion-confirm',
+        JSON.stringify({ provider: 'google', identity: accountHarnessUser.id }),
+      );
+    }
+  });
+  // `ohnepw` and the Google scenes: the account was opened with Google and has no password yet.
+  const [user, setUser] = useState(() => sceneUser(scene));
   const navigate = useNavigate();
 
   useEffect(() => {
-    const row = SCENE_ROWS[scene];
-    if (row) navigate({ search: `?row=${row}` }, { replace: true });
+    let row = SCENE_ROWS[scene];
+    if (DELETION_SCENES[scene]) row = 'delete-account';
+    const confirm = scene === 'loeschenbestaetigt' ? '&confirm=google' : '';
+    if (row) navigate({ search: `?row=${row}${confirm}` }, { replace: true });
     // Only on arrival; afterwards the rows are used by hand.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene]);
   useSceneSteps(scene);
+  useDeletionScene(scene);
 
   const auth = useMemo(() => ({
     user,
@@ -114,6 +182,7 @@ export default function AccountSelfEntry() {
     loading: false,
     login: (next) => setUser((previous) => ({ ...previous, ...next })),
     refreshUser: async () => {},
+    logout: async () => setUser(null),
   }), [user]);
 
   return (

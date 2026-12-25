@@ -16,7 +16,8 @@ const PAGE_SX = {
   width: '100%',
   boxSizing: 'border-box',
   px: 2,
-  pt: { xs: 3.5, sm: 7 },
+  // On a phone the logo stands 32 px below the upper edge: these 20 px and the 12 px of the card.
+  pt: { xs: 2.5, sm: 7 },
   pb: { xs: 4, sm: 5 },
 };
 
@@ -28,7 +29,8 @@ const CARD_SX = {
   border: { sm: 1 },
   borderColor: { sm: 'divider' },
   borderRadius: { sm: '12px' },
-  px: { xs: 1.5, sm: 4 },
+  // 24 px from the edge of a phone: the 16 px of the page and these 8 px.
+  px: { xs: 1, sm: 4 },
   pt: { xs: 1.5, sm: 4 },
   pb: { xs: 1.5, sm: 3.5 },
 };
@@ -62,7 +64,7 @@ export function AuthCard({ title, lead, children, foot }) {
       <Box sx={CARD_SX}>
         <Box sx={{ textAlign: 'center', mb: 2.5 }}>
           <AuthLogo />
-          <Typography variant="h5" component="h1">{title}</Typography>
+          <Typography variant="h4" component="h1">{title}</Typography>
           {lead && <Typography color="text.secondary" sx={{ mt: 1, overflowWrap: 'anywhere' }}>{lead}</Typography>}
         </Box>
         <Stack spacing={2}>{children}</Stack>

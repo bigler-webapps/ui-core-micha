@@ -67,6 +67,8 @@ export const messagingTranslations = {
   'MessagingThread.HIDE_REPLIES': { de: 'Antworten ausblenden', en: 'Hide replies', fr: 'Masquer les réponses', sw: 'Ficha majibu' },
   'MessagingThread.UNREAD_REPLIES': { de: 'Ungelesene Antworten', en: 'Unread replies', fr: 'Réponses non lues', sw: 'Majibu ambayo hayajasomwa' },
   'MessagingThread.UNKNOWN_SENDER': { de: 'Unbekannte Person', en: 'Unknown person', fr: 'Personne inconnue', sw: 'Mtu asiyejulikana' },
+  'MessagingThread.DELETED_ACCOUNT': { de: 'Gelöschtes Konto', en: 'Deleted account', fr: 'Compte supprimé', sw: 'Akaunti iliyofutwa' },
+  'Messaging.ACCOUNT_DELETED': { de: 'Dieses Konto gibt es nicht mehr.', en: 'This account no longer exists.', fr: 'Ce compte n’existe plus.', sw: 'Akaunti hii haipo tena.' },
   'MessagingThread.QUOTE_ATTACHMENT': { de: 'Anhang', en: 'Attachment', fr: 'Pièce jointe', sw: 'Kiambatisho' },
   'MessagingThread.TODAY': { de: 'Heute', en: 'Today', fr: 'Aujourd’hui', sw: 'Leo' },
   'MessagingThread.YESTERDAY': { de: 'Gestern', en: 'Yesterday', fr: 'Hier', sw: 'Jana' },

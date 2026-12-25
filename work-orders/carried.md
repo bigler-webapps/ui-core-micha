@@ -61,8 +61,6 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-22 | UCM-AUTH-21 | src/i18n/authTranslations.ts | The MyAccount texts (about 750 lines) were appended to an already oversized auth bundle; move them into a module of their own. | nit |
 | 2026-12-22 | UCM-AUTH-21 | tests/myAccountSignIn.test.jsx | The file is well over 400 lines and covers five topics; split it by topic. | nit |
 | 2026-12-22 | UCM-AUTH-21 | src/account/AccountPasskeySettings.jsx, src/account/AccountConnectionSettings.jsx, src/account/AccountTwoFactorSettings.jsx | Keyboard focus falls to the page body after a confirmed destructive step and after leaving the setup steps. | nit |
-| 2026-12-22 | UCM-AUTH-21 | src/account/MyAccountPage.jsx, src/account/AccountRows.jsx | The open profile row is a region named like the section around it, giving two identically named landmarks. | nit |
-| 2026-12-22 | UCM-AUTH-21 | src/account/MyAccountPage.jsx | At 375 px a long e-mail address or name in the profile header is cut off and cannot be read anywhere on the page. | nit |
 | 2026-12-22 | UCM-AUTH-21 | src/account/AccountPasswordSettings.jsx | The show/hide password icon buttons have an accessible name but no tooltip. | nit |
 | 2026-12-22 | UCM-AUTH-21 | src/account/AccountPrivacySettings.jsx | Arrow keys with Alt or Meta are swallowed while a privacy radio has focus, so Alt+Left does not go back there. | nit |
 | 2026-12-22 | UCM-AUTH-23 | tests/accessCodesAndQr.test.jsx | No test shows that qrRuleContent or supportedRegistrationRules restrict the ways in the invitation panel. | defect |
@@ -140,12 +138,11 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-25 | UCM-AUTH-20 | src/components/LoginContent.jsx | The file is about 470 lines, over the guideline of about 400. | nit |
 | 2026-12-25 | UCM-AUTH-20 | src/components/SignUpContent.jsx | After opening the access code field there is no way back to registering without a code except reloading (the prototype has none either). | nit |
 | 2026-12-25 | UCM-AUTH-20 | src/components/SignupConfirmContent.jsx | The set of refusals that mean a dead registration link is written twice (here and in SignUpContent.jsx); it belongs in utils/signupRules.js. | nit |
-| 2026-12-25 | UCM-AUTH-26 | src/layout/AuthCard.jsx | Prototype difference: the page title is 20 px (26 px line) instead of 24 px (31 px line), so everything below it stands 5 px higher. | defect |
-| 2026-12-25 | UCM-AUTH-26 | src/layout/AuthCard.jsx | Prototype difference at 375 px: the page inset is 28 px instead of 24 px (content 319 px instead of 327 px) and the logo stands 8 px lower. | nit |
 | 2026-12-25 | UCM-AUTH-26 | src/components/MfaLoginComponent.jsx | Prototype difference on the second step: code field 40 px high with 14 px text instead of 45 px with 20 px (the order allowed no new measure), 25 px instead of 33 px from the button to the other ways, their text 14 px instead of 13 px. | nit |
 | 2026-12-25 | UCM-AUTH-26 | src/components/LoginForm.jsx, src/components/SignUpContent.jsx | Prototype difference: the refusal message box is 70 px high instead of 63 px with two lines (50 instead of 42 with one) and its text 13 px instead of 14 px. | nit |
 | 2026-12-25 | UCM-AUTH-26 | src/components/passwordFields.jsx | Prototype difference: the list of password conditions is indented 4 px more and its rows are 20 px apart instead of 22 px. | nit |
 | 2026-12-25 | UCM-AUTH-26 | src/components/AboveLabelField.jsx | The field lies over the lower part of "Passwort vergessen?" so that the whole input stays clickable; the action keeps about 34 px of its 40 px hit height (about 36 of 44 px on touch devices). | nit |
+| 2026-12-25 | UCM-AUTH-25 | src/account/AccountDeletionSettings.jsx, tests/myAccountDeletion.test.jsx | Both new files exceed the file size guideline of about 400 lines (about 600 and 550). | nit |
 
 ## Resolved
 
@@ -173,3 +170,7 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-24 | acdbdb3d | UCM-CHAT-37 | UCM-MSG-21 | Send error, failed state and sending state are not scoped per conversation: a send that fails after the conversation was changed shows its error in the conversation now shown (unchanged behaviour). |
 | 2026-12-24 | 335972e9 | UCM-CHAT-37 | UCM-MSG-21 | Handled prefill ids live in the component: a remounted Composer applies the same prefill again unless the app cleared it in onComposerPrefillHandled. |
 | 2026-12-24 | e7f5cd6c | UCM-CHAT-37 | UCM-MSG-21 | The stale-send test does not check that a later-conversation reply target and files survive. |
+| 2026-12-25 | 05683df7 | UCM-AUTH-21 | UCM-AUTH-25 | The open profile row is a region named like the section around it, giving two identically named landmarks. |
+| 2026-12-25 | e6998dbf | UCM-AUTH-21 | UCM-AUTH-25 | At 375 px a long e-mail address or name in the profile header is cut off and cannot be read anywhere on the page. |
+| 2026-12-25 | 043f6d87 | UCM-AUTH-26 | UCM-AUTH-25 | Prototype difference: the page title is 20 px (26 px line) instead of 24 px (31 px line), so everything below it stands 5 px higher. |
+| 2026-12-25 | abfb723f | UCM-AUTH-26 | UCM-AUTH-25 | Prototype difference at 375 px: the page inset is 28 px instead of 24 px (content 319 px instead of 327 px) and the logo stands 8 px lower. |

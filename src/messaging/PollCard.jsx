@@ -26,8 +26,9 @@ export const POLL_CARD_CHECKBOX_SX = { pt: 0.25 };
  */
 // `canClose` is still accepted: ending a poll now lives in the menu of its message
 // (MessageBubble), so the card itself no longer shows a button for it.
+// `readOnly`: nobody can vote any more (the private chat of a deleted account); it reads like an ended poll.
 // eslint-disable-next-line no-unused-vars
-export function PollCard({ message, canClose }) {
+export function PollCard({ message, canClose, readOnly = false }) {
   const { t } = useTranslation();
   const { castPollVote } = useMessaging();
   const poll = message?.poll;
@@ -57,7 +58,7 @@ export function PollCard({ message, canClose }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [votedKey, poll?.id]);
   if (!poll) return null;
-  const closed = Boolean(poll.closed_at);
+  const closed = readOnly || Boolean(poll.closed_at);
   // Percentage denominator (MSG-6i): the number of distinct people who
   // answered this poll, not sum(vote_count) across options. For a
   // multi-select poll one person can vote for several options, so summing

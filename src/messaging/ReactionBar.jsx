@@ -11,10 +11,10 @@ export const REACTION_EMOJI = '👍';
  * Reactions under a bubble: emoji and count, the own one marked and taken back by a tap.
  * Reactions of earlier times (any emoji) are shown the same way. `expanded` and
  * `onExpandedChange` are still accepted but have no effect: the menu of the message
- * offers the thumb.
+ * offers the thumb. `readOnly` shows the reactions without letting them be changed.
  */
 // eslint-disable-next-line no-unused-vars
-export function ReactionBar({ message, expanded = false, onExpandedChange, sx }) {
+export function ReactionBar({ message, expanded = false, onExpandedChange, sx, readOnly = false }) {
   const { t } = useTranslation();
   // A bubble used without a provider shows its reactions but cannot change them.
   const toggleReaction = useOptionalMessaging()?.toggleReaction;
@@ -34,7 +34,7 @@ export function ReactionBar({ message, expanded = false, onExpandedChange, sx })
   if (!reactions.length && !error) return null;
   return <Stack spacing={0.5} aria-label={t('MessagingReactions.LABEL')} sx={sx}>
     {reactions.length > 0 && <Stack direction="row" spacing={0.5} flexWrap="wrap">
-      {reactions.map((reaction) => <Chip key={reaction.emoji} size="small" disabled={!toggleReaction || pending.has(reaction.emoji)} color={reaction.reacted ? 'primary' : 'default'} label={`${reaction.emoji} ${reaction.count || 0}`} onClick={() => react(reaction.emoji, Boolean(reaction.reacted))} aria-pressed={Boolean(reaction.reacted)} aria-label={t('MessagingReactions.TOGGLE', { emoji: reaction.emoji, count: reaction.count || 0 })} />)}
+      {reactions.map((reaction) => <Chip key={reaction.emoji} size="small" disabled={readOnly || !toggleReaction || pending.has(reaction.emoji)} color={reaction.reacted ? 'primary' : 'default'} label={`${reaction.emoji} ${reaction.count || 0}`} onClick={() => react(reaction.emoji, Boolean(reaction.reacted))} aria-pressed={Boolean(reaction.reacted)} aria-label={t('MessagingReactions.TOGGLE', { emoji: reaction.emoji, count: reaction.count || 0 })} />)}
     </Stack>}
     {error && <Alert severity="error" role="alert">{error}</Alert>}
   </Stack>;

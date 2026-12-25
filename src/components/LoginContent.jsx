@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AuthCard, AuthFootAction, AuthSection } from '../layout/AuthCard';
 import { AuthContext } from '../auth/AuthContext';
+import { dismissAccountDeletedNotice, hasAccountDeletedNotice } from '../auth/accountDeletedNotice';
 import {
   fetchRecoverySessionToken,
   loginWithPassword,
@@ -66,6 +67,8 @@ export function LoginFlow({
   const [recoveryToken, setRecoveryToken] = useState(null);
   const [recoveryFetching, setRecoveryFetching] = useState(false);
   const [providerTransition, setProviderTransition] = useState('');
+  // The message of the page a person lands on after deleting their account, until they start to sign in again.
+  const [accountDeleted, setAccountDeleted] = useState(hasAccountDeletedNotice);
   // Embedded mode reports a signed-in person to the host once per identity, so a
   // later refresh of the same user does not re-run the host's continuation.
   const handledIdentity = useRef(undefined);
@@ -85,10 +88,16 @@ export function LoginFlow({
   const recoveryEmail = pageMode ? hashParams.get('email') || params.get('email') || '' : '';
   const requestedNext = pageMode ? params.get('next') : continuation;
 
+  const clearAccountDeleted = () => {
+    dismissAccountDeletedNotice();
+    setAccountDeleted(false);
+  };
+
   const clearMessages = () => {
     setErrorKey(null);
     setReturnCode(null);
     setRejected(false);
+    clearAccountDeleted();
   };
 
   // Coming back with the browser's back button can restore the page as it was left: still redirecting.
@@ -202,6 +211,7 @@ export function LoginFlow({
   // A forced or required-security target is navigated here, never handed back
   // to the host, so an embedded continuation cannot skip it.
   const handleLoginSuccess = (currentUser, forcedTarget) => {
+    clearAccountDeleted();
     login(currentUser); // Update Context
     const target = resolveContinuationTarget(requestedNext, currentUser, forcedTarget);
     if (pageMode) {
@@ -383,6 +393,8 @@ export function LoginFlow({
   } else {
     view = (
       <Frame title={t('Auth.PAGE_LOGIN_TITLE')} foot={foot}>
+        {accountDeleted && <Alert severity="success" role="status">{t('Auth.ACCOUNT_DELETED_NOTICE')}</Alert>}
+
         {errorMessage && <Alert id={errorId} severity="error">{errorMessage}</Alert>}
 
         {savedKey && !errorMessage && <Alert severity="success" role="status">{t(savedKey)}</Alert>}

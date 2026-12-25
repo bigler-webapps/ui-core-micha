@@ -15,13 +15,55 @@ export const accountHarnessUser = {
   last_name: 'Exempel',
   language: 'de',
   security_state: { has_totp: false, has_webauthn: true, required_auth_factor_count: 1 },
+  account_deletion_offered: true,
 };
+
+// "Delete account" (UCM-AUTH-25): the code of the invented mail, and a password the server refuses.
+export const DELETION_CODE = '123456';
+export const DELETION_WRONG_PASSWORD = 'nicht-mein-passwort';
+const DELETION = '/api/users/current/account-deletion/';
+const OPEN_MATTERS = [
+  {
+    code: 'events.registration',
+    title: 'Skiweekend 2027',
+    summary: 'Du bist angemeldet. Melde dich zuerst ab.',
+    path: '/events/7',
+    action_label: 'Öffnen',
+  },
+  {
+    code: 'expenses.unpaid',
+    title: 'Auslage «Znüni»',
+    summary: '42.50 CHF sind noch nicht ausbezahlt.',
+    path: '/expenses/3',
+    action_label: 'Ansehen',
+  },
+];
+
+/** What the server says about deleting, by scene. */
+function deletionStatus(scene) {
+  const withoutPassword = scene === 'loeschengoogle' || scene === 'loeschenbestaetigt';
+  const matters = scene === 'loeschenoffen' ? OPEN_MATTERS : [];
+  // Without an offset: the screen shows this day and time wherever the preview runs.
+  const availableFrom = scene === 'loeschengesperrt' ? '2026-12-30T14:30:00' : null;
+  return {
+    offered: true,
+    can_delete: !matters.length && !availableFrom,
+    available_from: availableFrom,
+    open_matters: matters,
+    deleted: ['Dein Profil, deine Anmeldungen und deine Einstellungen werden gelöscht.'],
+    kept: ['Deine Nachrichten bleiben bei den anderen ohne deinen Namen stehen. Zahlungen bleiben in der Abrechnung.'],
+    confirmation: withoutPassword
+      ? { method: 'reauthentication', providers: ['google'], passkey: false, window_seconds: 300 }
+      : { method: 'password' },
+  };
+}
 
 let state = null;
 
-export function enableAccountHarness() {
+export function enableAccountHarness(scene) {
   if (state) return;
   state = {
+    scene,
     user: { ...accountHarnessUser },
     totp: false,
     passkeys: [{ id: 1, name: 'iPhone', created_at: '2026-05-04T10:00:00Z', last_used_at: '2026-12-20T10:00:00Z' }],
@@ -53,6 +95,24 @@ function authenticators() {
   if (state.passkeys.length) list.push({ type: 'webauthn' });
   if (state.totp) list.push({ type: 'recovery_codes', total_code_count: 10, unused_code_count: 10 });
   return list;
+}
+
+const refused = (config, status, code) => Promise.reject({ config, response: { status, data: { code } } });
+
+function deletionResponse(request, config) {
+  if (request === `get ${DELETION}`) return deletionStatus(state.scene);
+  if (request === `post ${DELETION}prepare/`) return { method: 'reauthentication', window_seconds: 300 };
+  if (request === `post ${DELETION}code/`) {
+    if (state.scene === 'loeschenohnemail') return refused(config, 503, 'Auth.ACCOUNT_DELETION_CODE_NOT_SENT');
+    return { code: 'Auth.ACCOUNT_DELETION_CODE_SENT', expires_in: 600 };
+  }
+  if (request === `post ${DELETION}`) {
+    const { password, code } = JSON.parse(config.data || '{}');
+    if (password === DELETION_WRONG_PASSWORD) return refused(config, 400, 'Auth.ACCOUNT_DELETION_PASSWORD_INVALID');
+    if (code !== DELETION_CODE) return refused(config, 400, 'Auth.ACCOUNT_DELETION_CODE_INVALID');
+    return { code: 'Auth.ACCOUNT_DELETED' };
+  }
+  return null;
 }
 
 /** The body for a request of the account page, or `null` when the request is not one of them. */
@@ -93,5 +153,5 @@ export function accountResponse(method, url, config) {
     state.user = { ...state.user, ...body() };
     return state.user;
   }
-  return null;
+  return deletionResponse(request, config);
 }

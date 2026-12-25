@@ -45,7 +45,8 @@ export function ConversationRow({ conversation, selected = false, unread = 0, on
     >
       <ListItemButton selected={selected} onClick={() => onOpen?.(conversation)} sx={{ minHeight: 64, opacity: archived ? 0.6 : 1, pr: onOpenMenu ? 7 : 2 }}>
         <ListItemAvatar>
-          <Avatar src={picture || undefined} alt="">{archived ? <Archive fontSize="small" /> : <KindIcon conversation={conversation} />}</Avatar>
+          {/* A deleted account has no picture any more, whatever the app still holds. */}
+          <Avatar src={(conversation.kind === 'direct' && conversation.other_user_deleted === true ? null : picture) || undefined} alt="">{archived ? <Archive fontSize="small" /> : <KindIcon conversation={conversation} />}</Avatar>
         </ListItemAvatar>
         <ListItemText
           primary={<Typography id={titleId} component="span" display="block" fontWeight={loud ? 700 : 400} noWrap>

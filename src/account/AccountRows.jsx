@@ -24,8 +24,9 @@ export function AccountRowGroup({ title, children }) {
  * One topic: label and present state; a click opens it in place, or leads to its page when `to` is given.
  * `header` replaces label and state (the row with the name of the person).
  * `arrived` marks the row an address asked for: it is scrolled into view when it first appears.
+ * `regionLabel` names the opened content where `label` already names something around it.
  */
-export function AccountRow({ label, state, tone, open = false, onToggle, to, header, arrived = false, children }) {
+export function AccountRow({ label, regionLabel, state, tone, open = false, onToggle, to, header, arrived = false, children }) {
   const contentId = useId();
   const boxRef = useRef(null);
   const arrivedRef = useRef(arrived);
@@ -68,7 +69,7 @@ export function AccountRow({ label, state, tone, open = false, onToggle, to, hea
         {!to && (open || !header) && <Arrow color="action" />}
       </ButtonBase>
       {open && !to && (
-        <Box id={contentId} role="region" aria-label={label} sx={{ p: 2 }}>{children}</Box>
+        <Box id={contentId} role="region" aria-label={regionLabel || label} sx={{ p: 2 }}>{children}</Box>
       )}
     </Box>
   );

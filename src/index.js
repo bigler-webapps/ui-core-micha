@@ -139,6 +139,8 @@ export * from './messaging/api';
 export { MessagingProvider, useMessaging } from './messaging/MessagingProvider';
 export { ConversationList } from './messaging/ConversationList';
 export { ConversationRow } from './messaging/ConversationRow';
+// The name of a chat as the list shows it, for the head of a chat an app draws itself.
+export { conversationTitle } from './messaging/conversationPreview';
 export { ConversationLaunchers } from './messaging/ConversationLaunchers';
 export { DirectMessageLauncher } from './messaging/DirectMessageLauncher';
 export { Thread } from './messaging/Thread';

@@ -21,6 +21,16 @@ export function isOwnMessage(message, userId) {
   return userId != null && senderIdOf(message) != null && String(senderIdOf(message)) === String(userId);
 }
 
+/**
+ * Whether a message (or quote) is of a deleted account: the server marks it, and in the private chat of a deleted
+ * account every message of the other side is one, also a copy loaded before the deletion. An unknown sender is not.
+ */
+export function isDeletedSender(message, conversation, userId) {
+  if (message?.sender_deleted === true) return true;
+  return conversation?.kind === 'direct' && conversation.other_user_deleted === true
+    && userId != null && senderIdOf(message) != null && !isOwnMessage(message, userId);
+}
+
 export function dayKeyOf(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'unknown';

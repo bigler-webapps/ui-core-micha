@@ -48,14 +48,34 @@ export function privacyChoiceState(privacy) {
   return 'partly';
 }
 
+function accountDate(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const date = new Date(typeof value === 'number' ? value * 1000 : value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function accountLocale(language) {
+  // `de_informal` is a code of the kit, not of Intl.
+  const base = String(language || 'en').split(/[-_]/)[0];
+  return { de: 'de-CH', fr: 'fr-CH', en: 'en-GB' }[base] || base;
+}
+
 /** A server date (Unix seconds or ISO string) as a date of the screen language; empty when unreadable. */
 export function formatAccountDate(value, language) {
-  if (value === null || value === undefined || value === '') return '';
-  const date = new Date(typeof value === 'number' ? value * 1000 : value);
-  if (Number.isNaN(date.getTime())) return '';
-  const base = String(language || 'en').split('-')[0];
-  const locale = { de: 'de-CH', fr: 'fr-CH', en: 'en-GB' }[base] || base;
-  return new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
+  const date = accountDate(value);
+  if (!date) return '';
+  return new Intl.DateTimeFormat(accountLocale(language), { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
+}
+
+/** Day (month written out) and time of a server date in the screen language; `null` when unreadable. */
+export function accountDayAndTime(value, language) {
+  const date = accountDate(value);
+  if (!date) return null;
+  const locale = accountLocale(language);
+  return {
+    date: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(date),
+    time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date),
+  };
 }
 
 /** A name for a new passkey, taken from the device so that nobody has to type one. */

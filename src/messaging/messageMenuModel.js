@@ -29,13 +29,15 @@ export function messageMenuActions({ message, conversation, own, canModerate, ca
   const settled = !isLocalMessage(message);
   const mayChange = settled && (own || canModerate);
   const text = message.body || message.title || message.poll?.question;
+  // In the private chat of a deleted account nothing is written any more; deleting one's own message still works.
+  const writable = conversation?.other_user_deleted !== true;
   return [
-    canReply && settled && conversation?.can_post !== false && 'reply',
-    canReact && settled && 'react',
+    writable && canReply && settled && conversation?.can_post !== false && 'reply',
+    writable && canReact && settled && 'react',
     Boolean(text) && 'copy',
     canSeeReaders && settled && 'readers',
-    mayChange && message.kind !== 'poll' && 'edit',
-    settled && pollCanBeEnded(message, userId, canModerate) && 'endPoll',
+    writable && mayChange && message.kind !== 'poll' && 'edit',
+    writable && settled && pollCanBeEnded(message, userId, canModerate) && 'endPoll',
     mayChange && 'delete',
   ].filter(Boolean);
 }

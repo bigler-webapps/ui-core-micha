@@ -473,3 +473,28 @@ describe('topics on their own and the old account page', () => {
     expect(fetchPasskeys).not.toHaveBeenCalled();
   });
 });
+
+describe('MyAccountPage profile row', () => {
+  it('names the opened row differently from the section around it', () => {
+    renderAccount(<MyAccountPage />, { i18n, route: '/account?row=profile' });
+
+    const section = screen.getByRole('region', { name: 'Profile' });
+    const opened = screen.getByRole('region', { name: 'Your profile' });
+    expect(opened).not.toBe(section);
+    expect(section.contains(opened)).toBe(true);
+  });
+
+  // jsdom has no layout: what would cut the text off on a narrow screen is checked instead.
+  it('wraps a long name and address so that they can be read in full', () => {
+    const email = 'maximiliane.beispiel-mustermann.von.und.zu@sehr-lange-beispiel-adresse.example.org';
+    const first = 'Maximiliane-Konstanze';
+    renderAccount(<MyAccountPage />, { i18n, user: { ...USER, email, first_name: first, last_name: 'Beispiel-Mustermann' } });
+
+    for (const element of [screen.getByText(`${first} Beispiel-Mustermann`), screen.getByText(email)]) {
+      const style = window.getComputedStyle(element);
+      expect(style.whiteSpace).not.toBe('nowrap');
+      expect(style.textOverflow).not.toBe('ellipsis');
+      expect(style.overflowWrap).toBe('anywhere');
+    }
+  });
+});

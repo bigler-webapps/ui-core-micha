@@ -58,7 +58,7 @@ export function makePrivacyApi(values = {}, { manifest = makePrivacyManifest() }
   };
 }
 
-function AuthHarness({ initialUser, authMethods, loading, onLogin, onRefresh, children }) {
+function AuthHarness({ initialUser, authMethods, loading, onLogin, onRefresh, onLogout, children }) {
   const [user, setUser] = useState(initialUser);
   const value = {
     user,
@@ -72,6 +72,10 @@ function AuthHarness({ initialUser, authMethods, loading, onLogin, onRefresh, ch
     refreshUser: async () => {
       const fresh = await onRefresh?.();
       if (fresh) setUser((previous) => ({ ...previous, ...fresh }));
+    },
+    logout: async () => {
+      await onLogout?.();
+      setUser(null);
     },
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -96,12 +100,20 @@ export function renderAccount(ui, {
   route = '/account',
   onLogin,
   onRefresh,
+  onLogout,
 } = {}) {
   const content = privacyApi ? <PrivacyProvider api={privacyApi}>{ui}</PrivacyProvider> : ui;
   return render(
     <ThemeProvider theme={createTheme()}>
       <I18nextProvider i18n={i18n}>
-        <AuthHarness initialUser={user} authMethods={authMethods} loading={loading} onLogin={onLogin} onRefresh={onRefresh}>
+        <AuthHarness
+          initialUser={user}
+          authMethods={authMethods}
+          loading={loading}
+          onLogin={onLogin}
+          onRefresh={onRefresh}
+          onLogout={onLogout}
+        >
           <MemoryRouter initialEntries={[route]}>
             {content}
             <LocationProbe />

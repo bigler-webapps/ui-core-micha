@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { AnnouncementDialog } from './AnnouncementDialog';
 import { hasTakenPrefill, isReplacingComposer, noteComposerUnmounted, readComposerDraft, takePrefillOnce, useComposerDraft } from './composerDrafts';
 import { sendComposerDraft } from './composerSend';
-import { isOwnMessage, messageText } from './messageTimeline';
+import { isDeletedSender, isOwnMessage, messageText } from './messageTimeline';
 import { useMessaging } from './MessagingProvider';
 import { PollDialog } from './PollDialog';
 
@@ -64,6 +64,9 @@ export function Composer({ conversationId, conversation, replyTarget = null, onR
   const canAnnounce = allowAnnouncement && (serverRights ? info.can_announce === true : info.kind !== 'direct');
   const canPoll = serverRights ? info.can_create_poll === true : true;
   const cannotPost = info.can_post === false;
+  // Either source may be the later one: a chat does not come back from a deleted account.
+  const deletedAccount = cache.conversations[conversationId]?.other_user_deleted === true
+    || conversation?.other_user_deleted === true;
 
   // The host's reply target counts only for the chat it was first seen in; another chat's target is ignored.
   const [seenTarget, setSeenTarget] = useState({ id: null, conversationId: null });
@@ -160,6 +163,15 @@ export function Composer({ conversationId, conversation, replyTarget = null, onR
   const focusPlus = () => plusRef.current?.focus();
   const choose = (what) => { setMenuAnchor(null); if (what === 'file') fileInputRef.current?.click(); else setWindowOpen(what); };
 
+  // Stands in front of the app's own read-only notice: there is nothing to do about a deleted account.
+  if (deletedAccount) {
+    return (
+      <Stack direction="row" alignItems="center" justifyContent="center" role="status" sx={{ py: 1.5, px: 1, color: 'text.secondary' }}>
+        <Typography variant="body2" color="inherit">{t('Messaging.ACCOUNT_DELETED')}</Typography>
+      </Stack>
+    );
+  }
+
   if (cannotPost) {
     return (
       <Stack direction="row" alignItems="center" justifyContent="center" flexWrap="wrap" useFlexGap spacing={1} role="status" sx={{ py: 1.5, px: 1, color: 'text.secondary' }}>
@@ -169,7 +181,12 @@ export function Composer({ conversationId, conversation, replyTarget = null, onR
     );
   }
 
-  const targetName = target ? (isOwnMessage(target, currentUser?.id) ? null : (target.sender?.display_name || t('MessagingThread.UNKNOWN_SENDER'))) : null;
+  let targetName = null;
+  if (target && !isOwnMessage(target, currentUser?.id)) {
+    targetName = isDeletedSender(target, info, currentUser?.id)
+      ? t('MessagingThread.DELETED_ACCOUNT')
+      : (target.sender?.display_name || t('MessagingThread.UNKNOWN_SENDER'));
+  }
   return <Stack component="form" spacing={1} onSubmit={(event) => { event.preventDefault(); submit(); }} aria-label={t('MessagingComposer.LABEL')}>
     {target && <Stack direction="row" alignItems="center" spacing={1} data-testid="composer-reply" sx={{ px: 1, py: 0.5, borderLeft: 3, borderColor: 'primary.main', bgcolor: 'action.hover', borderRadius: 0.5 }}>
       <Stack sx={{ flex: 1, minWidth: 0 }}>

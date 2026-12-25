@@ -43,6 +43,11 @@ describe('messaging barrel exports', () => {
     expect(core.ConversationRow).toBe(ConversationRow);
   });
 
+  it('exports the name of a chat for a head an app draws itself', () => {
+    const conversation = { kind: 'direct', other_user_deleted: true };
+    expect(core.conversationTitle(conversation, (key) => key)).toBe('MessagingThread.DELETED_ACCOUNT');
+  });
+
   it('exports every call of the messaging api, the new ones included', () => {
     const apiSource = fs.readFileSync(path.join(messagingRoot, 'api.js'), 'utf8');
     const names = [...apiSource.matchAll(/export function (\w+)\(/g)].map((match) => match[1]);

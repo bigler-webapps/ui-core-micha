@@ -3354,6 +3354,306 @@ export const authTranslations = {
     "sw": "Akaunti yako inakosa hatua ya pili. Sanidi passkey."
   },
 
+  // "Delete account" (UCM-AUTH-25): the row of "My account" and what it says.
+  "MyAccount.PROFILE_ROW": { "de": "Dein Profil", "fr": "Ton profil", "en": "Your profile", "sw": "Wasifu wako" },
+  "MyAccount.ROW_DELETE": { "de": "Konto löschen", "fr": "Supprimer le compte", "en": "Delete account", "sw": "Futa akaunti" },
+  "MyAccount.DELETE_BUTTON": { "de": "Konto löschen", "fr": "Supprimer le compte", "en": "Delete account", "sw": "Futa akaunti" },
+  "MyAccount.DELETE_IRREVERSIBLE": {
+    "de": "Das lässt sich nicht rückgängig machen.",
+    "fr": "Cette action est irréversible.",
+    "en": "This cannot be undone.",
+    "sw": "Hili haliwezi kutenduliwa."
+  },
+  "MyAccount.DELETE_NEEDS_PASSWORD_AND_CODE": {
+    "de": "Dafür brauchst du dein Passwort und einen Code, den wir dir an {{email}} schicken.",
+    "fr": "Pour cela, il te faut ton mot de passe et un code que nous envoyons à {{email}}.",
+    "en": "For this you need your password and a code that we send to {{email}}.",
+    "sw": "Kwa hili unahitaji nenosiri lako na msimbo tutakaokutumia kwa {{email}}."
+  },
+  "MyAccount.DELETE_CONFIRM_FIRST": {
+    "de": "Bestätige zuerst, dass du es bist. Danach schicken wir dir einen Code an {{email}}.",
+    "fr": "Confirme d’abord que c’est bien toi. Nous t’envoyons ensuite un code à {{email}}.",
+    "en": "First confirm that it is you. Then we send a code to {{email}}.",
+    "sw": "Kwanza thibitisha kwamba ni wewe. Kisha tutakutumia msimbo kwa {{email}}."
+  },
+  "MyAccount.DELETE_SEND_CODE": { "de": "Code senden", "fr": "Envoyer le code", "en": "Send code", "sw": "Tuma msimbo" },
+  "MyAccount.DELETE_SEND_NEW_CODE": { "de": "Neuen Code senden", "fr": "Envoyer un nouveau code", "en": "Send a new code", "sw": "Tuma msimbo mpya" },
+  "MyAccount.DELETE_CONFIRM_WITH": {
+    "de": "Mit {{provider}} bestätigen",
+    "fr": "Confirmer avec {{provider}}",
+    "en": "Confirm with {{provider}}",
+    "sw": "Thibitisha kwa {{provider}}"
+  },
+  "MyAccount.DELETE_CONFIRM_PASSKEY": {
+    "de": "Mit Passkey bestätigen",
+    "fr": "Confirmer avec un passkey",
+    "en": "Confirm with passkey",
+    "sw": "Thibitisha kwa passkey"
+  },
+  "MyAccount.DELETE_CODE_SENT": {
+    "de": "Der Code an {{email}} ist unterwegs. Er gilt {{minutes}} Minuten.",
+    "fr": "Le code pour {{email}} est en route. Il est valable {{minutes}} minutes.",
+    "en": "The code to {{email}} is on its way. It is valid for {{minutes}} minutes.",
+    "sw": "Msimbo kwa {{email}} uko njiani. Unatumika kwa dakika {{minutes}}."
+  },
+  "MyAccount.DELETE_CONFIRMED_CODE_SENT": {
+    "de": "Mit {{provider}} bestätigt. Der Code an {{email}} ist unterwegs. Gib ihn innert {{minutes}} Minuten ein.",
+    "fr": "Confirmé avec {{provider}}. Le code pour {{email}} est en route. Saisis-le dans les {{minutes}} minutes.",
+    "en": "Confirmed with {{provider}}. The code to {{email}} is on its way. Enter it within {{minutes}} minutes.",
+    "sw": "Imethibitishwa kwa {{provider}}. Msimbo kwa {{email}} uko njiani. Uweke ndani ya dakika {{minutes}}."
+  },
+  "MyAccount.DELETE_CONFIRMED": {
+    "de": "Mit {{provider}} bestätigt.",
+    "fr": "Confirmé avec {{provider}}.",
+    "en": "Confirmed with {{provider}}.",
+    "sw": "Imethibitishwa kwa {{provider}}."
+  },
+  "MyAccount.DELETE_PASSWORD_LABEL": { "de": "Passwort", "fr": "Mot de passe", "en": "Password", "sw": "Nenosiri" },
+  "MyAccount.DELETE_CODE_LABEL": {
+    "de": "Code aus der E-Mail",
+    "fr": "Code reçu par e-mail",
+    "en": "Code from the email",
+    "sw": "Msimbo kutoka kwa barua pepe"
+  },
+  "MyAccount.DELETE_OPEN_INTRO": {
+    "de": "Bevor du dein Konto löschen kannst, ist noch etwas offen:",
+    "fr": "Avant de pouvoir supprimer ton compte, il reste quelque chose à régler :",
+    "en": "Before you can delete your account, something is still open:",
+    "sw": "Kabla ya kuweza kufuta akaunti yako, bado kuna jambo la kukamilisha:"
+  },
+  "MyAccount.DELETE_NEW_ADDRESS": {
+    "de": "Deine E-Mail-Adresse ist neu. Zu deinem Schutz kannst du dein Konto erst ab dem {{date}}, {{time}} Uhr löschen.",
+    "fr": "Ton adresse e-mail est nouvelle. Pour ta protection, tu ne peux supprimer ton compte qu’à partir du {{date}} à {{time}}.",
+    "en": "Your email address is new. For your protection you can only delete your account from {{date}}, {{time}}.",
+    "sw": "Anwani yako ya barua pepe ni mpya. Kwa ulinzi wako unaweza kufuta akaunti yako kuanzia {{date}}, {{time}} tu."
+  },
+  "MyAccount.DELETE_NO_EMAIL": {
+    "de": "Zum Löschen schicken wir dir einen Code per E-Mail. Zu deinem Konto gehört aber keine Adresse. Bitte die Verwaltung der App, dein Konto zu löschen.",
+    "fr": "Pour la suppression, nous t’envoyons un code par e-mail, mais aucune adresse n’est liée à ton compte. Demande à l’administration de l’application de supprimer ton compte.",
+    "en": "To delete it we send you a code by email, but your account has no address. Ask the administration of the app to delete your account.",
+    "sw": "Ili kufuta tunakutumia msimbo kwa barua pepe, lakini akaunti yako haina anwani. Omba usimamizi wa programu ufute akaunti yako."
+  },
+  "MyAccount.DELETE_SET_PASSWORD_FIRST": {
+    "de": "Dein Konto hat noch nichts, womit du bestätigen kannst, dass du es bist. Setze zuerst ein Passwort.",
+    "fr": "Ton compte n’a encore rien qui permette de confirmer que c’est bien toi. Définis d’abord un mot de passe.",
+    "en": "Your account has nothing yet to confirm that it is you. Set a password first.",
+    "sw": "Akaunti yako bado haina kitu cha kuthibitisha kwamba ni wewe. Kwanza weka nenosiri."
+  },
+  "MyAccount.DELETE_NO_CONFIRMATION": {
+    "de": "Dein Konto hat nichts, womit du bestätigen kannst, dass du es bist. Bitte die Verwaltung der App, dein Konto zu löschen.",
+    "fr": "Ton compte n’a rien qui permette de confirmer que c’est bien toi. Demande à l’administration de l’application de supprimer ton compte.",
+    "en": "Your account has nothing to confirm that it is you. Ask the administration of the app to delete your account.",
+    "sw": "Akaunti yako haina kitu cha kuthibitisha kwamba ni wewe. Omba usimamizi wa programu ufute akaunti yako."
+  },
+  "MyAccount.DELETE_SET_PASSWORD_BUTTON": { "de": "Passwort setzen", "fr": "Définir un mot de passe", "en": "Set a password", "sw": "Weka nenosiri" },
+  "MyAccount.DELETE_UNKNOWN": {
+    "de": "Die Verbindung ist abgebrochen. Ob dein Konto gelöscht wurde, wissen wir noch nicht.",
+    "fr": "La connexion a été interrompue. Nous ne savons pas encore si ton compte a été supprimé.",
+    "en": "The connection was lost. We do not know yet whether your account was deleted.",
+    "sw": "Muunganisho umekatika. Bado hatujui kama akaunti yako imefutwa."
+  },
+  "MyAccount.DELETE_CHECK_AGAIN": { "de": "Nochmals prüfen", "fr": "Vérifier à nouveau", "en": "Check again", "sw": "Kagua tena" },
+  "MyAccount.DELETE_NOT_DELETED": {
+    "de": "Dein Konto wurde nicht gelöscht. Versuch es noch einmal.",
+    "fr": "Ton compte n’a pas été supprimé. Réessaie.",
+    "en": "Your account was not deleted. Try again.",
+    "sw": "Akaunti yako haikufutwa. Jaribu tena."
+  },
+  "MyAccount.DELETE_FAILED": {
+    "de": "Das Konto konnte nicht gelöscht werden. Versuch es noch einmal.",
+    "fr": "Le compte n’a pas pu être supprimé. Réessaie.",
+    "en": "The account could not be deleted. Try again.",
+    "sw": "Akaunti haikuweza kufutwa. Jaribu tena."
+  },
+  "MyAccount.DELETE_SEND_FAILED": {
+    "de": "Der Code konnte nicht gesendet werden. Versuch es noch einmal.",
+    "fr": "Le code n’a pas pu être envoyé. Réessaie.",
+    "en": "The code could not be sent. Try again.",
+    "sw": "Msimbo haukuweza kutumwa. Jaribu tena."
+  },
+  "MyAccount.DELETE_PREPARE_FAILED": {
+    "de": "Die Bestätigung konnte nicht gestartet werden. Versuch es noch einmal.",
+    "fr": "La confirmation n’a pas pu être lancée. Réessaie.",
+    "en": "The confirmation could not be started. Try again.",
+    "sw": "Uthibitisho haukuweza kuanzishwa. Jaribu tena."
+  },
+  "MyAccount.DELETE_PASSKEY_FAILED": {
+    "de": "Die Bestätigung mit dem Passkey hat nicht geklappt. Es wurde nichts gelöscht.",
+    "fr": "La confirmation avec le passkey a échoué. Rien n’a été supprimé.",
+    "en": "Confirming with the passkey did not work. Nothing was deleted.",
+    "sw": "Uthibitisho kwa passkey haukufaulu. Hakuna kilichofutwa."
+  },
+  "MyAccount.DELETE_CONFIRM_FAILED": {
+    "de": "Die Bestätigung mit {{provider}} hat nicht geklappt. Es wurde nichts gelöscht.",
+    "fr": "La confirmation avec {{provider}} a échoué. Rien n’a été supprimé.",
+    "en": "Confirming with {{provider}} did not work. Nothing was deleted.",
+    "sw": "Uthibitisho kwa {{provider}} haukufaulu. Hakuna kilichofutwa."
+  },
+  "MyAccount.DELETE_CONFIRM_CANCELLED": {
+    "de": "Du hast die Bestätigung mit {{provider}} abgebrochen. Es wurde nichts gelöscht.",
+    "fr": "Tu as annulé la confirmation avec {{provider}}. Rien n’a été supprimé.",
+    "en": "You cancelled confirming with {{provider}}. Nothing was deleted.",
+    "sw": "Umeghairi uthibitisho kwa {{provider}}. Hakuna kilichofutwa."
+  },
+  "MyAccount.DELETE_CONFIRM_OTHER_ACCOUNT": {
+    "de": "Das war ein anderes {{provider}}-Konto als das verbundene. Es wurde nichts gelöscht.",
+    "fr": "C’était un autre compte {{provider}} que celui qui est associé. Rien n’a été supprimé.",
+    "en": "That was another {{provider}} account than the connected one. Nothing was deleted.",
+    "sw": "Hiyo ilikuwa akaunti nyingine ya {{provider}}, si ile iliyounganishwa. Hakuna kilichofutwa."
+  },
+  "MyAccount.DELETE_SIGNED_IN_AS_OTHER": {
+    "de": "Du bist jetzt mit einem anderen Konto angemeldet. Es wurde nichts gelöscht.",
+    "fr": "Tu es maintenant connecté avec un autre compte. Rien n’a été supprimé.",
+    "en": "You are now signed in with another account. Nothing was deleted.",
+    "sw": "Sasa umeingia kwa akaunti nyingine. Hakuna kilichofutwa."
+  },
+  "Auth.ACCOUNT_DELETED_NOTICE": {
+    "de": "Dein Konto ist gelöscht. Die Bestätigung schicken wir dir per E-Mail.",
+    "fr": "Ton compte est supprimé. Nous t’envoyons la confirmation par e-mail.",
+    "en": "Your account is deleted. We are sending you the confirmation by email.",
+    "sw": "Akaunti yako imefutwa. Tutakutumia uthibitisho kwa barua pepe."
+  },
+
+  // One sentence for every code of the server's account deletion contract.
+  "Auth.ACCOUNT_DELETED": {
+    "de": "Dein Konto ist gelöscht.",
+    "fr": "Ton compte est supprimé.",
+    "en": "Your account is deleted.",
+    "sw": "Akaunti yako imefutwa."
+  },
+  "Auth.ACCOUNT_ALREADY_DELETED": {
+    "de": "Dein Konto ist bereits gelöscht.",
+    "fr": "Ton compte est déjà supprimé.",
+    "en": "Your account is already deleted.",
+    "sw": "Akaunti yako tayari imefutwa."
+  },
+  "Auth.ACCOUNT_DELETION_CODE_SENT": {
+    "de": "Der Code ist unterwegs.",
+    "fr": "Le code est en route.",
+    "en": "The code is on its way.",
+    "sw": "Msimbo uko njiani."
+  },
+  "Auth.ACCOUNT_DELETION_NOT_OFFERED": {
+    "de": "In dieser App kannst du dein Konto nicht selbst löschen.",
+    "fr": "Dans cette application, tu ne peux pas supprimer ton compte toi-même.",
+    "en": "You cannot delete your account yourself in this app.",
+    "sw": "Huwezi kufuta akaunti yako mwenyewe katika programu hii."
+  },
+  "Auth.ACCOUNT_DELETION_NOT_ALLOWED": {
+    "de": "In dieser Sitzung kann das Konto nicht gelöscht werden. Melde dich selbst mit deinem Konto an.",
+    "fr": "Le compte ne peut pas être supprimé dans cette session. Connecte-toi toi-même avec ton compte.",
+    "en": "The account cannot be deleted in this session. Sign in with your account yourself.",
+    "sw": "Akaunti haiwezi kufutwa katika kikao hiki. Ingia mwenyewe kwa akaunti yako."
+  },
+  "Auth.ACCOUNT_DELETION_CHECK_FAILED": {
+    "de": "Es wurde nichts gelöscht. Versuch es später noch einmal.",
+    "fr": "Rien n’a été supprimé. Réessaie plus tard.",
+    "en": "Nothing was deleted. Try again later.",
+    "sw": "Hakuna kilichofutwa. Jaribu tena baadaye."
+  },
+  "Auth.ACCOUNT_DELETION_BLOCKED": {
+    "de": "Es wurde nichts gelöscht. Versuch es später noch einmal.",
+    "fr": "Rien n’a été supprimé. Réessaie plus tard.",
+    "en": "Nothing was deleted. Try again later.",
+    "sw": "Hakuna kilichofutwa. Jaribu tena baadaye."
+  },
+  "Auth.ACCOUNT_DELETION_NEW_ADDRESS": {
+    "de": "Deine E-Mail-Adresse ist neu. Zu deinem Schutz kannst du dein Konto erst in einigen Tagen löschen.",
+    "fr": "Ton adresse e-mail est nouvelle. Pour ta protection, tu ne pourras supprimer ton compte que dans quelques jours.",
+    "en": "Your email address is new. For your protection you can only delete your account in a few days.",
+    "sw": "Anwani yako ya barua pepe ni mpya. Kwa ulinzi wako unaweza kufuta akaunti yako baada ya siku chache."
+  },
+  "Auth.ACCOUNT_DELETION_OPEN_MATTERS": {
+    "de": "Bevor du dein Konto löschen kannst, ist noch etwas offen.",
+    "fr": "Avant de pouvoir supprimer ton compte, il reste quelque chose à régler.",
+    "en": "Before you can delete your account, something is still open.",
+    "sw": "Kabla ya kuweza kufuta akaunti yako, bado kuna jambo la kukamilisha."
+  },
+  "Auth.ACCOUNT_DELETION_PASSWORD_REQUIRED": {
+    "de": "Gib dein Passwort ein.",
+    "fr": "Saisis ton mot de passe.",
+    "en": "Enter your password.",
+    "sw": "Weka nenosiri lako."
+  },
+  "Auth.ACCOUNT_DELETION_PASSWORD_INVALID": {
+    "de": "Das Passwort stimmt nicht.",
+    "fr": "Le mot de passe est incorrect.",
+    "en": "The password is wrong.",
+    "sw": "Nenosiri si sahihi."
+  },
+  "Auth.ACCOUNT_DELETION_RATE_LIMITED": {
+    "de": "Zu viele Versuche. Versuch es später noch einmal.",
+    "fr": "Trop de tentatives. Réessaie plus tard.",
+    "en": "Too many attempts. Try again later.",
+    "sw": "Majaribio mengi mno. Jaribu tena baadaye."
+  },
+  "Auth.ACCOUNT_DELETION_CONFIRMATION_REQUIRED": {
+    "de": "Die Bestätigung gilt nicht mehr: sie hält nur 5 Minuten. Bestätige noch einmal, dass du es bist.",
+    "fr": "La confirmation n’est plus valable : elle ne dure que 5 minutes. Confirme à nouveau que c’est bien toi.",
+    "en": "The confirmation is no longer valid: it lasts only 5 minutes. Confirm again that it is you.",
+    "sw": "Uthibitisho hautumiki tena: unadumu dakika 5 tu. Thibitisha tena kwamba ni wewe."
+  },
+  "Auth.ACCOUNT_DELETION_CODE_REQUIRED": {
+    "de": "Gib den Code aus der E-Mail ein.",
+    "fr": "Saisis le code reçu par e-mail.",
+    "en": "Enter the code from the email.",
+    "sw": "Weka msimbo kutoka kwa barua pepe."
+  },
+  "Auth.ACCOUNT_DELETION_CODE_INVALID": {
+    "de": "Der Code stimmt nicht.",
+    "fr": "Le code est incorrect.",
+    "en": "The code is wrong.",
+    "sw": "Msimbo si sahihi."
+  },
+  "Auth.ACCOUNT_DELETION_CODE_EXPIRED": {
+    "de": "Der Code ist abgelaufen. Wähle «Neuen Code senden».",
+    "fr": "Le code a expiré. Choisis « Envoyer un nouveau code ».",
+    "en": "The code has expired. Choose “Send a new code”.",
+    "sw": "Msimbo umeisha muda. Chagua “Tuma msimbo mpya”."
+  },
+  "Auth.ACCOUNT_DELETION_CODE_TOO_MANY_TRIES": {
+    "de": "Zu oft ein falscher Code. Wähle «Neuen Code senden».",
+    "fr": "Trop de codes incorrects. Choisis « Envoyer un nouveau code ».",
+    "en": "A wrong code was entered too often. Choose “Send a new code”.",
+    "sw": "Msimbo usio sahihi umewekwa mara nyingi mno. Chagua “Tuma msimbo mpya”."
+  },
+  "Auth.ACCOUNT_DELETION_CODE_RATE_LIMITED": {
+    "de": "Du hast zu viele Codes angefordert. Versuch es später noch einmal.",
+    "fr": "Tu as demandé trop de codes. Réessaie plus tard.",
+    "en": "You asked for too many codes. Try again later.",
+    "sw": "Umeomba misimbo mingi mno. Jaribu tena baadaye."
+  },
+  "Auth.ACCOUNT_DELETION_CODE_NOT_SENT": {
+    "de": "Der Code konnte nicht gesendet werden. Versuch es später noch einmal.",
+    "fr": "Le code n’a pas pu être envoyé. Réessaie plus tard.",
+    "en": "The code could not be sent. Try again later.",
+    "sw": "Msimbo haukuweza kutumwa. Jaribu tena baadaye."
+  },
+  "Auth.ACCOUNT_DELETION_CONFIRM_WITH_PASSWORD": {
+    "de": "Bestätige mit deinem Passwort.",
+    "fr": "Confirme avec ton mot de passe.",
+    "en": "Confirm with your password.",
+    "sw": "Thibitisha kwa nenosiri lako."
+  },
+  "Auth.ACCOUNT_DELETION_NO_CONFIRMATION_METHOD": {
+    "de": "Setze zuerst ein Passwort. Damit bestätigst du, dass du es bist.",
+    "fr": "Définis d’abord un mot de passe. Il te servira à confirmer que c’est bien toi.",
+    "en": "Set a password first. You use it to confirm that it is you.",
+    "sw": "Kwanza weka nenosiri. Utalitumia kuthibitisha kwamba ni wewe."
+  },
+  "Auth.ACCOUNT_DELETION_USE_OWN_ROUTE": {
+    "de": "Dein eigenes Konto löschst du unter «Mein Konto».",
+    "fr": "Tu supprimes ton propre compte sous « Mon compte ».",
+    "en": "You delete your own account under “My account”.",
+    "sw": "Unafuta akaunti yako mwenyewe chini ya “Akaunti yangu”."
+  },
+  "Auth.ACCOUNT_DELETION_BY_OTHER_ADMIN": {
+    "de": "Dein eigenes Konto kann nur eine andere Person aus der Verwaltung löschen.",
+    "fr": "Seule une autre personne de l’administration peut supprimer ton propre compte.",
+    "en": "Only another administrator can delete your own account.",
+    "sw": "Ni msimamizi mwingine tu anayeweza kufuta akaunti yako."
+  },
+
   // "Verwaltung" (UCM-AUTH-22): people and invitations, addressing the person with du / tu.
   "Auth.INVITE_LINK_FAILED": {
     "de": "Der Einladungslink konnte nicht abgerufen werden.",

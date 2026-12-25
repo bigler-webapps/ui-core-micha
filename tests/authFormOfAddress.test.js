@@ -43,6 +43,19 @@ describe('form of address in the sign-in and account texts', () => {
     }
   });
 
+  // The two tests above read them for du and tu.
+  it('has the texts of account deletion in German, English, French and Swahili', () => {
+    const added = Object.entries(authTranslations).filter(([key]) => (
+      /^(MyAccount\.(DELETE_|ROW_DELETE|PROFILE_ROW)|Auth\.ACCOUNT_(DELET|ALREADY_DELETED))/.test(key)
+    ));
+    expect(added.length).toBeGreaterThanOrEqual(55);
+    for (const [key, value] of added) {
+      for (const language of ['de', 'en', 'fr', 'sw']) {
+        expect(value[language]?.trim(), `${key}.${language}`).toBeTruthy();
+      }
+    }
+  });
+
   it('has a text for each reason the server gives', () => {
     for (const key of [
       'Auth.SELF_SIGNUP_DISABLED',

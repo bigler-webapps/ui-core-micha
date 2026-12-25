@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AuthContext } from '../auth/AuthContext';
 import { LegacyThreadReplies, legacyRepliesOf } from './LegacyThreadReplies';
-import { buildTimelineItems, compareMessages, isOwnMessage, messageText } from './messageTimeline';
+import { buildTimelineItems, compareMessages, isDeletedSender, isOwnMessage, messageText } from './messageTimeline';
 import { MESSAGING_ENVELOPE, useMessaging } from './MessagingProvider';
 import { newestAnnouncement, PinnedAnnouncementBar } from './PinnedAnnouncementBar';
 import { receiptStampFor } from './ReadTicks';
@@ -148,7 +148,9 @@ export function Thread({ conversationId, onReplyTargetChange, canModerateMessage
     const incoming = arrived.filter((message) => !isOwnMessage(message, user?.id));
     if (!incoming.length) return;
     const newest = incoming[incoming.length - 1];
-    const sender = newest.sender?.display_name || t('MessagingThread.UNKNOWN_SENDER');
+    const sender = isDeletedSender(newest, fullConversation, user?.id)
+      ? t('MessagingThread.DELETED_ACCOUNT')
+      : (newest.sender?.display_name || t('MessagingThread.UNKNOWN_SENDER'));
     const text = messageText(newest, t('MessagingThread.QUOTE_ATTACHMENT'));
     setLiveText(text ? t('MessagingThread.ANNOUNCE_NEW', { sender, text }) : t('MessagingThread.ANNOUNCE_NEW_PLAIN', { sender }));
     if (!scroll.isAtEnd()) setUnseen((count) => count + incoming.length);

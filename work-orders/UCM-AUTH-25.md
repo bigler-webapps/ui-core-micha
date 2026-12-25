@@ -116,3 +116,51 @@ Part A revised 2026-12-25 on the operator's word in the Expertenchat ("Ja, mit A
 Gate #1 approved by the operator 2026-12-25 (chat "AUTH-Aufgaben koordinieren", answer "Freigeben und starten" to the question naming UCM-AUTH-25 in the revised version, its start and its release as a minor version on npm; it covers Part A as of 27bb54c with the prototype f16451d).
 
 ## Completion
+
+
+<!-- acceptance:begin -->
+Acceptance (local-stack, http://127.0.0.1:5140; derived cause: none)
+
+| ID | Type | Status | Run time | Evidence | Reason |
+|---|---|---|---|---|---|
+| UCM-AUTH-25-T1 | T | pass | 2026-12-25 14:00 | .claude/scratch/acceptance-UCM-AUTH-25 @7ec8763+37838768; scope frontend, 55 tests; wall 7.78s; reported test time 3.42s; files/classes: tests/myAccountDeletion.test.jsx 3.42s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| UCM-AUTH-25-T2 | T | pass | 2026-12-25 13:56 | .claude/scratch/acceptance-UCM-AUTH-25 @7ec8763+e622c487; scope frontend, 1 tests, batched x5; shared batch wall 20.11s; reported test time 7.85s; files/classes: tests/authCard.test.jsx 0.14s, tests/authFormOfAddress.test.js 0.01s, tests/messagingDeletedAccount.test.jsx 0.46s, tests/myAccountDeletion.test.jsx 4.45s, tests/myAccountPage.test.jsx 2.79s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup | earlier tree: 7ec8763+e622c487 |
+| UCM-AUTH-25-T3 | T | pass | 2026-12-25 13:56 | .claude/scratch/acceptance-UCM-AUTH-25 @7ec8763+e622c487; scope frontend, 1 tests, batched x5; shared batch wall 20.11s; reported test time 7.85s; files/classes: tests/authCard.test.jsx 0.14s, tests/authFormOfAddress.test.js 0.01s, tests/messagingDeletedAccount.test.jsx 0.46s, tests/myAccountDeletion.test.jsx 4.45s, tests/myAccountPage.test.jsx 2.79s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup | earlier tree: 7ec8763+e622c487 |
+| UCM-AUTH-25-T4 | T | pass | 2026-12-25 13:56 | .claude/scratch/acceptance-UCM-AUTH-25 @7ec8763+e622c487; scope frontend, 1 tests, batched x5; shared batch wall 20.11s; reported test time 7.85s; files/classes: tests/authCard.test.jsx 0.14s, tests/authFormOfAddress.test.js 0.01s, tests/messagingDeletedAccount.test.jsx 0.46s, tests/myAccountDeletion.test.jsx 4.45s, tests/myAccountPage.test.jsx 2.79s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup | earlier tree: 7ec8763+e622c487 |
+| UCM-AUTH-25-T5 | T | pass | 2026-12-25 13:56 | .claude/scratch/acceptance-UCM-AUTH-25 @7ec8763+e622c487; scope frontend, 1 tests, batched x5; shared batch wall 20.11s; reported test time 7.85s; files/classes: tests/authCard.test.jsx 0.14s, tests/authFormOfAddress.test.js 0.01s, tests/messagingDeletedAccount.test.jsx 0.46s, tests/myAccountDeletion.test.jsx 4.45s, tests/myAccountPage.test.jsx 2.79s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup | earlier tree: 7ec8763+e622c487 |
+| ACC-D01 | V | pass | 2026-12-25 14:00 | .claude/scratch/acceptance-UCM-AUTH-25 | reader/haiku, both widths: last row without state, texts and outlined send button, no field, no red button |
+| ACC-D02 | V | pass | 2026-12-25 14:00 | .claude/scratch/acceptance-UCM-AUTH-25 | reader/haiku, both widths: two open matters with name, sentence and leading button; no password field, no red button |
+| ACC-D03 | V | pass | 2026-12-25 14:00 | .claude/scratch/acceptance-UCM-AUTH-25 | reader/haiku, both widths: message, password field marked and empty, code kept and unmarked, red button |
+| ACC-D04 | V | pass | 2026-12-25 14:00 | .claude/scratch/acceptance-UCM-AUTH-25 | reader/haiku, both widths: confirm sentence and outlined Google button, no field, no red button |
+| ACC-D05 | V | pass | 2026-12-25 14:00 | .claude/scratch/acceptance-UCM-AUTH-25 | reader/haiku, both widths: sign-in page with the deleted message above the fields |
+| ACC-D06 | V | pass | 2026-12-25 14:00 | .claude/scratch/acceptance-UCM-AUTH-25 | reader/haiku, both widths: confirmed message with address, code field only, red and text button |
+| ACC-D07 | V | pass | 2026-12-25 14:00 | .claude/scratch/acceptance-UCM-AUTH-25 | reader/haiku, both widths: code-sent message with validity, both fields, red and text button |
+| ACC-D08 | V | pass | 2026-12-25 14:00 | .claude/scratch/acceptance-UCM-AUTH-25 | reader/haiku, both widths: wrong-code message, code field marked, password kept and unmarked |
+| ACC-D09 | V | pass | 2026-12-25 14:00 | .claude/scratch/acceptance-UCM-AUTH-25 | reader/haiku, both widths: new-address sentence with day and time, no field, no button |
+| ACC-D10 | V | pass | 2026-12-25 14:00 | .claude/scratch/acceptance-UCM-AUTH-25 | reader/haiku, both widths: no-address sentence naming the administration, no field, no button |
+| ACC-S01 | V | pass | 2026-12-25 14:00 | .claude/scratch/acceptance-UCM-AUTH-25 | reader/haiku, both widths: logo and page-size title above the address field |
+<!-- acceptance:end -->
+
+<!-- closeout:begin -->
+Close-out (generated by closeout_render.py from records; edit only outside these markers)
+
+- Tier: 2
+- Tests: gate frontend: GREEN listed 239 green 239 red 0 flaky-known 0 (source: .claude/scratch/test-gate/ui-core-micha/UCM-AUTH-25/frontend.json)
+- Acceptance: 16 pass, 0 fail, 0 unclear (source: ui-core-micha/work-orders/UCM-AUTH-25.md, acceptance block)
+- Review: agy/gemini-helium-medium · lenses: requirements, engineering, tests, ui_review · 31 raised · 20 accepted · worst accepted: defect (source: .claude/scratch/review-quality/ledger.jsonl, .claude/scratch/review-UCM-AUTH-25-r1/collected.json, .claude/scratch/review-UCM-AUTH-25-r1-patch-delta/collected.json)
+- Findings not accepted: 26cf10ce none-for-rejected by_design; 36c5fcee none-for-rejected by_design; 0401815b none-for-rejected by_design; c941fb26 none-for-rejected by_design; 0dc34806 none-for-rejected already_handled; 69e9ab97 none-for-rejected by_design; 40f145e0 none-for-rejected incorrect; 2c73ba67 none-for-rejected other; 255ef045 none-for-rejected duplicate; e0f94e41 none-for-rejected incorrect; 71775a84 none-for-rejected incorrect (by design: the server contract or the kit convention already fixes the behaviour; already handled: the server validates it; incorrect: checked against the code and not reproducible; other: no user-visible consequence)
+- Carried: opened b102ef11; resolved 05683df7, e6998dbf, 043f6d87, abfb723f (source: ui-core-micha/work-orders/carried.md)
+- Runtime/model: agy/gemini-helium-medium
+- Part B: errors: `startSocialLogin` is in `src/utils/authService.js`, not `src/auth/authApi.jsx`; the answers of the account preview are in `dev/accountMock.js`, not `dev/mockTransport.jsx` (found by the Orchestrator against the diff).
+- Lessons learned: a writer without a shell hands over tests that never ran, so four harness faults showed only in the Orchestrator's runs (`output` elements have the role `status`; a disabled MUI chip carries `aria-disabled`, not `disabled`; an alert with an action contains the action's text). Comparing the pictures again after a layout fix is what caught the wrapped button.
+<!-- closeout:end -->
+
+Carried resolved by this order:
+- 05683df7: the opened profile row is a region with a name of its own.
+- e6998dbf: a long name and address wrap and can be read in full.
+- 043f6d87: the title of the sign-in pages takes the `h4` step of the theme.
+- abfb723f: inset of the sign-in pages at phone width is 24 px, the logo 32 px below the upper edge.
+
+Self-check after the delta review: one layout value in `OpenMatters` (flex basis 14rem to 11rem), found by comparing the pictures at 375 px (the button stood below the text, the prototype has it beside). No logic, text or boundary changed. Reran `tests/myAccountDeletion.test.jsx`, `tests/themeCompleteness.test.js`, ACC-D02 and the whole suite.
+
+Differences to the prototype: the states "neither a password nor a way to confirm" and "the connection failed while deleting" are not drawn and use the components of the row; the buttons for Google and Microsoft carry the provider icon; the list of open matters is built from the components of the theme. Members and read marks show what the server still returns; the package keeps no list of its own.

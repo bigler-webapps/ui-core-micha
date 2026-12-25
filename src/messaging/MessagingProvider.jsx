@@ -155,6 +155,13 @@ export function messagingReducer(state, action) {
       const [key, message] = matching;
       return { ...state, messages: { ...state.messages, [key]: { ...message, status: 'error', error: action.error } } };
     }
+    // A message that can never be sent does not stay in the timeline.
+    case 'messageDropped': {
+      if (!action.clientRequestId) return state;
+      const messages = Object.fromEntries(Object.entries(state.messages)
+        .filter(([, item]) => clientRequestIdOf(item) !== action.clientRequestId));
+      return { ...state, messages };
+    }
     case 'messagePatched': return { ...state, messages: mergeMessageById(state.messages, action.message) };
     case 'conversationRead': {
       const previousCount = state.unread?.by_conversation?.[action.conversationId] || 0;
@@ -408,6 +415,15 @@ export function MessagingProvider({ children, filters = {}, activeConversationId
     const conversation = await api.createDirectConversation(payload);
     return updateConversation(conversation);
   }, [api, updateConversation]);
+  // A write the server refuses because the other account was deleted: the chat is one of a deleted account from now on.
+  const noteDeletedAccount = useCallback((error, conversationId) => {
+    if (error?.response?.data?.code !== 'Messaging.ACCOUNT_DELETED' || conversationId == null) return false;
+    dispatch({
+      type: 'conversationUpsert',
+      conversation: { id: conversationId, other_user_deleted: true, can_post: false, can_announce: false, can_create_poll: false },
+    });
+    return true;
+  }, []);
   const sendMessage = useCallback(async (conversationId, payload, { clientRequestId, retry = false } = {}) => {
     const requestId = clientRequestId || payload.client_request_id;
     const optimistic = {
@@ -432,10 +448,13 @@ export function MessagingProvider({ children, filters = {}, activeConversationId
       if (epoch === epochRef.current) dispatch({ type: 'messageReconciled', message: { ...message, conversation_id: message?.conversation_id ?? conversationId, client_request_id: message?.client_request_id ?? requestId } });
       return message;
     } catch (error) {
-      if (epoch === epochRef.current) dispatch({ type: 'messageFailed', clientRequestId: requestId, error: extractApiErrorMessage(error) });
+      if (epoch === epochRef.current) {
+        if (noteDeletedAccount(error, conversationId)) dispatch({ type: 'messageDropped', clientRequestId: requestId });
+        else dispatch({ type: 'messageFailed', clientRequestId: requestId, error: extractApiErrorMessage(error) });
+      }
       throw error;
     }
-  }, [api, user]);
+  }, [api, noteDeletedAccount, user]);
   const sendAttachments = useCallback(async (conversationId, formData, { clientRequestId, optimisticMessage, retry = false, onUploadProgress } = {}) => {
     const optimistic = {
       id: `local-${clientRequestId}`, conversation_id: conversationId, kind: 'chat', body: optimisticMessage?.body || '',
@@ -451,10 +470,13 @@ export function MessagingProvider({ children, filters = {}, activeConversationId
       if (epoch === epochRef.current) dispatch({ type: 'messageReconciled', message: { ...message, conversation_id: message?.conversation_id ?? conversationId, client_request_id: message?.client_request_id ?? clientRequestId } });
       return message;
     } catch (error) {
-      if (epoch === epochRef.current) dispatch({ type: 'messageFailed', clientRequestId, error: extractApiErrorMessage(error) });
+      if (epoch === epochRef.current) {
+        if (noteDeletedAccount(error, conversationId)) dispatch({ type: 'messageDropped', clientRequestId });
+        else dispatch({ type: 'messageFailed', clientRequestId, error: extractApiErrorMessage(error) });
+      }
       throw error;
     }
-  }, [api, user]);
+  }, [api, noteDeletedAccount, user]);
   const patchMessage = useCallback((message) => dispatch({ type: 'messagePatched', message }), []);
   // Pages the timeline window loaded join the cache, which is where actions and frames work.
   const mergeLoadedMessages = useCallback((results, snapshot) => dispatch({ type: 'messagesWindowLoaded', results: results || [], snapshot }), []);
@@ -471,11 +493,17 @@ export function MessagingProvider({ children, filters = {}, activeConversationId
   // Keep this API-backed action deliberately distinct from the cache-merge
   // helper above. The server remains the authority for author/moderator rights.
   const editMessage = useCallback(async (messageId, patch) => {
-    const result = await api.patchMessage(messageId, patch);
+    let result;
+    try {
+      result = await api.patchMessage(messageId, patch);
+    } catch (error) {
+      noteDeletedAccount(error, cache.messages[messageId]?.conversation_id);
+      throw error;
+    }
     const message = result?.message || result;
     patchMessage({ ...(cache.messages[messageId] || { id: messageId }), ...(message || {}), id: message?.id ?? messageId });
     return result;
-  }, [api, cache.messages, patchMessage]);
+  }, [api, cache.messages, noteDeletedAccount, patchMessage]);
   const removeMessage = useCallback(async (messageId) => {
     const result = await api.deleteMessage(messageId);
     const message = result?.message || result;
@@ -513,15 +541,21 @@ export function MessagingProvider({ children, filters = {}, activeConversationId
       const reactions = confirmedCounts ? confirmedCounts.map((reaction) => ({ ...reaction, reacted: reaction.reacted ?? nextByEmoji.get(reaction.emoji)?.reacted ?? false })) : nextReactions;
       patchMessage({ ...message, ...(result?.message || result), reactions });
       return result;
-    } catch (error) { patchMessage(message); throw error; }
-  }, [api, cache.messages, patchMessage]);
+    } catch (error) { patchMessage(message); noteDeletedAccount(error, message.conversation_id); throw error; }
+  }, [api, cache.messages, noteDeletedAccount, patchMessage]);
   const createConversationPoll = useCallback(async (conversationId, payload, { clientRequestId } = {}) => {
-    const poll = await api.createPoll(conversationId, { ...payload, client_request_id: clientRequestId }, { idempotencyKey: clientRequestId });
+    let poll;
+    try {
+      poll = await api.createPoll(conversationId, { ...payload, client_request_id: clientRequestId }, { idempotencyKey: clientRequestId });
+    } catch (error) {
+      noteDeletedAccount(error, conversationId);
+      throw error;
+    }
     const messageId = poll?.message_id;
     if (messageId == null) throw new Error('Poll response is missing message_id');
     patchMessage({ id: messageId, conversation_id: poll.conversation_id ?? conversationId, created_at: new Date().toISOString(), kind: 'poll', poll });
     return poll;
-  }, [api, patchMessage]);
+  }, [api, noteDeletedAccount, patchMessage]);
   const castPollVote = useCallback(async (messageId, poll, optionIds) => {
     // Optimistic tap-to-vote (MSG-6g), following the same immediate-patch /
     // reconcile-or-revert shape `toggleReaction` already uses. The previous poll
@@ -553,15 +587,22 @@ export function MessagingProvider({ children, filters = {}, activeConversationId
         // A poll that arrived live has no `voted_option_ids` yet: "no vote" is the state to go back to.
         patchMessage({ ...(cache.messages[messageId] || { id: messageId }), poll: { ...previousPoll, voted_option_ids: previousPoll.voted_option_ids ?? [] } });
       }
+      noteDeletedAccount(error, message.conversation_id ?? poll.conversation_id);
       throw error;
     }
-  }, [api, cache.messages, patchMessage, user]);
+  }, [api, cache.messages, noteDeletedAccount, patchMessage, user]);
   const closeConversationPoll = useCallback(async (messageId, poll) => {
-    const result = await api.closePoll(poll.id);
+    let result;
+    try {
+      result = await api.closePoll(poll.id);
+    } catch (error) {
+      noteDeletedAccount(error, cache.messages[messageId]?.conversation_id ?? poll.conversation_id);
+      throw error;
+    }
     const nextPoll = { ...poll, ...(result?.poll || result), closed_at: result?.poll?.closed_at || result?.closed_at || new Date().toISOString() };
     patchMessage({ ...(cache.messages[messageId] || { id: messageId }), poll: nextPoll });
     return result;
-  }, [api, cache.messages, patchMessage]);
+  }, [api, cache.messages, noteDeletedAccount, patchMessage]);
   const loadConversationConfig = useCallback((conversationId) => api.getConversationConfig(conversationId), [api]);
   const saveConversationConfig = useCallback((conversationId, patch) => api.patchConversationConfig(conversationId, patch), [api]);
   const refresh = useCallback(async () => Promise.all([refreshConversations(), refreshUnread(), refreshThread()]), [refreshConversations, refreshThread, refreshUnread]);

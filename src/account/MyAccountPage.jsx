@@ -10,6 +10,7 @@ import { WidePage } from '../layout/PageLayout';
 import { userInitials } from '../people/peopleModel';
 import { usePrivacy } from '../privacy/PrivacyProvider';
 import { AccountConnectionSettings } from './AccountConnectionSettings';
+import { ACCOUNT_DELETION_ROW, AccountDeletionSettings } from './AccountDeletionSettings';
 import { AccountNameSettings } from './AccountNameSettings';
 import { AccountPasskeySettings } from './AccountPasskeySettings';
 import { AccountPasswordSettings } from './AccountPasswordSettings';
@@ -31,7 +32,9 @@ const PRIVACY_STATE_KEYS = {
   partly: 'MyAccount.PRIVACY_PARTLY',
   all: 'MyAccount.PRIVACY_ALL',
 };
-const BUILT_IN_ROWS = new Set(['profile', 'password', 'two-factor', 'passkeys', 'connections', 'notifications', 'privacy']);
+const BUILT_IN_ROWS = new Set([
+  'profile', 'password', 'two-factor', 'passkeys', 'connections', 'notifications', 'privacy', ACCOUNT_DELETION_ROW,
+]);
 const COLUMN_SX = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 3, alignContent: 'start', minWidth: 0 };
 
 const resolve = (value, context) => (typeof value === 'function' ? value(context) : value);
@@ -65,15 +68,18 @@ function ProfileHeader({ user, open }) {
         {userInitials(user)}
       </Avatar>
       <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
-        <Typography component="span" fontWeight={600} noWrap sx={{ display: 'block' }}>{name || user.email}</Typography>
-        {name && <Typography component="span" color="text.secondary" noWrap sx={{ display: 'block' }}>{user.email}</Typography>}
+        {/* A long name or address wraps: this is where it is read in full. */}
+        <Typography component="span" fontWeight={600} sx={{ display: 'block', overflowWrap: 'anywhere' }}>{name || user.email}</Typography>
+        {name && <Typography component="span" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>{user.email}</Typography>}
       </Box>
       {!open && <EditOutlinedIcon fontSize="small" color="action" />}
     </>
   );
 }
 
-function AccountOverview({ appName, appRows, profileContent, notifications, showProfileStatements }) {
+function AccountOverview({
+  appName, appRows, profileContent, notifications, showProfileStatements, showAccountDeletion,
+}) {
   const { t } = useTranslation();
   const { user, authMethods, refreshUser } = useContext(AuthContext);
   const privacy = usePrivacy();
@@ -111,7 +117,7 @@ function AccountOverview({ appName, appRows, profileContent, notifications, show
     arrivalKey.current = null;
     const opening = openKey !== key;
     const next = new URLSearchParams(searchParams);
-    ['tab', 'error', 'error_process'].forEach((name) => next.delete(name));
+    ['tab', 'error', 'error_process', 'confirm'].forEach((name) => next.delete(name));
     if (opening) next.set('row', key);
     else if (next.has('from')) next.set('row', '');
     else next.delete('row');
@@ -221,6 +227,14 @@ function AccountOverview({ appName, appRows, profileContent, notifications, show
       </AccountRow>,
     );
   }
+  // Last in the box. Only the server says that the app offers it.
+  if (showAccountDeletion !== false && user.account_deletion_offered === true) {
+    settingsRows.push(
+      <AccountRow key={ACCOUNT_DELETION_ROW} label={t('MyAccount.ROW_DELETE')} {...rowProps(ACCOUNT_DELETION_ROW)}>
+        <AccountDeletionSettings onSetPassword={offers.password ? () => toggle('password') : undefined} />
+      </AccountRow>,
+    );
+  }
 
   const shownAppRows = appRows
     .filter((row) => row?.key && !BUILT_IN_ROWS.has(row.key) && resolve(row.visible, context) !== false);
@@ -258,6 +272,7 @@ function AccountOverview({ appName, appRows, profileContent, notifications, show
               <AccountRowGroup title={t('MyAccount.GROUP_PROFILE')}>
                 <AccountRow
                   label={t('MyAccount.GROUP_PROFILE')}
+                  regionLabel={t('MyAccount.PROFILE_ROW')}
                   header={<ProfileHeader user={user} open={openKey === 'profile'} />}
                   {...rowProps('profile')}
                 >
@@ -296,8 +311,12 @@ function AccountOverview({ appName, appRows, profileContent, notifications, show
  *   [props.notifications] the notification settings of the app
  * @param {boolean} [props.showProfileStatements=true] the privacy and cookie statement texts in the opened profile,
  *   for apps without a PrivacyProvider; `false` hides them and makes no request
+ * @param {boolean} [props.showAccountDeletion=true] the last row of Settings, "Delete account". It appears only when
+ *   the signed-in user carries `account_deletion_offered: true`; `false` leaves it out in any case
  */
-export function MyAccountPage({ appName, appRows = [], profileContent, notifications, showProfileStatements = true }) {
+export function MyAccountPage({
+  appName, appRows = [], profileContent, notifications, showProfileStatements = true, showAccountDeletion = true,
+}) {
   const { t } = useTranslation();
   const { user, loading } = useContext(AuthContext);
 
@@ -323,6 +342,7 @@ export function MyAccountPage({ appName, appRows = [], profileContent, notificat
       profileContent={profileContent}
       notifications={notifications}
       showProfileStatements={showProfileStatements}
+      showAccountDeletion={showAccountDeletion}
     />
   );
 }

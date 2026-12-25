@@ -59,6 +59,8 @@ const signInWith = (password) => [address(), ['input[name="password"]', password
 
 const SCENES = {
   login: { path: '/login' },
+  // The page a person lands on after deleting their account (UCM-AUTH-25).
+  geloescht: { path: '/login', accountDeleted: true },
   fehler: { path: '/login', steps: signInWith(WRONG_PASSWORD) },
   code: { path: '/login', steps: signInWith('ein-passwort') },
   gesendet: { path: '/reset-request-password', steps: [address(), SUBMIT] },
@@ -102,6 +104,11 @@ export default function SignInPagesEntry() {
   const [scene] = useState(() => (
     SCENES[new URLSearchParams(window.location.search).get('fixture')] || SCENES.login
   ));
+  // Before the page mounts: the note an earlier document leaves behind when an account was deleted in it.
+  useState(() => {
+    if (scene.accountDeleted) window.sessionStorage.setItem('ui-core:account-deleted', 'earlier-document');
+    else window.sessionStorage.removeItem('ui-core:account-deleted');
+  });
   const navigate = useNavigate();
   const { pathname } = useLocation();
 

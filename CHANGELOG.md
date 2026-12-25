@@ -1,5 +1,22 @@
 # Changelog
 
+## 5.16.0 - 2026-12-25
+
+A person deletes their own account in "Mein Konto", the same way in every app that offers it, and knows before what goes and what stays. An app shows the row by running django-core-micha 5.10.0 with account deletion switched on and moving its pin; with an older server, or with deletion switched off, the row does not appear.
+
+- "Mein Konto", last row under "Einstellungen": "Konto löschen". Whatever has to be settled first is listed with a button that leads there. Else the row says what is deleted, that it cannot be undone and what stays without the name. Deleting needs a code by mail, together with the password or, for an account without one, a fresh confirmation with Google, Microsoft or a passkey. After adding a new address the row says from which day and time deleting works.
+- Afterwards the person is signed out and on the sign-in page with the message that the account is deleted; drafts of messages and what was kept for use without a connection are removed.
+- New prop `showAccountDeletion` (default `true`) on `MyAccountPage`: `false` leaves the row out.
+- Profile: a long name or e-mail address wraps instead of being cut off, and the opened profile row is a region with its own name ("Dein Profil").
+
+What changes for every app that only moves its pin:
+
+- Sign-in pages: the title takes the page title size of the theme (`h4`, 24 px, 23 px on a phone) instead of `h5`; on a phone the content stands 24 px from both sides and the logo 32 px below the upper edge.
+- Chats (with django-core-micha 5.10.0): the other person of a private chat whose account was deleted is called "Gelöschtes Konto" in the list and the messages, one sentence stands instead of the field for writing, and reactions and polls there can no longer be changed. In groups the messages of a deleted account carry the same name. "Unbekannte Person" stays for every other case.
+- New export `conversationTitle(conversation, t, options)` for apps that draw the head of a chat themselves: use it there, or the head will not say "Gelöschtes Konto". `ReactionBar` and `PollCard` take `readOnly`.
+
+For apps with tests of their own around these pages: a test that looked for the opened profile row by the region name "Profil" now finds only the section around it, and a screenshot of a sign-in page differs in title and inset.
+
 ## 5.15.0 - 2026-12-25
 
 The label of an empty field no longer sits too low, and the sign-in pages show their fields as drawn. An app gets this by moving its pin; fields, buttons and icon buttons keep their height (40 px, 44 px on touch devices).

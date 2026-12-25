@@ -2,11 +2,14 @@
 import { dayOffset, isOwnMessage } from './messageTimeline';
 
 /**
- * Name of a chat. `resolveManagedLabel` of the app wins; then the name the server gives
- * (`other_user.display_name`, the title); `resolveDirectUserName` is the fallback where
- * the server gives no name.
+ * Name of a chat. The private chat of a deleted account says so, whatever else is known. Else `resolveManagedLabel`
+ * of the app wins; then the name the server gives (`other_user.display_name`, the title); `resolveDirectUserName` is
+ * the fallback where the server gives no name.
  */
 export function conversationTitle(conversation, t, { resolveManagedLabel, resolveDirectUserName } = {}) {
+  if (conversation.kind === 'direct' && conversation.other_user_deleted === true) {
+    return t('MessagingThread.DELETED_ACCOUNT');
+  }
   // Not gated on kind: a host resolver already returns null to mean "no label for this
   // chat", so the decision stays with the host.
   if (resolveManagedLabel) {
@@ -41,7 +44,7 @@ export function lastMessagePreview(conversation, t, currentUserId = null) {
   const text = excerpt || t('MessagingList.PREVIEW_FILE');
   if (isOwnMessage(last, currentUserId)) return t('MessagingList.PREVIEW_SELF', { text });
   if (conversation.kind !== 'direct') {
-    const name = firstNameOf(last.sender);
+    const name = last.sender_deleted === true ? t('MessagingThread.DELETED_ACCOUNT') : firstNameOf(last.sender);
     if (name) return t('MessagingList.PREVIEW_NAMED', { name, text });
   }
   return text;

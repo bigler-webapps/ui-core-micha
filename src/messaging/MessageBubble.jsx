@@ -13,7 +13,7 @@ import { ReadersDialog } from './ReadTicks';
 import { ReadStatusContext } from './useReadStatusBatch';
 import { linkifyText } from './linkifyText';
 import { hasOwnReaction, messageMenuActions } from './messageMenuModel';
-import { isOwnMessage } from './messageTimeline';
+import { isDeletedSender, isOwnMessage } from './messageTimeline';
 
 export const MESSAGE_BUBBLE_ROOT_SX = {
   position: 'relative',
@@ -61,12 +61,16 @@ export function MessageBubble({ message, replyTo, conversation, onReply, onJumpT
   const attachments = message.attachments || [];
   const isOwn = isOwnMessage(message, currentUser?.id);
   const quote = !replyTo && !deleted ? message.quote : null;
-  const quoteSender = quote ? (isOwnMessage({ sender_id: quote.sender_id, sender: quote.sender }, currentUser?.id) ? t('MessagingThread.YOU') : (quote.sender?.display_name || t('MessagingThread.UNKNOWN_SENDER'))) : null;
+  // Who a message is from, when it is somebody else.
+  const nameOf = (source, name = senderName(source)) => (isDeletedSender(source, conversation, currentUser?.id)
+    ? t('MessagingThread.DELETED_ACCOUNT')
+    : (name || t('MessagingThread.UNKNOWN_SENDER')));
+  const quoteSender = quote ? (isOwnMessage({ sender_id: quote.sender_id, sender: quote.sender }, currentUser?.id) ? t('MessagingThread.YOU') : nameOf(quote, quote.sender?.display_name)) : null;
   const quoteText = quote ? (quote.deleted ? t('MessagingThread.DELETED') : (quote.excerpt || t('MessagingThread.QUOTE_ATTACHMENT'))) : '';
   // An announcement is a card over the full width with its own head line (author, icon).
   const isAnnouncement = !deleted && message.kind === 'announcement';
   const nameVisible = !isAnnouncement && (showSenderName ?? conversation?.kind !== 'direct');
-  const announcementAuthor = isOwn ? t('MessagingAnnouncement.FROM_SELF') : t('MessagingAnnouncement.FROM', { name: senderName(message) || t('MessagingThread.UNKNOWN_SENDER') });
+  const announcementAuthor = isOwn ? t('MessagingAnnouncement.FROM_SELF') : t('MessagingAnnouncement.FROM', { name: nameOf(message) });
   // The server sends the field to everybody; who reads it is decided here (those who announce).
   const mailed = isAnnouncement && message.mail_requested === true && (isOwn || conversation?.can_announce === true);
   const readStatus = batch?.statuses?.[message.id];
@@ -181,10 +185,10 @@ export function MessageBubble({ message, replyTo, conversation, onReply, onJumpT
           ]}
         >
           <Stack spacing={0.75}>
-            {nameVisible && <Typography variant="subtitle2">{senderName(message) || t('MessagingThread.UNKNOWN_SENDER')}</Typography>}
+            {nameVisible && <Typography variant="subtitle2">{nameOf(message)}</Typography>}
             {replyTo && <ButtonBase type="button" onClick={() => onJumpToMessage?.(replyTo.id)} sx={{ display: 'block', width: '100%', px: 0.75, py: 0.5, textAlign: 'left', borderLeft: 3, borderColor: 'primary.main', bgcolor: 'action.hover', borderRadius: 0.5 }}>
               <Stack spacing={0} alignItems="flex-start">
-                <Typography variant="caption" color="text.secondary">{t('MessagingThread.REPLY_TO', { sender: senderName(replyTo) || t('MessagingThread.UNKNOWN_SENDER') })}</Typography>
+                <Typography variant="caption" color="text.secondary">{t('MessagingThread.REPLY_TO', { sender: nameOf(replyTo) })}</Typography>
                 <Typography variant="caption" color="text.secondary">{quoteLabel(replyTo, t)}</Typography>
               </Stack>
             </ButtonBase>}
@@ -202,7 +206,7 @@ export function MessageBubble({ message, replyTo, conversation, onReply, onJumpT
             {editing ? <Stack spacing={0.75}><TextField inputRef={editFieldRef} label={t('MessagingActions.EDIT')} value={draft} onChange={(event) => setDraft(event.target.value)} multiline minRows={2} autoFocus disabled={saving} /><Stack direction="row" spacing={1}><Button type="button" onClick={saveEdit} disabled={saving}>{t('MessagingActions.SAVE')}</Button><Button type="button" onClick={() => { setEditing(false); focusMenuButton(); }} disabled={saving}>{t('MessagingActions.CANCEL')}</Button></Stack></Stack> : <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{deleted ? t('MessagingThread.DELETED') : linkifyText((message.kind === 'announcement' ? message.body : (message.body || message.title)) || '')}</Typography>}
             {!deleted && <Stack spacing={0.75}>
               {attachments.length > 0 && <AttachmentList attachments={attachments} />}
-              {message.poll && <PollCard message={message} />}
+              {message.poll && <PollCard message={message} readOnly={conversation?.other_user_deleted === true} />}
             </Stack>}
             {(hasMeta || mailed) && <Stack data-testid="message-meta" direction="row" spacing={0.5} justifyContent={mailed ? 'space-between' : 'flex-end'} alignItems="center" flexWrap="wrap" sx={{ color: 'text.secondary', minWidth: 0, '& .MuiSvgIcon-root': { fontSize: '1rem' } }}>
               {mailed && <Typography component="span" variant="caption" color="inherit">{t('MessagingAnnouncement.MAILED')}</Typography>}
@@ -214,7 +218,7 @@ export function MessageBubble({ message, replyTo, conversation, onReply, onJumpT
         </Paper>
         {canOpenMenu && <IconButton ref={menuButtonRef} size="small" aria-label={t('MessagingActions.MENU')} aria-haspopup="menu" aria-expanded={Boolean(menuAnchor)} onClick={openMenu} sx={MESSAGE_BUBBLE_ACTION_SX}><MoreVertIcon fontSize="small" color="action" /></IconButton>}
       </Stack>
-      {!deleted && <ReactionBar message={message} sx={{ mt: 0.5, ml: 0.75 }} />}
+      {!deleted && <ReactionBar message={message} readOnly={conversation?.other_user_deleted === true} sx={{ mt: 0.5, ml: 0.75 }} />}
       <MessageMenu anchorEl={menuAnchor} onClose={closeMenu} actions={menuActions} onSelect={select} ownReaction={ownReaction} onExited={focusAfterMenu} />
       <DeleteMessageDialog
         open={confirmingDelete}
