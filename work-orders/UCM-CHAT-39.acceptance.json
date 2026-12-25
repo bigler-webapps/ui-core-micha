@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "wo": "UCM-CHAT-39",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": {
+    "user": {}
+  },
+  "criteria": [
+    {
+      "id": "UCM-CHAT-39-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/chatDictation.test.jsx"
+    },
+    {
+      "id": "UCM-CHAT-39-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/chatDictationRecorder.test.jsx"
+    },
+    {
+      "id": "UCM-CHAT-39-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/chatCompactComposer.test.jsx",
+        "tests/chatComposerDraft.test.jsx",
+        "tests/chatHostInput.test.jsx",
+        "tests/chatSendContext.test.jsx",
+        "tests/chatStoredChoice.test.jsx",
+        "tests/chatWorkspace.test.jsx",
+        "tests/chatExports.test.js",
+        "tests/chatTranslations.test.js"
+      ]
+    },
+    {
+      "id": "VOICE-V1",
+      "type": "V",
+      "actor": "user",
+      "state": "composer at rest",
+      "criterion": "The input frame holds the empty message field and, at its right end, a microphone icon beside the round Send button. Both icons stand inside the frame.",
+      "route": "/?fixture=dictation-idle#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "chat-dictation-prototype.html?view=single&state=idle"
+    },
+    {
+      "id": "VOICE-V2",
+      "type": "V",
+      "actor": "user",
+      "state": "recording, nothing typed before",
+      "criterion": "Inside the input frame stand a red dot, the text \"Aufnahme läuft\", a time in the form 0:12 / 1:00, the text button \"Abbrechen\" and the filled button \"Stoppen\" with a stop sign.",
+      "route": "/?fixture=dictation-recording#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "chat-dictation-prototype.html?view=single&state=recording"
+    },
+    {
+      "id": "VOICE-V2-DRAFT",
+      "type": "V",
+      "actor": "user",
+      "state": "recording with text typed before",
+      "criterion": "The input frame shows the text \"Bitte mit Fundstellen:\" and beneath it, in the same frame, \"Aufnahme läuft\" with the time, \"Abbrechen\" and \"Stoppen\".",
+      "route": "/?fixture=dictation-recording-draft#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "chat-dictation-prototype.html?view=single&state=recording-draft"
+    },
+    {
+      "id": "VOICE-V2-ENDING",
+      "type": "V",
+      "actor": "user",
+      "state": "last seconds of the recording",
+      "criterion": "Inside the input frame the time stands in red in the form \"Noch 9 s\", beside \"Aufnahme läuft\", \"Abbrechen\" and \"Stoppen\".",
+      "route": "/?fixture=dictation-ending#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "chat-dictation-prototype.html?view=single&state=ending"
+    },
+    {
+      "id": "VOICE-V3-WAIT",
+      "type": "V",
+      "actor": "user",
+      "state": "conversion running",
+      "criterion": "Inside the input frame stand a round progress sign, the text \"Wird in Text umgewandelt …\" and the text button \"Abbrechen\".",
+      "route": "/?fixture=dictation-transcribing#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "chat-dictation-prototype.html?view=single&state=transcribing"
+    },
+    {
+      "id": "VOICE-V3",
+      "type": "V",
+      "actor": "user",
+      "state": "recognised text as draft",
+      "criterion": "The message field holds the sentence \"Welche Unterschiede nennen die Befragten zwischen Stadt und Land?\" in full. The microphone and the filled, active Send button stand at its right.",
+      "route": "/?fixture=dictation-draft#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "chat-dictation-prototype.html?view=single&state=draft"
+    },
+    {
+      "id": "VOICE-V4",
+      "type": "V",
+      "actor": "user",
+      "state": "notice before the first recording",
+      "criterion": "Above the input stands a notice: \"Deine Aufnahme geht zur Texterkennung an ElevenLabs in den USA und kann dort gespeichert werden. Maana behält nur den Text, den du sendest.\" It holds the text button \"Abbrechen\" and the filled button \"Aufnahme starten\".",
+      "route": "/?fixture=dictation-consent#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "chat-dictation-prototype.html?view=single&state=consent"
+    },
+    {
+      "id": "VOICE-V5-BLOCKED",
+      "type": "V",
+      "actor": "user",
+      "state": "microphone blocked",
+      "criterion": "A notice on a pale red ground says \"Das Mikrofon ist blockiert. Erlaube den Zugriff in den Browser-Einstellungen.\" and has a close icon. The input field holds the text \"Bitte mit Fundstellen:\" and shows microphone and Send.",
+      "route": "/?fixture=dictation-blocked#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "chat-dictation-prototype.html?view=single&state=blocked"
+    },
+    {
+      "id": "VOICE-V5-EMPTY",
+      "type": "V",
+      "actor": "user",
+      "state": "no speech recognised",
+      "criterion": "A notice on a pale red ground says \"Keine Sprache erkannt.\" and has the text button \"Erneut aufnehmen\" and a close icon. The input field holds the text \"Bitte mit Fundstellen:\" and shows microphone and Send.",
+      "route": "/?fixture=dictation-empty#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "chat-dictation-prototype.html?view=single&state=empty"
+    },
+    {
+      "id": "VOICE-V5-FAILED",
+      "type": "V",
+      "actor": "user",
+      "state": "conversion failed",
+      "criterion": "A notice on a pale red ground says \"Die Aufnahme konnte nicht umgewandelt werden.\" and has the text button \"Erneut aufnehmen\" and a close icon. The input field holds the text \"Bitte mit Fundstellen:\" and shows microphone and Send.",
+      "route": "/?fixture=dictation-failed#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "chat-dictation-prototype.html?view=single&state=failed"
+    },
+    {
+      "id": "VOICE-V5-LIMIT",
+      "type": "V",
+      "actor": "user",
+      "state": "AI limit reached",
+      "criterion": "A notice on a pale red ground says \"Das KI-Limit ist erreicht. Diktieren geht im Moment nicht.\" and has a close icon. The input field holds the text \"Bitte mit Fundstellen:\" and shows microphone and Send.",
+      "route": "/?fixture=dictation-limit#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "chat-dictation-prototype.html?view=single&state=limit"
+    }
+  ]
+}
