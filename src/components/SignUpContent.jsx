@@ -5,12 +5,13 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Alert, Box, Button, Stack, TextField } from '@mui/material';
+import { Alert, Box, Button, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
 import { AuthContext } from '../auth/AuthContext';
 import { submitRegistrationRequest } from '../auth/authApi';
 import { AuthBackButton, AuthCard, AuthFootAction, AuthSection } from '../layout/AuthCard';
+import { AboveLabelField } from './AboveLabelField';
 import { TurnstileWidget } from './TurnstileWidget';
 import { GoogleSignUp } from './GoogleSignUp';
 import { MailSentNotice } from './MailSentNotice';
@@ -261,13 +262,12 @@ export function SignUpFlow({
 
       <Box component="form" onSubmit={handleSubmit}>
         <Stack spacing={2}>
-          <TextField
+          <AboveLabelField
             label={t('Auth.EMAIL_LABEL')}
             name="email"
             type="email"
             autoComplete="email"
             required
-            fullWidth
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             disabled={submitting}
@@ -276,13 +276,12 @@ export function SignUpFlow({
           />
 
           {codeShown && (
-            <TextField
+            <AboveLabelField
               label={t('Auth.ACCESS_CODE_LABEL')}
               name="access_code"
               type="text"
               autoComplete="off"
               required
-              fullWidth
               value={accessCode}
               onChange={(event) => setAccessCode(event.target.value)}
               disabled={submitting}

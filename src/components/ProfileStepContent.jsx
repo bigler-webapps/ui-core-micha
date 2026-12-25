@@ -7,10 +7,11 @@ import {
   FormControlLabel,
   Link,
   Stack,
-  TextField,
   Typography,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+
+import { AboveLabelField } from './AboveLabelField';
 
 import { AuthContext } from '../auth/AuthContext';
 import { fetchPrivacyStatement, updateUserProfile } from '../auth/authApi';
@@ -322,22 +323,20 @@ export function ProfileStepContent({
     >
       {errorKey && <Alert ref={errorRef} severity="error" tabIndex={-1}>{errorKey}</Alert>}
 
-      <TextField
+      <AboveLabelField
         label={t('Profile.FIRST_NAME_LABEL')}
         value={values.firstName || ''}
         onChange={(event) => commit({ firstName: event.target.value })}
         autoComplete="given-name"
         required
-        fullWidth
         disabled={busy}
       />
-      <TextField
+      <AboveLabelField
         label={t('Profile.LAST_NAME_LABEL')}
         value={values.lastName || ''}
         onChange={(event) => commit({ lastName: event.target.value })}
         autoComplete="family-name"
         required
-        fullWidth
         disabled={busy}
       />
 

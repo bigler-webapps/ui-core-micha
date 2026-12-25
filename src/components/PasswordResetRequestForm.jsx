@@ -1,7 +1,9 @@
 // src/auth/components/PasswordResetRequestForm.jsx
 import React, { useState } from 'react';
-import { Box, TextField, Button, Stack } from '@mui/material';
+import { Box, Button, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+
+import { AboveLabelField } from './AboveLabelField';
 
 export function PasswordResetRequestForm({ onSubmit, submitting = false, submitLabel }) {
   const { t } = useTranslation();
@@ -16,13 +18,12 @@ export function PasswordResetRequestForm({ onSubmit, submitting = false, submitL
   return (
     <Box component="form" onSubmit={handleSubmit}>
       <Stack spacing={2}>
-        <TextField
+        <AboveLabelField
           label={t('Auth.EMAIL_LABEL')}
           name="email"
           type="email"
           autoComplete="username"
           required
-          fullWidth
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           disabled={submitting}

@@ -394,6 +394,39 @@
           }
         }
       },
+      "MuiFormControl": {
+        "variants": [
+          {
+            "props": {
+              "size": "medium",
+              "variant": "outlined"
+            },
+            "style": {
+              "&:where(:has(.MuiInputBase-multiline))": {
+                "--ucm-label-rest-kit-y": "16px"
+              },
+              "--ucm-label-rest-kit-y": "calc((40px - 1.4375em) / 2)",
+              "@media (any-pointer: coarse)": {
+                "--ucm-label-rest-kit-y": "calc((44px - 1.4375em) / 2)"
+              }
+            }
+          }
+        ]
+      },
+      "MuiInputLabel": {
+        "variants": [
+          {
+            "props": {
+              "shrink": false,
+              "size": "medium",
+              "variant": "outlined"
+            },
+            "style": {
+              "transform": "translate(14px, var(--ucm-label-rest-y, var(--ucm-label-rest-kit-y, 16px))) scale(1)"
+            }
+          }
+        ]
+      },
       "MuiTextField": {
         "defaultProps": {
           "variant": "outlined"
@@ -1509,6 +1542,39 @@
             "padding": "10px 16px"
           }
         }
+      },
+      "MuiFormControl": {
+        "variants": [
+          {
+            "props": {
+              "size": "medium",
+              "variant": "outlined"
+            },
+            "style": {
+              "&:where(:has(.MuiInputBase-multiline))": {
+                "--ucm-label-rest-kit-y": "16px"
+              },
+              "--ucm-label-rest-kit-y": "calc((40px - 1.4375em) / 2)",
+              "@media (any-pointer: coarse)": {
+                "--ucm-label-rest-kit-y": "calc((44px - 1.4375em) / 2)"
+              }
+            }
+          }
+        ]
+      },
+      "MuiInputLabel": {
+        "variants": [
+          {
+            "props": {
+              "shrink": false,
+              "size": "medium",
+              "variant": "outlined"
+            },
+            "style": {
+              "transform": "translate(14px, var(--ucm-label-rest-y, var(--ucm-label-rest-kit-y, 16px))) scale(1)"
+            }
+          }
+        ]
       },
       "MuiTextField": {
         "defaultProps": {

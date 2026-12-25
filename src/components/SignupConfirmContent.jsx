@@ -72,7 +72,7 @@ export function SignupConfirmFlow({ pageMode = false, token = '', onConfirmed, o
         lead={failure?.text || t('Auth.PENDING_TOKEN_INVALID', 'This confirmation link is invalid or expired.')}
       >
         {(onGoToSignup || onGoToLogin) && (
-          <Stack spacing={1}>
+          <Stack spacing={2}>
             {onGoToSignup && (
               <Button type="button" onClick={onGoToSignup} variant="contained" fullWidth>
                 {t('Auth.SIGNUP_REQUEST_NEW', 'Request a new invitation')}

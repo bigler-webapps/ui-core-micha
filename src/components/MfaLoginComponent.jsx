@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Box, TextField, Button, Stack, Alert } from '@mui/material';
+import { Box, Button, Stack, Alert } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { AboveLabelField } from './AboveLabelField';
 import { authenticateWithMFA, fetchCurrentUser, requestMfaSupportHelp } from '../auth/authApi';
 import { AuthBackButton, AuthSection } from '../layout/AuthCard';
 import { loginWithPasskey } from '../utils/authService';
@@ -111,13 +112,12 @@ export function MfaLoginComponent({ availableTypes, identifier, onSuccess, onCan
         ) : (
           <Box component="form" onSubmit={handleNeedHelp}>
             <Stack spacing={2}>
-              <TextField
+              <AboveLabelField
                 label={t('Auth.MFA_HELP_MESSAGE_LABEL')}
                 placeholder={t('Auth.MFA_HELP_MESSAGE_PLACEHOLDER')}
                 name="message"
                 multiline
                 minRows={3}
-                fullWidth
                 value={helpMessage}
                 onChange={(event) => setHelpMessage(event.target.value)}
                 disabled={submitting}
@@ -153,12 +153,11 @@ export function MfaLoginComponent({ availableTypes, identifier, onSuccess, onCan
       {supportsCode ? (
         <Box component="form" onSubmit={handleSubmitCode}>
           <Stack spacing={2}>
-            <TextField
+            <AboveLabelField
               label={recovery ? t('Auth.MFA_RECOVERY_CODE_LABEL') : t('Auth.MFA_CODE_LABEL')}
               name="code"
               value={code}
               onChange={(event) => setCode(event.target.value)}
-              fullWidth
               disabled={submitting}
               autoComplete="one-time-code"
               slotProps={{

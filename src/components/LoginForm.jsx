@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Box, TextField, Button, Stack } from '@mui/material';
+import { Box, Button, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
+import { AboveLabelField } from './AboveLabelField';
 import { PasswordField } from './passwordFields';
 import { SignInProviders } from './SignInProviders';
 
@@ -35,60 +36,64 @@ export function LoginForm({
   const describedBy = invalid ? { 'aria-describedby': errorId } : undefined;
 
   const forgotPassword = onForgotPassword && (
-    <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-      <Button type="button" size="small" onClick={onForgotPassword} disabled={disabled}>
-        {t('Auth.LOGIN_FORGOT_PASSWORD_BUTTON')}
-      </Button>
-    </Box>
+    <Button type="button" size="small" onClick={onForgotPassword} disabled={disabled}>
+      {t('Auth.LOGIN_FORGOT_PASSWORD_BUTTON')}
+    </Button>
   );
 
+  const providers = (
+    <SignInProviders
+      providers={socialProviders}
+      onProvider={onSocialLogin}
+      onPasskey={onPasskeyLogin}
+      disabled={disabled}
+    />
+  );
+
+  // Prototype: inside the card every group is 16 px apart, also "Anmelden" and the row of providers.
+  if (!onSubmit) {
+    return (
+      <Stack spacing={2}>
+        {forgotPassword && <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>{forgotPassword}</Box>}
+        {providers}
+      </Stack>
+    );
+  }
+
   return (
-    <Stack spacing={1}>
-      {onSubmit ? (
-        <Box component="form" onSubmit={handleSubmit}>
-          <Stack spacing={2}>
-            <TextField
-              label={t('Auth.EMAIL_LABEL')}
-              name="email"
-              type="email"
-              autoComplete="username"
-              required
-              fullWidth
-              value={identifier}
-              onChange={(event) => setIdentifier(event.target.value)}
-              disabled={disabled}
-              error={invalid}
-              slotProps={{ htmlInput: describedBy }}
-            />
+    <Box component="form" onSubmit={handleSubmit}>
+      <Stack spacing={2}>
+        <AboveLabelField
+          label={t('Auth.EMAIL_LABEL')}
+          name="email"
+          type="email"
+          autoComplete="username"
+          required
+          value={identifier}
+          onChange={(event) => setIdentifier(event.target.value)}
+          disabled={disabled}
+          error={invalid}
+          slotProps={{ htmlInput: describedBy }}
+        />
 
-            <Box>
-              {forgotPassword}
-              <PasswordField
-                label={t('Auth.LOGIN_PASSWORD_LABEL')}
-                name="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={setPassword}
-                disabled={disabled}
-                error={invalid}
-                htmlInput={describedBy}
-              />
-            </Box>
+        <PasswordField
+          label={t('Auth.LOGIN_PASSWORD_LABEL')}
+          labelAction={forgotPassword}
+          name="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={setPassword}
+          disabled={disabled}
+          error={invalid}
+          htmlInput={describedBy}
+        />
 
-            <Button type="submit" variant="contained" fullWidth disabled={disabled}>
-              {t('Auth.PAGE_LOGIN_TITLE')}
-            </Button>
-          </Stack>
-        </Box>
-      ) : forgotPassword}
-
-      <SignInProviders
-        providers={socialProviders}
-        onProvider={onSocialLogin}
-        onPasskey={onPasskeyLogin}
-        disabled={disabled}
-      />
-    </Stack>
+        <Button type="submit" variant="contained" fullWidth disabled={disabled}>
+          {t('Auth.PAGE_LOGIN_TITLE')}
+        </Button>
+        {providers}
+      </Stack>
+    </Box>
   );
 }

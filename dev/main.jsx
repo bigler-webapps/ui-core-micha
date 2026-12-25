@@ -63,7 +63,7 @@ function Harness() {
   const [mode, setMode] = useState('light');
   const [width, setWidth] = useState('desktop');
   const entry = entries.find((item) => item.id === entryId) || entries[0];
-  const usesBaselineTheme = ['theme-baseline', 'mobile-bottom-nav', 'setup-wizard'].includes(entry.id);
+  const usesBaselineTheme = ['theme-baseline', 'mobile-bottom-nav', 'setup-wizard', 'theme-fields'].includes(entry.id);
   const usesBrowserViewport = entry.id === 'mobile-bottom-nav';
   const effectiveMode = mode;
   const theme = useMemo(

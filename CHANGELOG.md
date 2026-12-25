@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.15.0 - 2026-12-25
+
+The label of an empty field no longer sits too low, and the sign-in pages show their fields as drawn. An app gets this by moving its pin; fields, buttons and icon buttons keep their height (40 px, 44 px on touch devices).
+
+- Theme: the resting label of an outlined field with one line stands in the vertical middle, with a mouse and on touch devices, for text fields, selections (`TextField select` and `FormControl` + `Select`) and fields with suggestions. A raised label (focus or filled) stays where it is. Fields with several lines, `size="small"` and the filled and standard variants look as before.
+- An app can still decide otherwise: a label position set at the field (`slotProps.inputLabel`) or in the app's own `MuiInputLabel` `variants`, or its own value of the custom property `--ucm-label-rest-y` (exported as `LABEL_REST_OFFSET_VAR` from the theme tokens) wins over the new default, as does a `transform` in its `MuiInputLabel.styleOverrides` (`root`, `outlined` or `formControl`) or a selector of its own. An app's own `variants` on `MuiFormControl` or `MuiInputLabel` are added to the theme's, they no longer replace them.
+- Sign-in, registration, invitation, code and password pages, the embedded parts of them and the password rows of "Mein Konto": the label stands above the field at its left edge, without an asterisk; "Passwort vergessen?" stands at the right end of the label line of the password; the row of providers stands 16 px below "Anmelden", as every group of buttons inside the card is 16 px apart. Every field keeps its accessible name (a click on the label puts the cursor into the field), `required`, error text, `name`, `type` and `autocomplete`.
+- New `AboveLabelField` (`src/components/AboveLabelField.jsx`); `PasswordField` takes `labelAction`.
+
+For apps with tests of their own around these pages: the label text no longer carries an asterisk (`getByLabelText('E-Mail *')` and `/passwort \*/i` find nothing; use the label text without the asterisk).
+
 ## 5.14.0 - 2026-12-25
 
 Signing in, registering and resetting a password look like one finished page in every app, say what to do in few words and tell people why something did not work. An app gets this by moving its pin; nothing has to change. No permission and no existing request changes.

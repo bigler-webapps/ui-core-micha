@@ -45,6 +45,39 @@ function validateStyleOverrides(components = {}) {
   }
 }
 
+// `createTheme` replaces arrays when it merges, so an app's own `variants` on one of these components would drop the
+// kit's entries (the resting label position and its reset for several lines). The kit's entries stay in front of the
+// app's, which therefore still win where they set the same thing.
+const KIT_VARIANT_COMPONENTS = ['MuiFormControl', 'MuiInputLabel'];
+
+// A plain `transform` in the app's `MuiInputLabel.styleOverrides` would lose to a kit `variants` entry (variants are
+// applied after the overrides), so the kit's resting position stands aside for it.
+// The slot itself or a `@media ...` block inside it may set it.
+function blockSetsTransform(block) {
+  if (!block || typeof block !== 'object') return false;
+  return Object.entries(block).some(([key, value]) => (
+    key === 'transform'
+      ? value !== undefined
+      : key.startsWith('@media') && blockSetsTransform(value)
+  ));
+}
+
+function setsLabelTransform(inputLabel) {
+  const overrides = inputLabel?.styleOverrides;
+  return ['root', 'outlined', 'formControl', 'animated'].some((slot) => blockSetsTransform(overrides?.[slot]));
+}
+
+function withKitVariants(components = {}) {
+  const merged = { ...components };
+  for (const name of KIT_VARIANT_COMPONENTS) {
+    const kit = name === 'MuiInputLabel' && setsLabelTransform(components[name])
+      ? []
+      : BASELINE_STATIC.components[name].variants;
+    merged[name] = { ...components[name], variants: [...kit, ...(components[name]?.variants ?? [])] };
+  }
+  return merged;
+}
+
 function clearsContrast(colour, surfaces) {
   return surfaces.every((surface) => getContrastRatio(colour, surface) >= 3);
 }
@@ -410,7 +443,7 @@ export function createAppTheme(appConfig = {}) {
     {
       components: createPaletteAwareComponents(resolvedPalette, isDark),
     },
-    appConfig,
+    { ...appConfig, components: withKitVariants(appConfig.components) },
     {
       palette: {
         ...(isDark ? computedPalette : {}),

@@ -8,6 +8,7 @@ import { ReceiptCaptureCard } from '../src/receipts/ReceiptCaptureCard';
 import { billingEntries } from './billingEntries';
 import AccountSelfEntry from './accountEntry';
 import SignInPagesEntry from './signInEntry';
+import ThemeFieldsEntry from './themeFieldsEntry';
 import AccountPeopleEntry from './peopleEntry';
 import AccountRulesEntry from './accountRulesEntry';
 import i18next from 'i18next';
@@ -1080,6 +1081,7 @@ export const entries = [
   { id: 'chat-long-thread', label: 'Chat / Long thread (layout cost)', Component: ChatLongThreadEntry, fullViewport: true },
   { id: 'receipts-capture', label: 'Receipts / Capture card', Component: ReceiptsEntry },
   { id: 'setup-wizard', label: 'Auth / Setup wizard', Component: SetupWizardEntry, fullViewport: true },
+  { id: 'theme-fields', label: 'Theme / Field labels', Component: ThemeFieldsEntry, fullViewport: true },
   { id: 'account-signin', label: 'Auth / Sign-in pages', Component: SignInPagesEntry, fullViewport: true },
   { id: 'account-self', label: 'Auth / My account', Component: AccountSelfEntry, fullViewport: true },
   { id: 'account-rules', label: 'Auth / Sign-in rules and support', Component: AccountRulesEntry, fullViewport: true },

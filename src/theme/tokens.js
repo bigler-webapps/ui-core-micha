@@ -209,6 +209,21 @@ const coarseHitArea = {
   },
 };
 
+// Height of an outlined field with one line. The library draws the resting label for a field of 56 px (16 px from the
+// top); for these heights the label's line sits in the middle: (height - line) / 2. The library's `FormLabel` sets the
+// line to 1.4375em of the label's own font size, so the offset is written in `em`: the unit resolves where the custom
+// property is used (on the label), whatever size an app gives `typography.body1`.
+const FIELD_HEIGHT = 40;
+const FIELD_HEIGHT_COARSE = 44;
+const FORM_LABEL_LINE_EM = 1.4375;
+const restingLabelOffset = (height) => `calc((${height}px - ${FORM_LABEL_LINE_EM}em) / 2)`;
+
+// The offset travels as a custom property from the field to its label (the label does not know whether its field has
+// several lines): a field without it keeps the library's 16 px. The kit writes a property of its own, and the label
+// reads the app's property first, so an app's value wins wherever the app sets it (theme, field or an ancestor).
+export const LABEL_REST_OFFSET_VAR = '--ucm-label-rest-y';
+const KIT_LABEL_REST_OFFSET_VAR = '--ucm-label-rest-kit-y';
+
 const autofill = {
   '&:-webkit-autofill': {
     WebkitBoxShadow: '0 0 0 100px #FFFFFF inset',
@@ -406,6 +421,38 @@ export const BASELINE_STATIC = {
     MuiTextField: {
       defaultProps: { variant: 'outlined' },
       styleOverrides: { root: { minHeight: 40, ...coarseHitArea } },
+    },
+    MuiFormControl: {
+      // Outlined, medium: the resting label stands in the middle of the 40 px (44 px on touch devices). Text fields
+      // (also selections and fields with suggestions) and `FormControl` + `Select` pass through here; `size="small"`
+      // keeps the library's position. A field with several lines is taller than 40 px: it keeps the library's 16 px,
+      // however it is composed (`TextField multiline` or `FormControl` + `OutlinedInput multiline`).
+      variants: [
+        {
+          props: { variant: 'outlined', size: 'medium' },
+          style: {
+            [KIT_LABEL_REST_OFFSET_VAR]: restingLabelOffset(FIELD_HEIGHT),
+            '@media (any-pointer: coarse)': {
+              [KIT_LABEL_REST_OFFSET_VAR]: restingLabelOffset(FIELD_HEIGHT_COARSE),
+            },
+            '&:where(:has(.MuiInputBase-multiline))': { [KIT_LABEL_REST_OFFSET_VAR]: '16px' },
+          },
+        },
+      ],
+    },
+    MuiInputLabel: {
+      // Applied after the library's own rules and the theme's `styleOverrides`, so `createAppTheme` leaves this entry
+      // out where the app sets `transform` in its `MuiInputLabel.styleOverrides` (`root`, `outlined`, `formControl` or `animated`, also inside a `@media` block). An app also
+      // decides otherwise at the field (`slotProps.inputLabel`), with its own `variants`, with a selector of its own,
+      // or by setting the custom property itself.
+      variants: [
+        {
+          props: { variant: 'outlined', size: 'medium', shrink: false },
+          style: {
+            transform: `translate(14px, var(${LABEL_REST_OFFSET_VAR}, var(${KIT_LABEL_REST_OFFSET_VAR}, 16px))) scale(1)`,
+          },
+        },
+      ],
     },
     MuiOutlinedInput: {
       styleOverrides: {

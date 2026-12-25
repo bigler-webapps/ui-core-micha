@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Box, TextField, Button, Stack } from '@mui/material';
+import { Box, Button, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+
+import { AboveLabelField } from './AboveLabelField';
 
 /**
  * A simplified form to handle password changes.
@@ -50,22 +52,20 @@ export function PasswordChangeForm({
         </Box>
       )}
       <Stack spacing={2}>
-        <TextField
+        <AboveLabelField
           label={t('Auth.CURRENT_PASSWORD_LABEL')}
           type="password"
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
           required
-          fullWidth
           disabled={submitting}
         />
-        <TextField
+        <AboveLabelField
           label={t('Auth.NEW_PASSWORD_LABEL')}
           type="password"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
           required
-          fullWidth
           disabled={submitting}
           helperText={passwordRulesHint || t('Auth.PASSWORD_RULES_HINT')}
         />

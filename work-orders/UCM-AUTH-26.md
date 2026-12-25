@@ -97,3 +97,55 @@ Row UCM-AUTH-26. The push to `main` publishes the next minor version (normal flo
 Gate #1 approved by the operator 2026-12-25 (chat "AUTH-Aufgaben koordinieren", reply "Ja" to the question whether to approve UCM-AUTH-26, start its session and publish the new minor version on npm; the removals under "Replaces / removes" were named in that message).
 
 ## Completion
+
+
+<!-- acceptance:begin -->
+Acceptance (local-stack, http://127.0.0.1:5140; derived cause: none)
+
+| ID | Type | Status | Run time | Evidence | Reason |
+|---|---|---|---|---|---|
+| UCM-AUTH-26-T1 | T | pass | 2026-12-25 07:20 | .claude/scratch/acceptance-UCM-AUTH-26 @19226c9+04e0578f; scope frontend, 1 tests, batched x3; shared batch wall 27.83s; reported test time 11.26s; files/classes: tests/ProfileStepContent.terms.test.jsx 1.47s, tests/authFieldLabels.test.jsx 1.78s, tests/authPagesPassword.test.jsx 1.31s, tests/authPagesRegister.test.jsx 2.20s, tests/authPagesSignIn.test.jsx 1.95s, tests/createAppTheme.test.js 0.02s, tests/createAppThemeDark.test.js 0.05s, tests/createAppThemeLightGuard.test.js 0.01s, tests/fieldLabelPosition.test.jsx 1.17s, tests/myAccountFirstPassword.test.jsx 1.09s, tests/themeCompleteness.test.js 0.20s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| UCM-AUTH-26-T2 | T | pass | 2026-12-25 07:20 | .claude/scratch/acceptance-UCM-AUTH-26 @19226c9+04e0578f; scope frontend, 1 tests, batched x3; shared batch wall 27.83s; reported test time 11.26s; files/classes: tests/ProfileStepContent.terms.test.jsx 1.47s, tests/authFieldLabels.test.jsx 1.78s, tests/authPagesPassword.test.jsx 1.31s, tests/authPagesRegister.test.jsx 2.20s, tests/authPagesSignIn.test.jsx 1.95s, tests/createAppTheme.test.js 0.02s, tests/createAppThemeDark.test.js 0.05s, tests/createAppThemeLightGuard.test.js 0.01s, tests/fieldLabelPosition.test.jsx 1.17s, tests/myAccountFirstPassword.test.jsx 1.09s, tests/themeCompleteness.test.js 0.20s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| UCM-AUTH-26-T3 | T | pass | 2026-12-25 07:20 | .claude/scratch/acceptance-UCM-AUTH-26 @19226c9+04e0578f; scope frontend, 9 tests, batched x3; shared batch wall 27.83s; reported test time 11.26s; files/classes: tests/ProfileStepContent.terms.test.jsx 1.47s, tests/authFieldLabels.test.jsx 1.78s, tests/authPagesPassword.test.jsx 1.31s, tests/authPagesRegister.test.jsx 2.20s, tests/authPagesSignIn.test.jsx 1.95s, tests/createAppTheme.test.js 0.02s, tests/createAppThemeDark.test.js 0.05s, tests/createAppThemeLightGuard.test.js 0.01s, tests/fieldLabelPosition.test.jsx 1.17s, tests/myAccountFirstPassword.test.jsx 1.09s, tests/themeCompleteness.test.js 0.20s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| ACC-S01 | V | pass | 2026-12-25 07:26 | .claude/scratch/acceptance-UCM-AUTH-26 | Labels above the fields at the left edge, no asterisk, forgot link on the password label line, 16 px field-button-providers as drawn. Remaining outside the criterion: title 20 px instead of 24, page inset 28 px instead of 24 at 375. |
+| ACC-S02 | V | pass | 2026-12-25 07:26 | .claude/scratch/acceptance-UCM-AUTH-26 | One red message, both fields red, address kept, labels as drawn. Remaining: message box 70 px instead of 63 (375) and 50 instead of 42 (1280), text 13 px instead of 14, title and inset as S01. |
+| ACC-S03 | V | pass | 2026-12-25 07:26 | .claude/scratch/acceptance-UCM-AUTH-26 | Title, sentence, one code field with label above, filled button, text buttons, way back. Remaining: code field 40 px with 14 px text instead of 45 px with 20 px, 25 px instead of 33 px from the button to the other ways, text buttons 14 px instead of 13, button disabled until a code is typed, title and inset as S01. |
+| ACC-S05 | V | pass | 2026-12-25 07:26 | .claude/scratch/acceptance-UCM-AUTH-26 | Title, sentence, address field with label above, button Neuen Link senden. Remaining: title and inset as S01. |
+| ACC-S06 | V | pass | 2026-12-25 07:26 | .claude/scratch/acceptance-UCM-AUTH-26 | Welcome title, password field with label above, conditions beneath, button. Remaining: condition list indented 4 px more, rows 20 px apart instead of 22, title and inset as S01. |
+| ACC-S07 | V | pass | 2026-12-25 07:26 | .claude/scratch/acceptance-UCM-AUTH-26 | Title, address field with label above, Weiter, Google button, access code link in the drawn order and distances. Remaining: title and inset as S01. |
+| ACC-S10 | V | pass | 2026-12-25 07:26 | .claude/scratch/acceptance-UCM-AUTH-26 | Welcome title, one address field with label above, Weiter, sign-in line. Remaining: title and inset as S01. |
+| ACC-S12 | V | pass | 2026-12-25 07:26 | .claude/scratch/acceptance-UCM-AUTH-26 | Title, sentence with both endings, one address field with label above, Weiter, sign-in line. Remaining: title and inset as S01. |
+| ACC-S13 | V | pass | 2026-12-25 07:26 | .claude/scratch/acceptance-UCM-AUTH-26 | Red message above the field, endings sentence above it, field red with the address, label above. Remaining: message box 70 px instead of 63, text 13 px instead of 14, title and inset as S01. |
+| ACC-K08 | V | pass | 2026-12-25 07:26 | .claude/scratch/acceptance-UCM-AUTH-26 | State Keines, explanation, one field with label above, conditions, button Speichern, distances as drawn. Remaining: condition list as S06; the account page around it (column width, heading and row text sizes, profile card height) differs and belongs to earlier orders. |
+<!-- acceptance:end -->
+
+<!-- closeout:begin -->
+Close-out (generated by closeout_render.py from records; edit only outside these markers)
+
+- Tier: 2
+- Tests: gate frontend: GREEN listed 236 green 236 red 0 flaky-known 0 (source: .claude/scratch/test-gate/ui-core-micha/UCM-AUTH-26/frontend.json)
+- Acceptance: 13 pass, 0 fail, 0 unclear (source: ui-core-micha/work-orders/UCM-AUTH-26.md, acceptance block)
+- Review: agy/gemini-helium-medium · lenses: requirements, engineering, tests, ui_review · 22 raised · 9 accepted · worst accepted: defect (source: .claude/scratch/review-quality/ledger.jsonl, .claude/scratch/review-UCM-AUTH-26-r2/collected.json)
+- Findings not accepted: 7c550485 none-for-rejected incorrect; 19ad97ba none-for-rejected by_design; 89ee511a none-for-rejected by_design; dcf8542c none-for-rejected by_design; 8939c043 none-for-rejected by_design; cadfe1b1 none-for-rejected already_handled; 07db903e none-for-rejected duplicate; 635130b1 none-for-rejected by_design; 30842b5d none-for-rejected duplicate; 1a0d8093 none-for-rejected by_design; 5078b72e none-for-rejected duplicate; 812857b6 none-for-rejected duplicate; 11e9577f none-for-rejected by_design [Judgement: add per-finding reason text]
+- Carried: opened none; resolved none (source: ui-core-micha/work-orders/carried.md)
+- Runtime/model: agy/gemini-helium-medium
+- Part B: accurate
+- Lessons learned: see "Notes of the Orchestrator" below
+<!-- closeout:end -->
+
+### Notes of the Orchestrator
+
+**L1** (preview entry `theme-fields`, space above / below the resting label of a one-line field, before to after):
+- Mouse: 16 / 3.88 px to 9.94 / 9.94 px (text, selection, suggestions, `FormControl` + `Select`).
+- Emulated touch device (`any-pointer: coarse`): 16 / 7.88 px to 11.94 / 11.94 px.
+- Unchanged in both: raised labels, several lines (16 px from the top), small fields (9 px), filled, standard, and a position set by the app.
+
+**Acceptance pictures.** The V rows were judged by the Orchestrator. At 1280 px the captured prototype picture shows the phone layout (the prototype picks its layout once on load, at 760 px), so the desktop comparison was measured in same-width frames in the browser. Field, label, forgot link and the 16 px between field, button and providers match. The remaining differences are in the V reasons above and in `carried.md`; corner radius, colours, names and logo come from the theme of the preview page.
+
+**Review.** Two full rounds, both agy/gemini-helium-medium: in round 1 `tests` and `ui_review` failed on the worker status file lock, so round 2 ran all four lenses again. Deduplicated over both rounds: 22 raised, 13 accepted and fixed, worst accepted: defect. Writer and fixer claude/sonnet (L2); STEP-DOWN implementation: codex quota hold. Rejected: the reduced hit area of the forgot link (trade-off, carried), label and action colliding (as the prototype draws the line; longer languages were not measured in the browser), fixed pixel values (the prototype's), outer width with `fullWidth={false}` (no caller), label not red on error (as drawn), function-valued `styleOverrides` (`createAppTheme` refuses them), and test remarks without consequence.
+
+**Self-check after the review.** The last fixes (Tab order, `animated` slot and `@media` blocks, test gaps) were run against the tests. A new test then showed that an app's own `--ucm-label-rest-y` lost on fields with several lines and when set in `styleOverrides`; the kit now writes its own property and the label reads the app's first. Affected tests and the whole suite green, L1 measured again with the same numbers.
+
+**Apps raising the pin.** Tests that look for a label with an asterisk on the sign-in pages have to drop it. innoservice (80 px inputs on touch devices) has to set its own label position. survey_app may drop its own correction. An app that calls `createTheme` on top of the kit theme and sets `variants` on `MuiFormControl` or `MuiInputLabel` replaces the kit's entries.
+
+**Lessons learned.** A test that derives the expected position from the same constant as the code cannot catch a wrong constant (14 * 1.55 instead of the label's own line height). Criteria have to name place and distance, and pictures are compared by measuring. The order of emitted CSS rules decides whether an app's value wins; "the app wins" needs a test per place where an app can set it.
