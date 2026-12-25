@@ -141,7 +141,6 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-25 | UCM-AUTH-26 | src/components/MfaLoginComponent.jsx | Prototype difference on the second step: code field 40 px high with 14 px text instead of 45 px with 20 px (the order allowed no new measure), 25 px instead of 33 px from the button to the other ways, their text 14 px instead of 13 px. | nit |
 | 2026-12-25 | UCM-AUTH-26 | src/components/LoginForm.jsx, src/components/SignUpContent.jsx | Prototype difference: the refusal message box is 70 px high instead of 63 px with two lines (50 instead of 42 with one) and its text 13 px instead of 14 px. | nit |
 | 2026-12-25 | UCM-AUTH-26 | src/components/passwordFields.jsx | Prototype difference: the list of password conditions is indented 4 px more and its rows are 20 px apart instead of 22 px. | nit |
-| 2026-12-25 | UCM-AUTH-26 | src/components/AboveLabelField.jsx | The field lies over the lower part of "Passwort vergessen?" so that the whole input stays clickable; the action keeps about 34 px of its 40 px hit height (about 36 of 44 px on touch devices). | nit |
 | 2026-12-25 | UCM-AUTH-25 | src/account/AccountDeletionSettings.jsx, tests/myAccountDeletion.test.jsx | Both new files exceed the file size guideline of about 400 lines (about 600 and 550). | nit |
 
 ## Resolved
@@ -174,3 +173,4 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-25 | e6998dbf | UCM-AUTH-21 | UCM-AUTH-25 | At 375 px a long e-mail address or name in the profile header is cut off and cannot be read anywhere on the page. |
 | 2026-12-25 | 043f6d87 | UCM-AUTH-26 | UCM-AUTH-25 | Prototype difference: the page title is 20 px (26 px line) instead of 24 px (31 px line), so everything below it stands 5 px higher. |
 | 2026-12-25 | abfb723f | UCM-AUTH-26 | UCM-AUTH-25 | Prototype difference at 375 px: the page inset is 28 px instead of 24 px (content 319 px instead of 327 px) and the logo stands 8 px lower. |
+| 2026-12-25 | 4396746c | UCM-AUTH-26 | UCM-AUTH-27 | The field lies over the lower part of "Passwort vergessen?" so that the whole input stays clickable; the action keeps about 34 px of its 40 px hit height (about 36 of 44 px on touch devices). |

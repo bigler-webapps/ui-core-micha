@@ -24,6 +24,18 @@ export const signInTexts = {
     "en": "Other ways to sign in",
     "sw": "Njia nyingine za kuingia"
   },
+  "Auth.RESET_PASSWORD_ACTION": {
+    "de": "Neu setzen",
+    "fr": "Réinitialiser",
+    "en": "Reset",
+    "sw": "Weka upya"
+  },
+  "Auth.RESET_PASSWORD_ACTION_LABEL": {
+    "de": "Passwort neu setzen",
+    "fr": "Réinitialiser le mot de passe",
+    "en": "Reset password",
+    "sw": "Weka upya nenosiri"
+  },
   "Auth.NO_ACCOUNT_YET": {
     "de": "Noch kein Konto?",
     "fr": "Pas encore de compte ?",

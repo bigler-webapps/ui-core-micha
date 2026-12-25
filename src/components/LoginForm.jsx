@@ -8,7 +8,6 @@ import { SignInProviders } from './SignInProviders';
 
 export function LoginForm({
   onSubmit,
-  onForgotPassword,
   onSocialLogin,
   socialProviders,
   onPasskeyLogin,
@@ -35,12 +34,6 @@ export function LoginForm({
 
   const describedBy = invalid ? { 'aria-describedby': errorId } : undefined;
 
-  const forgotPassword = onForgotPassword && (
-    <Button type="button" size="small" onClick={onForgotPassword} disabled={disabled}>
-      {t('Auth.LOGIN_FORGOT_PASSWORD_BUTTON')}
-    </Button>
-  );
-
   const providers = (
     <SignInProviders
       providers={socialProviders}
@@ -50,16 +43,9 @@ export function LoginForm({
     />
   );
 
-  // Prototype: inside the card every group is 16 px apart, also "Anmelden" and the row of providers.
-  if (!onSubmit) {
-    return (
-      <Stack spacing={2}>
-        {forgotPassword && <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>{forgotPassword}</Box>}
-        {providers}
-      </Stack>
-    );
-  }
+  if (!onSubmit) return providers;
 
+  // Prototype: inside the card every group is 16 px apart, also "Anmelden" and the row of providers.
   return (
     <Box component="form" onSubmit={handleSubmit}>
       <Stack spacing={2}>
@@ -78,7 +64,6 @@ export function LoginForm({
 
         <PasswordField
           label={t('Auth.LOGIN_PASSWORD_LABEL')}
-          labelAction={forgotPassword}
           name="password"
           autoComplete="current-password"
           required

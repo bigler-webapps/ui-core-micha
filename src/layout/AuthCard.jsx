@@ -35,16 +35,23 @@ const CARD_SX = {
   pb: { xs: 1.5, sm: 3.5 },
 };
 
+// One line below the other, each centred.
 const FOOT_SX = {
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  mt: 2,
+  color: 'text.secondary',
+  textAlign: 'center',
+};
+
+const FOOT_LINE_SX = {
   display: 'flex',
   flexWrap: 'wrap',
   alignItems: 'center',
   justifyContent: 'center',
   columnGap: 0.5,
-  mt: 2,
   minHeight: 40,
-  color: 'text.secondary',
-  textAlign: 'center',
 };
 
 const LOGO_SLOT_SX = { display: 'flex', justifyContent: 'center', mb: 2 };
@@ -93,13 +100,18 @@ export function AuthBackButton({ onClick, disabled = false, children }) {
   );
 }
 
-/** A question below the card with the one thing to press for it: "Already have an account? Sign in". */
-export function AuthFootAction({ text, action, onClick, disabled = false }) {
+/**
+ * A line below the card: a question with the one thing to press for it, "Already have an account? Sign in".
+ * `actionLabel` names the button for screen readers where its text alone does not say what it does.
+ */
+export function AuthFootAction({ text, action, actionLabel, onClick, disabled = false }) {
   return (
-    <>
+    <Box sx={FOOT_LINE_SX}>
       <Typography component="span">{text}</Typography>
-      {action && <Button type="button" onClick={onClick} disabled={disabled}>{action}</Button>}
-    </>
+      {action && (
+        <Button type="button" aria-label={actionLabel} onClick={onClick} disabled={disabled}>{action}</Button>
+      )}
+    </Box>
   );
 }
 

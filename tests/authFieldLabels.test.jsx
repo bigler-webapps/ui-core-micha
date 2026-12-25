@@ -94,7 +94,7 @@ async function expectLabelAbove(input, text) {
 
 describe('labels above the fields of the sign-in pages', () => {
   it('keeps name, type, autocomplete and required of the sign-in fields', async () => {
-    renderIn(<LoginForm onSubmit={vi.fn()} onForgotPassword={vi.fn()} onSocialLogin={vi.fn()} />);
+    renderIn(<LoginForm onSubmit={vi.fn()} onSocialLogin={vi.fn()} />);
 
     const email = inputNamed('email');
     const password = inputNamed('password');
@@ -108,39 +108,6 @@ describe('labels above the fields of the sign-in pages', () => {
     expect(password.type).toBe('password');
     expect(password.getAttribute('autocomplete')).toBe('current-password');
     expect(password.required).toBe(true);
-  });
-
-  it('puts "Passwort vergessen?" on the label line of the password, after the field in the page', () => {
-    const forgot = vi.fn();
-    renderIn(<LoginForm onSubmit={vi.fn()} onForgotPassword={forgot} />);
-
-    const password = inputNamed('password');
-    const label = document.querySelector(`label[for="${password.id}"]`);
-    const button = screen.getByRole('button', { name: en('Auth.LOGIN_FORGOT_PASSWORD_BUTTON') });
-    const block = label.parentElement.parentElement;
-    expect(block.contains(button)).toBe(true);
-    expect(block.contains(password)).toBe(true);
-    expect(label.parentElement.contains(button)).toBe(false);
-    expect(password.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-    fireEvent.click(button);
-    expect(forgot).toHaveBeenCalledTimes(1);
-  });
-
-  it('reaches the password before "Passwort vergessen?" with Tab', async () => {
-    renderIn(<LoginForm onSubmit={vi.fn()} onForgotPassword={vi.fn()} onSocialLogin={vi.fn()} />);
-
-    await userEvent.click(document.body);
-    const order = [];
-    for (let step = 0; step < 4; step += 1) {
-      await userEvent.tab();
-      order.push(document.activeElement);
-    }
-
-    expect(order[0]).toBe(inputNamed('email'));
-    expect(order[1]).toBe(inputNamed('password'));
-    expect(order[2]).toBe(screen.getByRole('button', { name: new RegExp(en('Auth.LOGIN_PASSWORD_LABEL')) }));
-    expect(order[3]).toBe(screen.getByRole('button', { name: en('Auth.LOGIN_FORGOT_PASSWORD_BUTTON') }));
   });
 
   it('marks both fields and names the error for a refused sign-in', () => {
@@ -160,16 +127,13 @@ describe('labels above the fields of the sign-in pages', () => {
     }
   });
 
-  it('shows only the forgot button and the providers without onSubmit', () => {
-    const forgot = vi.fn();
+  it('shows only the providers without onSubmit', () => {
     const social = vi.fn();
-    renderIn(<LoginForm onForgotPassword={forgot} onSocialLogin={social} />);
+    renderIn(<LoginForm onSocialLogin={social} />);
 
     expect(document.querySelector('form')).toBeNull();
     expect(inputNamed('email')).toBeNull();
     expect(inputNamed('password')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: en('Auth.LOGIN_FORGOT_PASSWORD_BUTTON') }));
-    expect(forgot).toHaveBeenCalledTimes(1);
     const group = screen.getByRole('group', { name: en('Auth.SIGN_IN_OTHER_WAYS') });
     fireEvent.click(within(group).getByRole('button', { name: en('Auth.SIGN_IN_WITH_GOOGLE') }));
     expect(social).toHaveBeenCalledTimes(1);
@@ -325,25 +289,6 @@ describe('labels above the fields of the sign-in pages', () => {
 });
 
 describe('the label line of a field', () => {
-  it('puts the field above the action on the label line, so the whole input stays clickable', () => {
-    renderIn(<LoginForm onSubmit={vi.fn()} onForgotPassword={vi.fn()} />);
-
-    const password = inputNamed('password');
-    const button = screen.getByRole('button', { name: en('Auth.LOGIN_FORGOT_PASSWORD_BUTTON') });
-    const fieldBox = password.closest('.MuiTextField-root').parentElement;
-    const actionBox = button.parentElement;
-
-    expect(getComputedStyle(actionBox).position).toBe('absolute');
-    expect(getComputedStyle(fieldBox).position).toBe('relative');
-    expect(getComputedStyle(fieldBox).zIndex).toBe('1');
-    expect(getComputedStyle(actionBox).zIndex).toBe('auto');
-    // The eye button belongs to the field, below the action in the stacking order.
-    expect(fieldBox.contains(password.closest('.MuiInputBase-root').querySelector('button'))).toBe(true);
-    expect(fieldBox.contains(button)).toBe(false);
-    // The action comes after the field in the page, so the field's higher z-index is what keeps it clickable.
-    expect(password.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
   it('colours the label of a disabled field like the library did', () => {
     const appTheme = createAppTheme({ palette: { primary: { main: '#3D5A99' } } });
     render(

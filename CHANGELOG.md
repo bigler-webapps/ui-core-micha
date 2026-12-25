@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.17.0 - 2026-12-25
+
+- Sign-in page: "Passwort vergessen?" stands below the card with the button "Neu setzen", in the same form as "Noch kein Konto? Registrieren" right below it, no longer on the label line of the password. With Tab a person goes from the address to the password, the button and the other ways to sign in, then to the lines below. `LoginContent` in a page of an app shows the line below the form when `onForgotPassword` is given, as before.
+
+For apps with tests of their own around this page: "Passwort vergessen?" is no longer a button but the question before it; the button is called "Passwort neu setzen" (`Auth.RESET_PASSWORD_ACTION_LABEL`).
+
 ## 5.16.0 - 2026-12-25
 
 A person deletes their own account in "Mein Konto", the same way in every app that offers it, and knows before what goes and what stays. An app shows the row by running django-core-micha 5.10.0 with account deletion switched on and moving its pin; with an older server, or with deletion switched off, the row does not appear.

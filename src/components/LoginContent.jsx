@@ -344,15 +344,18 @@ export function LoginFlow({
   const twoFactorRequired = Boolean(authMethods?.two_factor_required)
     || Number(authMethods?.required_auth_factor_count || 1) >= 2;
 
-  const pageForgotPassword = passwordResetEnabled ? () => navigate('/reset-request-password') : null;
+  // The two lines below the card. An embedding host decides itself by passing the handlers.
+  const forgotPassword = pageMode
+    ? (passwordResetEnabled ? () => navigate('/reset-request-password') : null)
+    : (onForgotPassword || null);
 
-  // What a person without an account can do. An embedding host decides itself by passing `onSignUp`.
+  // What a person without an account can do.
   const signUp = pageMode
     ? (canRegisterWithoutLink(authMethods) ? () => navigate('/signup') : null)
     : (onSignUp || null);
-  let foot = null;
+  let signUpLine = null;
   if (signUp) {
-    foot = (
+    signUpLine = (
       <AuthFootAction
         text={t('Auth.NO_ACCOUNT_YET')}
         action={t('Auth.LOGIN_SIGNUP_BUTTON')}
@@ -361,8 +364,22 @@ export function LoginFlow({
       />
     );
   } else if (pageMode) {
-    foot = <AuthFootAction text={t('Auth.NO_ACCOUNT_BY_INVITATION')} />;
+    signUpLine = <AuthFootAction text={t('Auth.NO_ACCOUNT_BY_INVITATION')} />;
   }
+  const foot = (forgotPassword || signUpLine) && (
+    <>
+      {forgotPassword && (
+        <AuthFootAction
+          text={t('Auth.LOGIN_FORGOT_PASSWORD_BUTTON')}
+          action={t('Auth.RESET_PASSWORD_ACTION')}
+          actionLabel={t('Auth.RESET_PASSWORD_ACTION_LABEL')}
+          onClick={forgotPassword}
+          disabled={submitting || recoveryFetching || Boolean(providerTransition)}
+        />
+      )}
+      {signUpLine}
+    </>
+  );
 
   const errorMessage = errorKey
     || (returnCode ? providerReturnMessage(t, returnCode, socialProviders) : null);
@@ -425,7 +442,6 @@ export function LoginFlow({
 
         <LoginForm
           onSubmit={passwordLoginEnabled ? handleSubmitCredentials : null}
-          onForgotPassword={pageMode ? pageForgotPassword : (onForgotPassword || null)}
           onSocialLogin={socialLoginEnabled
             ? (pageMode ? handlePageProviderLogin : handleProviderLogin)
             : null}
@@ -464,8 +480,8 @@ export function LoginFlow({
  *   password, passkey or MFA sign-in, or when the person is already signed in on
  *   arrival (provider callback). Not called when recovery or required additional
  *   security applies: the component then navigates to the security page itself.
- * - `onSignUp`, `onForgotPassword`: optional handlers; the buttons are hidden
- *   without them.
+ * - `onSignUp`, `onForgotPassword`: optional handlers; their lines below the form
+ *   are hidden without them.
  * - `showProviders` (default true): Google/Microsoft entry when the app enables it.
  * A provider callback that returns with `?error=` or `?social=` shows the reason
  * and the provider choice again; `?error=signup_available` asks whether to open an

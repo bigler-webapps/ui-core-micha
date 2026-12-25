@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nextProvider } from 'react-i18next';
 import { createInstance } from 'i18next';
@@ -104,7 +105,7 @@ describe('what the sign-in page offers', () => {
       en('Auth.SIGN_IN_WITH_MICROSOFT'),
       en('Auth.SIGN_IN_WITH_PASSKEY'),
     ]);
-    expect(button('Auth.LOGIN_FORGOT_PASSWORD_BUTTON')).toBeTruthy();
+    expect(button('Auth.RESET_PASSWORD_ACTION_LABEL')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(en('Auth.PAGE_LOGIN_TITLE'));
   });
 
@@ -112,7 +113,8 @@ describe('what the sign-in page offers', () => {
     renderSignIn({ authMethods: PASSWORD_ONLY });
 
     expect(screen.queryByRole('group', { name: en('Auth.SIGN_IN_OTHER_WAYS') })).toBeNull();
-    expect(queryButton('Auth.LOGIN_FORGOT_PASSWORD_BUTTON')).toBeNull();
+    expect(queryButton('Auth.RESET_PASSWORD_ACTION_LABEL')).toBeNull();
+    expect(screen.queryByText(en('Auth.LOGIN_FORGOT_PASSWORD_BUTTON'))).toBeNull();
   });
 
   it.each([
@@ -126,6 +128,41 @@ describe('what the sign-in page offers', () => {
     expect(Boolean(queryButton('Auth.LOGIN_SIGNUP_BUTTON'))).toBe(offered);
     expect(Boolean(screen.queryByText(en('Auth.NO_ACCOUNT_YET')))).toBe(offered);
     expect(Boolean(screen.queryByText(en('Auth.NO_ACCOUNT_BY_INVITATION')))).toBe(!offered);
+  });
+
+  it('puts the forgotten password and signing up below the form, one line each, reached last with Tab', async () => {
+    renderSignIn({ authMethods: { ...PASSWORD_ONLY, password_reset: true, signup_modes: ['self_signup_open'] } });
+
+    const form = document.querySelector('form');
+    const reset = button('Auth.RESET_PASSWORD_ACTION_LABEL');
+    const signUp = button('Auth.LOGIN_SIGNUP_BUTTON');
+    expect(reset.textContent).toBe(en('Auth.RESET_PASSWORD_ACTION'));
+    expect(form.contains(reset)).toBe(false);
+    expect(reset.parentElement.textContent).toContain(en('Auth.LOGIN_FORGOT_PASSWORD_BUTTON'));
+    expect(signUp.parentElement.textContent).toContain(en('Auth.NO_ACCOUNT_YET'));
+    expect(reset.parentElement).not.toBe(signUp.parentElement);
+
+    await userEvent.click(document.body);
+    const order = [];
+    for (let step = 0; step < 6; step += 1) {
+      await userEvent.tab();
+      order.push(document.activeElement);
+    }
+    expect(order[0]).toBe(emailField());
+    expect(order[1]).toBe(passwordField());
+    expect(order[3]).toBe(button('Auth.PAGE_LOGIN_TITLE'));
+    expect(order.slice(4)).toEqual([reset, signUp]);
+  });
+
+  it('shows the forgotten password to an embedding app only with a handler', () => {
+    const forgot = vi.fn();
+    const { unmount } = renderSignIn({ element: <LoginContent onForgotPassword={forgot} /> });
+    fireEvent.click(button('Auth.RESET_PASSWORD_ACTION_LABEL'));
+    expect(forgot).toHaveBeenCalledTimes(1);
+    unmount();
+
+    renderSignIn({ element: <LoginContent /> });
+    expect(queryButton('Auth.RESET_PASSWORD_ACTION_LABEL')).toBeNull();
   });
 
   it('draws no title where an app embeds it', () => {

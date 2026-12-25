@@ -321,6 +321,8 @@ select.inp { appearance: none; padding-right: 32px; background-image: linear-gra
 .app.m .au { padding: 28px 16px 32px; }
 .aucard { width: 100%; max-width: 420px; background: var(--paper); border: 1px solid var(--divider); border-radius: 12px; padding: 32px 32px 28px; }
 .aucard .stack { gap: 16px; }
+.footlines { display: flex; flex-direction: column; align-items: center; }
+.footlines > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; min-height: 40px; column-gap: 4px; }
 .au.a .auhead { text-align: center; margin-bottom: 20px; }
 .au.a .auhead img { width: 56px; height: 56px; border-radius: 50%; background: #fff; display: block; margin: 0 auto 16px; }
 .au.a .auhead h1 { font-size: 24px; line-height: 31px; font-weight: 600; }
@@ -330,7 +332,7 @@ select.inp { appearance: none; padding-right: 32px; background-image: linear-gra
 .aufoot { margin-top: 16px; min-height: 40px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 4px; color: var(--text2); text-align: center; }
 .pwf { position: relative; display: grid; gap: 4px; }
 .pwf > label { font-size: 13.6px; line-height: 19.55px; font-weight: 500; }
-.pwf .forgot { position: absolute; right: -5px; top: -10px; }
+
 .pwf .eye { position: relative; } .pwf .eye .inp { padding-right: 48px; } .pwf .eye .ib { position: absolute; right: 2px; top: 0; color: var(--text2); }
 .rules { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; font-size: 13px; line-height: 20px; color: var(--text2); }
 .rules li { display: flex; gap: 6px; align-items: center; } .rules li i { width: 18px; height: 18px; display: grid; place-items: center; } .rules li i::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
@@ -400,7 +402,7 @@ select.inp { appearance: none; padding-right: 32px; background-image: linear-gra
 <p>Reference for the shared account screens of ui-core-micha. Scenes open by address, <code>#area/scene/app</code>; <code>?capture</code> shows one scene at the width of the window without the shell of the app. People, codes and addresses are invented. Header, footer, navigation and side bar belong to the apps and are context only.</p>
 <h2>Sign-in (UCM-AUTH-20)</h2>
 <ul>
-<li><b>ACC-S01</b> <code>auth/login</code>: title, e-mail address, password with «Passwort vergessen?», «Anmelden» as the one filled button, under it Google, Microsoft and Passkey in one row, a line for people without an account.</li>
+<li><b>ACC-S01</b> <code>auth/login</code>: title, e-mail address, password, «Anmelden» as the one filled button, under it Google, Microsoft and Passkey in one row. Below the card two lines alike, centred: «Passwort vergessen?» with «Neu setzen», and a line for people without an account.</li>
 <li><b>ACC-S02</b> <code>auth/fehler</code>: one message above the fields, both fields marked, the address kept.</li>
 <li><b>ACC-S03</b> <code>auth/code</code>: one field for the code, «Bestätigen», the other ways as text buttons, a way back.</li>
 <li><b>ACC-S04</b> <code>auth/gesendet</code>: the address, that a link is on its way if there is an account, sending again, another address.</li>
@@ -517,7 +519,7 @@ const id = (k) => `${M ? 'm' : 'd'}-${k}`;
 const field = (label, k, o = {}) => `<label class="field"><span>${label}</span>${o.area ? `<textarea class="inp" data-m="${k}" placeholder="${esc(o.ph || '')}">${esc(S.val[k] || '')}</textarea>` : `<input class="inp ${o.cls || ''}" type="${o.type || 'text'}" data-m="${k}" value="${esc(S.val[k] ?? o.value ?? '')}" placeholder="${esc(o.ph || '')}" ${o.attr || ''}>`}${o.hint ? `<span class="hint">${o.hint}</span>` : ''}</label>`;
 const select = (label, items, value, a, aria) => `<label class="field">${label ? `<span>${label}</span>` : ''}<select class="inp" ${a ? `data-c="${a}"` : ''} ${aria ? `aria-label="${aria}"` : ''}>${items.map((x) => { const [v, t] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(v)}" ${v === value ? 'selected' : ''}>${t}</option>`; }).join('')}</select></label>`;
 const ruleState = (k) => { const v = S.val[k] || ''; return [v.length >= 8, v.length > 0 && !/^\d+$/.test(v)]; };
-const pw = (label, k, o = {}) => { const on = S.eye[k]; return `<div class="pwf"><label for="${id(k)}">${label}</label><div class="eye"><input id="${id(k)}" class="inp ${o.bad ? 'bad' : ''}" type="${on ? 'text' : 'password'}" data-m="${k}" value="${esc(S.val[k] || '')}" autocomplete="${o.fresh ? 'new-password' : 'current-password'}" ${o.bad ? 'aria-invalid="true"' : ''}>${ib(on ? 'Passwort verbergen' : 'Passwort anzeigen', on ? 'VisibilityOffOutlined' : 'VisibilityOutlined', 'eye', k)}</div>${o.forgot ? btn('Passwort vergessen?', 's t forgot', 'scene', 'vergessen') : ''}${o.fresh ? `<ul class="rules" data-rules="${k}">${['Mindestens 8 Zeichen', 'Nicht nur Zahlen'].map((t, i) => `<li class="${ruleState(k)[i] ? 'ok' : ''}"><i></i>${ic('Check')}${t}</li>`).join('')}</ul>` : ''}</div>`; };
+const pw = (label, k, o = {}) => { const on = S.eye[k]; return `<div class="pwf"><label for="${id(k)}">${label}</label><div class="eye"><input id="${id(k)}" class="inp ${o.bad ? 'bad' : ''}" type="${on ? 'text' : 'password'}" data-m="${k}" value="${esc(S.val[k] || '')}" autocomplete="${o.fresh ? 'new-password' : 'current-password'}" ${o.bad ? 'aria-invalid="true"' : ''}>${ib(on ? 'Passwort verbergen' : 'Passwort anzeigen', on ? 'VisibilityOffOutlined' : 'VisibilityOutlined', 'eye', k)}</div>${o.fresh ? `<ul class="rules" data-rules="${k}">${['Mindestens 8 Zeichen', 'Nicht nur Zahlen'].map((t, i) => `<li class="${ruleState(k)[i] ? 'ok' : ''}"><i></i>${ic('Check')}${t}</li>`).join('')}</ul>` : ''}</div>`; };
 const mailField = (o = {}) => field('E-Mail-Adresse', 'mail', { type: 'email', attr: 'autocomplete="username" inputmode="email"', ...o });
 const alertBox = (text, kind = '', icon = 'InfoOutlined') => `<div class="alert ${kind}" role="status">${ic(icon)}<div>${text}</div></div>`;
 const sw = (on, label, a, v) => `<button type="button" role="switch" class="sw" aria-checked="${on}"${act(a, v)}><i></i><span>${label}</span></button>`;
@@ -551,8 +553,8 @@ const byDomain = () => { const r = regRules(); return S.mode !== 'link' && !S.re
 const hasAccount = `<span>Du hast schon ein Konto?</span>${btn('Anmelden', 't', 'scene', 'login')}`;
 const toLogin = btn('Zurück zur Anmeldung', 't', 'scene', 'login', 'ArrowBack');
 const AUTH = {
-  login: (a) => ({ title: 'Anmelden', body: `${S.notice || ''}${mailField()}${pw('Passwort', 'pw', { forgot: 1 })}${signButtons()}`, foot: S.rules.open || S.rules.code || S.rules.domain ? `<span>Noch kein Konto?</span>${btn('Registrieren', 't', 'scene', 'registrieren')}` : '<span>Noch kein Konto? Du bekommst es mit einer Einladung.</span>' }),
-  fehler: (a) => ({ ...AUTH.login(a), body: `${alertBox('E-Mail-Adresse oder Passwort stimmt nicht.', 'err', 'ErrorOutline')}${mailField({ cls: 'bad' })}${pw('Passwort', 'pw', { forgot: 1, bad: 1 })}${signButtons()}` }),
+  login: (a) => ({ title: 'Anmelden', body: `${S.notice || ''}${mailField()}${pw('Passwort', 'pw', {})}${signButtons()}`, foot: `<div class="footlines"><div><span>Passwort vergessen?</span>${btn('Neu setzen', 't', 'scene', 'vergessen')}</div><div>${S.rules.open || S.rules.code || S.rules.domain ? `<span>Noch kein Konto?</span>${btn('Registrieren', 't', 'scene', 'registrieren')}` : '<span>Noch kein Konto? Du bekommst es mit einer Einladung.</span>'}</div></div>` }),
+  fehler: (a) => ({ ...AUTH.login(a), body: `${alertBox('E-Mail-Adresse oder Passwort stimmt nicht.', 'err', 'ErrorOutline')}${mailField({ cls: 'bad' })}${pw('Passwort', 'pw', { bad: 1 })}${signButtons()}` }),
   google: (a) => ({ ...AUTH.login(a), body: alertBox('Die Anmeldung mit Google hat nicht geklappt. Versuche es noch einmal oder melde dich mit dem Passwort an.', 'err', 'ErrorOutline') + AUTH.login(a).body }),
   googlekein: (a) => ({ ...AUTH.login(a), body: alertBox('Für diese Google-Adresse gibt es kein Konto. Du bekommst es mit einer Einladung.', 'err', 'ErrorOutline') + AUTH.login(a).body }),
   googleeingeladen: (a) => ({ ...AUTH.login(a), body: alertBox('Für diese Adresse liegt eine Einladung bereit. Öffne den Link in der Einladungsmail.', 'err', 'ErrorOutline') + AUTH.login(a).body }),

@@ -14,16 +14,15 @@ const SCREEN_READER_ONLY_SX = {
 };
 
 /**
- * A password input that can be shown, its label above the field. `htmlInput` goes to the input, `labelAction` to the
- * right end of the label line, further props to the text field.
+ * A password input that can be shown, its label above the field. `htmlInput` goes to the input, further props to the
+ * text field.
  */
-export function PasswordField({ label, value, onChange, htmlInput, labelAction, ...fieldProps }) {
+export function PasswordField({ label, value, onChange, htmlInput, ...fieldProps }) {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   return (
     <AboveLabelField
       label={label}
-      labelAction={labelAction}
       type={visible ? 'text' : 'password'}
       value={value}
       onChange={(event) => onChange(event.target.value)}
