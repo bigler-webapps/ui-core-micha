@@ -36,11 +36,17 @@
       "select": "tests/authFormOfAddress.test.js"
     },
     {
+      "id": "UCM-AUTH-25-T5",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/authCard.test.jsx"
+    },
+    {
       "id": "ACC-D01",
       "type": "V",
       "actor": "user",
       "state": "row opened, nothing open",
-      "criterion": "Konto löschen is the last row of Einstellungen and shows no state. Opened it says what is deleted, that this cannot be undone, and what stays without the name. Below it stand a field for the password and one red button Konto löschen.",
+      "criterion": "Konto löschen is the last row of Einstellungen and shows no state. Opened it says what is deleted, that this cannot be undone, and what stays without the name. Below it one sentence says that the password and a code sent to the shown address are needed, and one outlined button Code senden follows. The opened row holds no field and no red button.",
       "route": "/?fixture=loeschen#account-self",
       "widths": [
         375,
@@ -66,7 +72,7 @@
       "type": "V",
       "actor": "user",
       "state": "wrong password",
-      "criterion": "Above the marked field for the password stands a message that the password is not correct. The red button is still there.",
+      "criterion": "A message says that the password is not correct. The field for the password is marked and empty, the field for the code is not marked and still holds the code. The red button is still there.",
       "route": "/?fixture=loeschenfalsch#account-self",
       "widths": [
         375,
@@ -79,26 +85,13 @@
       "type": "V",
       "actor": "user",
       "state": "account without a password",
-      "criterion": "The opened row has no field and no red button. One sentence asks to confirm first, below it stands the outlined button Mit Google bestätigen.",
+      "criterion": "The opened row has no field and no red button. One sentence asks to confirm first and says that a code follows, below it stands the outlined button Mit Google bestätigen.",
       "route": "/?fixture=loeschengoogle#account-self",
       "widths": [
         375,
         1280
       ],
       "prototype": "account-prototype.html?capture#konto/loeschengoogle/jg"
-    },
-    {
-      "id": "ACC-D06",
-      "type": "V",
-      "actor": "user",
-      "state": "confirmed with Google",
-      "criterion": "The same row is open, a message says Mit Google bestätigt and below it stands the red button Konto löschen.",
-      "route": "/?fixture=loeschenbestaetigt#account-self",
-      "widths": [
-        375,
-        1280
-      ],
-      "prototype": "account-prototype.html?capture#konto/loeschenbestaetigt/jg"
     },
     {
       "id": "ACC-D05",
@@ -112,6 +105,84 @@
         1280
       ],
       "prototype": "account-prototype.html?capture#auth/geloescht/jg"
+    },
+    {
+      "id": "ACC-D06",
+      "type": "V",
+      "actor": "user",
+      "state": "confirmed with Google",
+      "criterion": "The same row is open. A message says Mit Google bestätigt and that the code is on its way to the shown address. Below it stand one field for the code, the red button Konto löschen and the text button Neuen Code senden. There is no field for a password.",
+      "route": "/?fixture=loeschenbestaetigt#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/loeschenbestaetigt/jg"
+    },
+    {
+      "id": "ACC-D07",
+      "type": "V",
+      "actor": "user",
+      "state": "code sent",
+      "criterion": "A message says that the code is on its way to the shown address and how long it is valid. Below it stand a field for the password, a field for the code, the red button Konto löschen and the text button Neuen Code senden.",
+      "route": "/?fixture=loeschencode#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/loeschencode/jg"
+    },
+    {
+      "id": "ACC-D08",
+      "type": "V",
+      "actor": "user",
+      "state": "wrong code",
+      "criterion": "A message says that the code is not correct. The field for the code is marked, the field for the password is not marked and still filled in. The red button and Neuen Code senden are still there.",
+      "route": "/?fixture=loeschencodefalsch#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/loeschencodefalsch/jg"
+    },
+    {
+      "id": "ACC-D09",
+      "type": "V",
+      "actor": "user",
+      "state": "address of the account is new",
+      "criterion": "The opened row says that the address is new and from which day and time the account can be deleted. It holds no field and no button.",
+      "route": "/?fixture=loeschengesperrt#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/loeschengesperrt/jg"
+    },
+    {
+      "id": "ACC-D10",
+      "type": "V",
+      "actor": "user",
+      "state": "account without an address",
+      "criterion": "The opened row says that a code by e-mail is needed, that the account has no address, and that the administration of the app deletes it. It holds no field and no button.",
+      "route": "/?fixture=loeschenohnemail#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/loeschenohnemail/jg"
+    },
+    {
+      "id": "ACC-S01",
+      "type": "V",
+      "actor": "user",
+      "state": "sign-in page",
+      "criterion": "Logo and the title Anmelden stand above the address field. The title is clearly larger than the labels and has the size of a page title.",
+      "route": "/?fixture=login#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/login/jg"
     }
   ]
 }
