@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "wo": "UCM-AUTH-26",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": {
+    "user": {}
+  },
+  "criteria": [
+    {
+      "id": "UCM-AUTH-26-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/fieldLabelPosition.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-26-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/authFieldLabels.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-26-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/createAppTheme.test.js",
+        "tests/createAppThemeDark.test.js",
+        "tests/createAppThemeLightGuard.test.js",
+        "tests/themeCompleteness.test.js",
+        "tests/authPagesSignIn.test.jsx",
+        "tests/authPagesRegister.test.jsx",
+        "tests/authPagesPassword.test.jsx",
+        "tests/myAccountFirstPassword.test.jsx",
+        "tests/ProfileStepContent.terms.test.jsx"
+      ]
+    },
+    {
+      "id": "ACC-S01",
+      "type": "V",
+      "actor": "user",
+      "state": "sign-in page",
+      "criterion": "Logo and the title Anmelden stand above the address field, the password field with Passwort vergessen, and the filled button Anmelden. Directly beneath that button stand Google, Microsoft and Passkey in one row. A line offers Registrieren. At 1280 px all of it stands in a centred card. The label of each field stands above the field at its left edge, not inside it, and shows no asterisk. Passwort vergessen stands at the right end of the label line of the password field. The gap between the button Anmelden and the row of providers equals the gap between the password field and Anmelden.",
+      "route": "/?fixture=login#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/login/maana"
+    },
+    {
+      "id": "ACC-S02",
+      "type": "V",
+      "actor": "user",
+      "state": "sign-in page after a wrong password",
+      "criterion": "One red message above the fields says that address or password is wrong. Both fields are marked in red and the address field still holds the address. The label of each field stands above the field at its left edge, not inside it, and shows no asterisk. Passwort vergessen stands at the right end of the label line of the password field.",
+      "route": "/?fixture=fehler#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/fehler/maana"
+    },
+    {
+      "id": "ACC-S03",
+      "type": "V",
+      "actor": "user",
+      "state": "second step",
+      "criterion": "The title Code eingeben, one sentence, one field for the code and the filled button Bestätigen. The other ways (Passkey, Wiederherstellungscode, Hilfe) are text buttons. A way back to the sign-in is visible. The label of each field stands above the field at its left edge, not inside it, and shows no asterisk.",
+      "route": "/?fixture=code#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/code/maana"
+    },
+    {
+      "id": "ACC-S05",
+      "type": "V",
+      "actor": "user",
+      "state": "expired link",
+      "criterion": "The title says that this link is no longer valid, one sentence says why. The page holds an address field and the filled button Neuen Link senden. The label of each field stands above the field at its left edge, not inside it, and shows no asterisk.",
+      "route": "/?fixture=abgelaufen#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/abgelaufen/maana"
+    },
+    {
+      "id": "ACC-S06",
+      "type": "V",
+      "actor": "user",
+      "state": "invitation",
+      "criterion": "The title welcomes the person and names the app. One password field with its conditions listed beneath it, and the filled button Konto eröffnen. The label of each field stands above the field at its left edge, not inside it, and shows no asterisk.",
+      "route": "/?fixture=einladung#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/einladung/maana"
+    },
+    {
+      "id": "ACC-S07",
+      "type": "V",
+      "actor": "user",
+      "state": "registration open, codes on",
+      "criterion": "The title Konto eröffnen, an address field, the filled button Weiter, the outlined button Mit Google eröffnen with the Google sign, and the text button Ich habe einen Zugangscode. The label of each field stands above the field at its left edge, not inside it, and shows no asterisk.",
+      "route": "/?fixture=registrieren#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/registrieren/maana"
+    },
+    {
+      "id": "ACC-S10",
+      "type": "V",
+      "actor": "user",
+      "state": "opened by a registration link or QR code",
+      "criterion": "The title welcomes the person and names the app. One address field and the filled button Weiter. Beneath them a line for people who have an account, with Anmelden. The address field is the single input of the page. The label of each field stands above the field at its left edge, not inside it, and shows no asterisk.",
+      "route": "/?fixture=mitlink#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/mitlink/maana"
+    },
+    {
+      "id": "ACC-S12",
+      "type": "V",
+      "actor": "user",
+      "state": "registration by address ending",
+      "criterion": "The title Konto eröffnen and a sentence that names the two allowed address endings. One address field, the filled button Weiter and a line with Anmelden. The label of each field stands above the field at its left edge, not inside it, and shows no asterisk.",
+      "route": "/?fixture=endung#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/endung/spesix"
+    },
+    {
+      "id": "ACC-S13",
+      "type": "V",
+      "actor": "user",
+      "state": "address with another ending",
+      "criterion": "One red message above the field says that this address cannot open an account here. The sentence with the allowed endings stands above it. The field is marked in red and still holds the address. The label of each field stands above the field at its left edge, not inside it, and shows no asterisk.",
+      "route": "/?fixture=endungfalsch#account-signin",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#auth/endungfalsch/spesix"
+    },
+    {
+      "id": "ACC-K08",
+      "type": "V",
+      "actor": "user",
+      "state": "account without a password",
+      "criterion": "The password row shows the state Keines. Opened, it explains the sign-in with Google and holds one field for a new password with its conditions and the filled button Speichern. The label of each field stands above the field at its left edge, not inside it, and shows no asterisk.",
+      "route": "/?fixture=ohnepw#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/ohnepw/jg"
+    }
+  ]
+}
