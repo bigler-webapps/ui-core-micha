@@ -4,19 +4,31 @@ import i18next from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { createUiCoreTranslations } from '../src/i18n/uiCoreTranslations';
 import ChatWorkspace from '../src/chat/ChatWorkspace';
+import { DICTATION_FIXTURE_APP_NAME, dictationStateOf, driveDictationFixture, installDictationSimulation } from './chatDictationFixtures';
 
 const translations = createUiCoreTranslations();
 const language = i18next.createInstance();
 language.init({ lng: 'en', resources: { en: { translation: Object.fromEntries(Object.entries(translations).map(([key, value]) => [key, value.en])) } }, interpolation: { escapeValue: false } });
+// The dictation fixtures are drawn in German with the informal variant, like the prototype.
+const informalTranslations = createUiCoreTranslations({ germanVariant: 'informal' });
+const germanLanguage = i18next.createInstance();
+germanLanguage.init({ lng: 'de', resources: { de: { translation: Object.fromEntries(Object.entries(informalTranslations).map(([key, value]) => [key, value.de])) } }, interpolation: { escapeValue: false } });
 const daysAgo = (days) => { const date = new Date(); date.setDate(date.getDate() - days); return date.toISOString(); };
 const chats = ['Project overview', 'Research notes', 'Planning questions', 'Earlier discussion'].map((title, index) => ({ id: index + 1, title, updated_at: daysAgo([0, 1, 4, 12][index]), selection: { entry: 'demo', effort: 'medium' } }));
 const turn = { id: 1, seq: 1, user_text: 'What did the research find?', assistant_text: 'The research identified several themes across the documents.', state: 'completed', sources: [{ label: 'Research notes', folder: 'Documents', reference: 'Documents/Research notes' }, { label: 'Project overview', folder: 'Documents', reference: 'Documents/Project overview' }], tool_steps: [{ label: 'Searched the knowledge base' }] };
+const germanTurn = { id: 1, seq: 1, user_text: 'Welche Themen kommen in den Interviews häufig vor?', assistant_text: 'In den freigegebenen Passagen geht es vor allem um Zugang und Kosten. Ich kann die Fundstellen zusammenstellen.', state: 'completed', sources: [] };
 const entries = [{ id: 'demo', label: 'Sonnet', model: 'Sonnet', driver: 'api', efforts: ['medium'] }];
 const grants = { supported: true, grant_revision: '1', catalogue_revision: '1', groups: [{ id: 'read', kind: 'read', label: 'Knowledge base', enabled: true, editable: true, members: [] }] };
 
 export default function ChatSurfaceEntry() {
   const fixture = new URLSearchParams(window.location.search).get('fixture');
+  const dictation = dictationStateOf(fixture);
+  // Installed during the first render, before the workspace opens its connection.
+  const simulation = React.useMemo(() => (dictation ? installDictationSimulation(dictation) : null), [dictation]);
   const root = useRef(null);
+  useEffect(() => {
+    if (dictation) driveDictationFixture(root.current, dictation, simulation).catch((error) => console.error(error));
+  }, [dictation, simulation]);
   // jsdom cannot measure layout. Check the embedded height before the full-size capture.
   useEffect(() => {
     if (fixture !== 'empty') return undefined;
@@ -46,11 +58,12 @@ export default function ChatSurfaceEntry() {
     getStatus: async () => ({ status: 'available' }),
     getCatalogue: async () => ({ entries, default: { entry: 'demo', effort: 'medium' } }),
     listChats: async ({ archived } = {}) => ({ results: archived ? [{ ...chats[0], id: 5, title: 'Archived notes', archived_at: daysAgo(3) }] : chats, next: null }),
-    listTurns: async () => ({ results: fixture === 'empty' ? [] : [turn], next: null }),
+    listTurns: async () => ({ results: fixture === 'empty' ? [] : [dictation ? germanTurn : turn], next: null }),
     getGroupGrants: async () => grants,
     saveGroupGrants: async () => grants,
     updateChat: async (id, patch) => ({ ...chats.find((item) => item.id === id), ...patch }),
-  }), [fixture]);
+    ...(simulation ? { getStatus: async () => simulation.status, transcribeDictation: (_id, blob, options) => simulation.transcribe(blob, options) } : {}),
+  }), [fixture, simulation]);
   useEffect(() => {
     if (!['sources', 'list'].includes(fixture)) return undefined;
     const tryOpen = () => {
@@ -63,5 +76,5 @@ export default function ChatSurfaceEntry() {
     tryOpen();
     return () => observer.disconnect();
   }, [fixture]);
-  return <I18nextProvider i18n={language}><Box ref={root} role="region" sx={{ height: '100vh', minWidth: 0 }}><ChatWorkspace api={api} activeChatId={1} composerLayout="compact" sx={{ minHeight: 0 }} /></Box></I18nextProvider>;
+  return <I18nextProvider i18n={dictation ? germanLanguage : language}><Box ref={root} role="region" sx={{ height: '100vh', minWidth: 0 }}><ChatWorkspace api={api} activeChatId={1} composerLayout="compact" appName={dictation ? DICTATION_FIXTURE_APP_NAME : undefined} sx={{ minHeight: 0 }} /></Box></I18nextProvider>;
 }

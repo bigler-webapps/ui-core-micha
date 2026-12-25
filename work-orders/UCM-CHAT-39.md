@@ -100,3 +100,63 @@ Per `AGENTS.md` → Finalize. The completion report names the published version 
 Gate #1 approved by the operator 2026-12-25 (message in the Expertenchat "Spracheingabe für AI-Chats": "Freigeben, bitte an Auth zur Koordination"; covers DCM-CHAT-50, UCM-CHAT-39 and MAANA-CHAT-23, in this order).
 
 ## Completion
+
+Built: dictation in the shared chat composer (microphone, notice, recording, conversion, draft, problem states) with `src/chat/useDictation.js`, `DictationControls.jsx`, `dictationRecorder.js`, `dictationRules.js`, `dictationConsent.js`, the preview states `?fixture=dictation-<state>` and the tests T1 and T2. Version 5.18.0.
+
+Adoption by an app: django-core-micha with the dictation route and dictation switched on (DCM-CHAT-50), the new ui-core-micha pin, and `appName` passed to `ChatWorkspace`. A direct `ChatComposer` user passes `dictation` with a `chatId`; an app that overrides `transcribeDictation` keeps its own.
+
+Choices beyond the prototype and Part A:
+- Formal address in `de`, informal in `de_informal`.
+- One added text, `Chat.dictation.starting`, announced while the browser asks for the microphone.
+- The microphone works whenever the field takes input, also while an answer runs; stopping the answer stays reachable beside the recording row.
+- Escape inside a popup or menu closes that and not the dictation.
+- The order of the problem line below 480 px comes from the DOM, so the focus order matches what is seen.
+- The last ten seconds are announced once.
+- `sessionHook.js` gained an internal session-change hook (not exported) that releases the microphone at sign-out.
+- Seen against the prototype and kept: the focus marking on the control the focus jumps to; at 375 px the recognised sentence wraps to three lines (two in the prototype).
+
+L1 (2026-12-25, preview in the built-in browser, synthetic oscillator source, the browser's own recorder): one recording of 92 kB `audio/webm;codecs=opus`, its text appended to the draft; the microphone track ended after Stop, after Cancel and after a change of chat. A synthetic source raises no recording sign of the browser, so the track state is the evidence.
+
+Checks: full suite 241 files, 3155 tests green on the landed tree; `pnpm run build` green.
+
+Review self-check: two one-line fixes made after the delta review, within its findings (whole-second floor of the server limit; the ten-second warning not before the first second), inspected and covered by the full suite and acceptance run that followed. Hook coverage of the dispatched workers is unverified: they did not run the canary. Two nits carried (`work-orders/carried.md`, 2026-12-25).
+
+Lessons: a text that is shown and also announced in a live region needs tests that skip the status role; the workspace never shows a chat that is not stored yet, so that case is testable on the composer only.
+
+Part B: errors: chat style constants are registered in `src/chat/kitSxRegistry.js`, not `src/theme/kitSxRegistry.js` (found by the implementer).
+
+
+<!-- acceptance:begin -->
+Acceptance (local-stack, http://127.0.0.1:5140; derived cause: none)
+
+| ID | Type | Status | Run time | Evidence | Reason |
+|---|---|---|---|---|---|
+| UCM-CHAT-39-T1 | T | pass | 2026-12-25 14:56 | .claude/scratch/acceptance-UCM-CHAT-39 @e10971f+7f90ce92; scope frontend, 1 tests, batched x3; shared batch wall 47.20s; reported test time 28.50s; files/classes: tests/chatCompactComposer.test.jsx 0.97s, tests/chatComposerDraft.test.jsx 1.52s, tests/chatDictation.test.jsx 5.99s, tests/chatDictationRecorder.test.jsx 2.87s, tests/chatExports.test.js 0.00s, tests/chatHostInput.test.jsx 1.88s, tests/chatSendContext.test.jsx 3.93s, tests/chatStoredChoice.test.jsx 2.21s, tests/chatTranslations.test.js 0.02s, tests/chatWorkspace.test.jsx 9.10s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| UCM-CHAT-39-T2 | T | pass | 2026-12-25 14:56 | .claude/scratch/acceptance-UCM-CHAT-39 @e10971f+7f90ce92; scope frontend, 1 tests, batched x3; shared batch wall 47.20s; reported test time 28.50s; files/classes: tests/chatCompactComposer.test.jsx 0.97s, tests/chatComposerDraft.test.jsx 1.52s, tests/chatDictation.test.jsx 5.99s, tests/chatDictationRecorder.test.jsx 2.87s, tests/chatExports.test.js 0.00s, tests/chatHostInput.test.jsx 1.88s, tests/chatSendContext.test.jsx 3.93s, tests/chatStoredChoice.test.jsx 2.21s, tests/chatTranslations.test.js 0.02s, tests/chatWorkspace.test.jsx 9.10s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| UCM-CHAT-39-T3 | T | pass | 2026-12-25 14:56 | .claude/scratch/acceptance-UCM-CHAT-39 @e10971f+7f90ce92; scope frontend, 8 tests, batched x3; shared batch wall 47.20s; reported test time 28.50s; files/classes: tests/chatCompactComposer.test.jsx 0.97s, tests/chatComposerDraft.test.jsx 1.52s, tests/chatDictation.test.jsx 5.99s, tests/chatDictationRecorder.test.jsx 2.87s, tests/chatExports.test.js 0.00s, tests/chatHostInput.test.jsx 1.88s, tests/chatSendContext.test.jsx 3.93s, tests/chatStoredChoice.test.jsx 2.21s, tests/chatTranslations.test.js 0.02s, tests/chatWorkspace.test.jsx 9.10s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+| VOICE-V1 | V | pass | 2026-12-25 14:57 | .claude/scratch/acceptance-UCM-CHAT-39 | 375 and 1280: empty message field with microphone and Send inside the frame, as in the prototype |
+| VOICE-V2 | V | pass | 2026-12-25 14:57 | .claude/scratch/acceptance-UCM-CHAT-39 | 375 and 1280: red dot, "Aufnahme läuft", 0:12 / 1:00, Abbrechen and filled Stoppen inside the frame |
+| VOICE-V2-DRAFT | V | pass | 2026-12-25 14:57 | .claude/scratch/acceptance-UCM-CHAT-39 | 375 and 1280: typed text above the recording row in the same frame |
+| VOICE-V2-ENDING | V | pass | 2026-12-25 14:57 | .claude/scratch/acceptance-UCM-CHAT-39 | 375 and 1280: red "Noch 9 s" beside the recording controls |
+| VOICE-V3-WAIT | V | pass | 2026-12-25 14:57 | .claude/scratch/acceptance-UCM-CHAT-39 | 375 and 1280: progress sign, waiting text and Abbrechen inside the frame |
+| VOICE-V3 | V | pass | 2026-12-25 14:57 | .claude/scratch/acceptance-UCM-CHAT-39 | 375 and 1280: recognised sentence in full, microphone and active Send at the right |
+| VOICE-V4 | V | pass | 2026-12-25 14:57 | .claude/scratch/acceptance-UCM-CHAT-39 | 375 and 1280: notice above the input with full text, Abbrechen and filled Aufnahme starten |
+| VOICE-V5-BLOCKED | V | pass | 2026-12-25 14:57 | .claude/scratch/acceptance-UCM-CHAT-39 | 375 and 1280: pale red notice with close icon, typed text with microphone and Send |
+| VOICE-V5-EMPTY | V | pass | 2026-12-25 14:57 | .claude/scratch/acceptance-UCM-CHAT-39 | 375 and 1280: pale red notice with Erneut aufnehmen and close icon, typed text kept |
+| VOICE-V5-FAILED | V | pass | 2026-12-25 14:57 | .claude/scratch/acceptance-UCM-CHAT-39 | 375 and 1280: pale red notice with Erneut aufnehmen and close icon, typed text kept |
+| VOICE-V5-LIMIT | V | pass | 2026-12-25 14:57 | .claude/scratch/acceptance-UCM-CHAT-39 | 375 and 1280: pale red notice with close icon, typed text kept |
+<!-- acceptance:end -->
+
+<!-- closeout:begin -->
+Close-out (generated by closeout_render.py from records; edit only outside these markers)
+
+- Tier: 3
+- Tests: gate frontend: GREEN listed 241 green 241 red 0 flaky-known 0 (source: .claude/scratch/test-gate/ui-core-micha/UCM-CHAT-39/frontend.json)
+- Acceptance: 14 pass, 0 fail, 0 unclear (source: ui-core-micha/work-orders/UCM-CHAT-39.md, acceptance block)
+- Review: agy/gemini-helium-medium, agy/gemini-helium-high · lenses: requirements, engineering, tests, sec_review, ui_review · 49 raised · 35 accepted · worst accepted: defect (source: .claude/scratch/review-quality/ledger.jsonl, .claude/scratch/review-UCM-CHAT-39-r1/collected.json, .claude/scratch/review-UCM-CHAT-39-r1-patch-delta/collected.json)
+- Findings not accepted: 02d09933 none-for-rejected incorrect; a285dc02 none-for-rejected by_design; 5d88b843 none-for-rejected incorrect; ee816f8b none-for-rejected by_design; 0142540d none-for-rejected by_design; 8ead82bf none-for-rejected out_of_scope; 697df5fd none-for-rejected incorrect; eb28f864 none-for-rejected other; 73e5776d none-for-rejected by_design; e07ddd8f none-for-rejected other; 8a580e43 none-for-rejected by_design; b1aaa8ea none-for-rejected by_design; a2f4130f none-for-rejected by_design; 709bc94b none-for-rejected out_of_scope [Judgement: add per-finding reason text]
+- Carried: opened a5797a5b, 1d1a6471; resolved none (source: ui-core-micha/work-orders/carried.md)
+- Runtime/model: agy/gemini-helium-medium, agy/gemini-helium-high
+- Part B: accurate | errors: ...
+- Lessons learned: JUDGEMENT: add lessons learned
+<!-- closeout:end -->

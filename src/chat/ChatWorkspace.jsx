@@ -13,6 +13,7 @@ import ModelPicker from './ModelPicker';
 import { issued, publicChoice, sameChoice, selectionHistory } from './managedSelection';
 import { chatPageFromServer, withServerChoice } from './serverChoice';
 import { usePendingChoices } from './usePendingChoices';
+import { readDictationStatus } from './dictationRules';
 
 const PENDING_ID = 'pending';
 const buildSendFrame = (message, getContext) => {
@@ -85,19 +86,22 @@ const validCatalogue = (value) => {
  * `renderEmptyChat({ chat, send, canSend })` replaces the default empty state and keeps the composer at the bottom.
  * `send(text)` starts a turn when available and returns whether it started. Return `null` for the default empty state.
  * `composerPlaceholder` and `composerAriaLabel` supply localized text for the message field.
+ * `appName` names the app in the dictation notice ("<appName> keeps only the text you send"); without it the notice says "The app".
+ * Dictation shows only when `GET status` answers `dictation.available: true` for a provider this package knows.
  * `isChatInUse(chat)` (optional, UCM-CHAT-17: return `true` for a chat without messages that the app created on purpose, for example with
  * released excerpts; such a chat stays listed and "New chat" never reuses it. Read at every render and decision, so it also holds for a chat
  * that becomes in use while it is open and empty. Without it a chat without messages is hidden and reused, as in 4.29.0).
  */
 export const CHAT_WORKSPACE_SIDE_PANEL_SX = { borderLeft: 1, borderColor: 'divider', minHeight: 0, overflow: 'auto', contain: 'strict' };
 
-export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloadedChats, sx, unavailableReasonText, sidePanel, sidePanelLabel, renderAnswerExtra, renderTurnError, renderComposerExtra, composerLayout = 'standard', renderComposerContext, onAppFrame, onNavigate, activeChatId, onActiveChatChange, onComposeStart, composerPrefill, getSendContext, sendRequest, onSendRequestHandled, layout = 'viewport', compactBelow = 720, tokenBalance = null, usageToTokens, longChatTokens = 40000, isChatInUse, showReplyCaption = true, authorizationVersion, hideModelPicker = false, hideChatPermissions = false, hideChatNavigation = false, renderEmptyChat, composerPlaceholder, composerAriaLabel }) {
+export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloadedChats, sx, unavailableReasonText, sidePanel, sidePanelLabel, renderAnswerExtra, renderTurnError, renderComposerExtra, composerLayout = 'standard', renderComposerContext, onAppFrame, onNavigate, activeChatId, onActiveChatChange, onComposeStart, composerPrefill, getSendContext, sendRequest, onSendRequestHandled, layout = 'viewport', compactBelow = 720, tokenBalance = null, usageToTokens, longChatTokens = 40000, isChatInUse, showReplyCaption = true, authorizationVersion, hideModelPicker = false, hideChatPermissions = false, hideChatNavigation = false, renderEmptyChat, composerPlaceholder, composerAriaLabel, appName }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const viewportNarrow = useMediaQuery(theme.breakpoints.down('md'));
   const rootRef = useRef(null);
   const [containerNarrow, setContainerNarrow] = useState(false);
   const [status, setStatus] = useState('loading'); // loading | available | not_configured | error
+  const [dictationStatus, setDictationStatus] = useState(null); // { provider, maxSeconds } when the server offers dictation
   const narrow = layout === 'compact' || (layout === 'container' ? containerNarrow : viewportNarrow);
   const appFrameCallback = useRef(onAppFrame);
   useEffect(() => { appFrameCallback.current = onAppFrame; }, [onAppFrame]);
@@ -340,6 +344,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     statusRequest
       .then((state) => {
         if (!live) return;
+        setDictationStatus(state.status === 'available' ? readDictationStatus(state.dictation) : null);
         const managedUnavailable = state.policy && ['policy_unavailable', 'no_model_enabled'].includes(state.reason);
         if (state.status !== 'available' && !managedUnavailable) {
           setStatus(state.status);
@@ -973,6 +978,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
             {composerLayout !== 'compact' && longChat ? <Alert severity="info" action={hideChatNavigation ? undefined : <Button color="inherit" size="small" onClick={createChat}>{t('Chat.newConversation')}</Button>}>{t(hideChatNavigation ? 'Chat.longChatShort' : 'Chat.longChat')}</Alert> : null}
             {!isArchived ? <ChatComposer sx={{ width: '100%', maxWidth: 720, px: { md: 2.5 }, mx: 'auto', boxSizing: 'border-box' }} key={`composer-${chat.id}`} permissions={!hideChatPermissions && chat.id !== PENDING_ID ? <ChatGroupGrants key={String(chat.id)} chatId={chat.id} api={api} /> : null} layout={composerLayout} onComposeStart={composeStart} context={composerLayout === 'compact' ? renderComposerContext?.({ chat }) : undefined}
               placeholder={composerPlaceholder} ariaLabel={composerAriaLabel} hideEmptyActionsRow={hideModelPicker || hideChatPermissions}
+              dictation={dictationStatus ? { ...dictationStatus, chatId: chat.id, ready: chat.id !== PENDING_ID, appName, transcribe: (blob, options) => api.transcribeDictation(chat.id, blob, options) } : undefined}
               notice={composerLayout === 'compact' && longChat && !dismissedComposerNotices.has(`${chat.id}:long-chat`) ? {
                 id: 'long-chat', text: t('Chat.longChatShort'), action: hideChatNavigation ? undefined : t('Chat.newChat'), onAction: createChat,
                 onDismiss: () => setDismissedComposerNotices((current) => new Set(current).add(`${chat.id}:long-chat`)),

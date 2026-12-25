@@ -142,6 +142,8 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-25 | UCM-AUTH-26 | src/components/LoginForm.jsx, src/components/SignUpContent.jsx | Prototype difference: the refusal message box is 70 px high instead of 63 px with two lines (50 instead of 42 with one) and its text 13 px instead of 14 px. | nit |
 | 2026-12-25 | UCM-AUTH-26 | src/components/passwordFields.jsx | Prototype difference: the list of password conditions is indented 4 px more and its rows are 20 px apart instead of 22 px. | nit |
 | 2026-12-25 | UCM-AUTH-25 | src/account/AccountDeletionSettings.jsx, tests/myAccountDeletion.test.jsx | Both new files exceed the file size guideline of about 400 lines (about 600 and 550). | nit |
+| 2026-12-25 | UCM-CHAT-39 | src/chat/useDictation.js | Escape is left to a popup only when the focus is inside it (popover, menu, listbox); an overlay that keeps the focus on its trigger or input (autocomplete, dismissible tooltip) an app puts into the composer also cancels the dictation. | nit |
+| 2026-12-25 | UCM-CHAT-39 | src/chat/DictationControls.jsx | The order of the problem line below 480 px has no test (jsdom has no matchMedia); crossing 480 px while "Erneut aufnehmen" has the focus may drop the focus. | nit |
 
 ## Resolved
 

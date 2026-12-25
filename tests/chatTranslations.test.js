@@ -38,6 +38,22 @@ describe('chatTranslations', () => {
     }
   });
 
+  it('names dictation in the words of the prototype (UCM-CHAT-39)', () => {
+    expect(chatTranslations['Chat.dictation.start']).toMatchObject({ de: 'Diktat starten', en: 'Start dictation' });
+    expect(chatTranslations['Chat.dictation.problem.blocked'].de_informal).toBe('Das Mikrofon ist blockiert. Erlaube den Zugriff in den Browser-Einstellungen.');
+    expect(chatTranslations['Chat.dictation.notice'].de_informal).toBe('Deine Aufnahme geht zur Texterkennung an {{provider}} in den USA und kann dort gespeichert werden.');
+    expect(chatTranslations['Chat.dictation.noticeKeepsApp'].de_informal).toBe('Die App behält nur den Text, den du sendest.');
+    expect(chatTranslations['Chat.dictation.problem.limit'].de).toBe('Das KI-Limit ist erreicht. Diktieren geht im Moment nicht.');
+    expect(chatTranslations['Chat.dictation.inserted'].de).toBe('Diktat als Entwurf eingefügt.');
+    expect(chatTranslations['Chat.dictation.cancelled'].de).toBe('Diktat abgebrochen.');
+    for (const [key, value] of Object.entries(chatTranslations)) {
+      if (key.startsWith('Chat.dictation.')) {
+        expect(`${value.de}${value.de_informal ?? ''}`, key).not.toContain('ß');
+        if (value.de_informal) expect(value.de_informal, key).not.toBe(value.de);
+      }
+    }
+  });
+
   it('keeps interpolation placeholders in every language', () => {
     for (const [key, value] of Object.entries(chatTranslations)) {
       const wanted = [...value.en.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();

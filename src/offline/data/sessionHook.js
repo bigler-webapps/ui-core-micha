@@ -27,6 +27,31 @@ export function dropSessionAccount() {
   state.verified = null;
 }
 
+const changeListeners = new Set();
+
+/**
+ * Calls `listener` at the moment a sign-out, a refused session or another person is reported, before any answer of the
+ * server. Used by parts of the page that hold something tied to the person, such as an open microphone.
+ * A refreshed report of the same person does not call it. Returns the function that removes the listener.
+ * @param {() => void} listener
+ */
+export function onSessionChange(listener) {
+  changeListeners.add(listener);
+  return () => {
+    changeListeners.delete(listener);
+  };
+}
+
+function notifySessionChange() {
+  for (const listener of [...changeListeners]) {
+    try {
+      listener();
+    } catch {
+      // A failing listener must never block the sign-in or sign-out that reported it.
+    }
+  }
+}
+
 /**
  * The data part registers what to do with a reported session. Returns the function that unregisters it.
  * @param {{ account: (id: string) => Promise<void>, end: () => Promise<void> }} handler
@@ -180,6 +205,7 @@ export function reportOfflineAccount(id) {
   const replaced = typeof state.account === 'string' && state.account !== account;
   state.account = account;
   state.verified = account;
+  if (replaced) notifySessionChange();
   return dispatch('account', account, replaced);
 }
 
@@ -191,5 +217,6 @@ export function reportOfflineAccount(id) {
 export function reportOfflineAccountEnded() {
   state.account = null;
   state.verified = null;
+  notifySessionChange();
   return dispatch('end');
 }
