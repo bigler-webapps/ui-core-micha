@@ -97,4 +97,6 @@ Per `AGENTS.md` → Finalize. The completion report names the published version 
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-25 (message in the Expertenchat "Spracheingabe für AI-Chats": "Freigeben, bitte an Auth zur Koordination"; covers DCM-CHAT-50, UCM-CHAT-39 and MAANA-CHAT-23, in this order).
+
 ## Completion
