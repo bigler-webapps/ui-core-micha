@@ -224,7 +224,36 @@ it('invalidates old socket callbacks and older displays on reconnect', async () 
   fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
   expect(Socket.instances[1].sent).toHaveLength(1);
   act(() => Socket.instances[1].push({ type: 'error', code: 'protected_content_unavailable' }));
-  expect(screen.getByText('Chat.answerIncomplete')).toBeTruthy();
+  expect(screen.getByText('Chat.noAnswerTitle')).toBeTruthy();
+});
+
+it('shows [MASKED] in a stored answer as the grey protected mark', async () => {
+  const { socket } = await start(apiFor(vi.fn().mockResolvedValue({ results: [turn(1, 'Name: [MASKED]')], next: null })));
+  expect(socket).toBeTruthy();
+  const mark = await waitFor(() => { const found = document.querySelector('mark'); expect(found).toBeTruthy(); return found; });
+  expect(mark.textContent).toBe('Chat.protectedMark');
+  expect(document.body.textContent).not.toContain('[MASKED]');
+});
+
+it('marks only the running turn after the refusal notice: the reason and a new chat, no Retry; other failures keep Retry', async () => {
+  const api = { ...apiFor(vi.fn().mockResolvedValue({ results: [], next: null })), createChat: vi.fn().mockResolvedValue({ id: 8, title: 'New chat' }) };
+  const { socket } = await start(api);
+  const input = () => screen.getByRole('textbox', { name: 'Chat.message' });
+  fireEvent.change(input(), { target: { value: 'First question' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
+  act(() => socket.push({ type: 'error', code: 'provider_error' }));
+  expect(screen.getByText('Chat.noAnswerTitle')).toBeTruthy();
+  fireEvent.change(input(), { target: { value: 'Second question' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
+  act(() => socket.push({ type: 'notice', code: 'protected_history_unverified' }));
+  act(() => socket.push({ type: 'error', code: 'protected_history_unverified' }));
+  expect(screen.getAllByText('Chat.historyUnusableTitle')).toHaveLength(1);
+  expect(screen.getAllByText('Chat.noAnswerTitle')).toHaveLength(1);
+  expect(screen.getAllByRole('button', { name: 'Chat.retry' })).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Chat.askInNewChat' }));
+  await waitFor(() => expect(api.createChat).toHaveBeenCalled());
+  // The question waits as an unsent draft in the new chat.
+  await waitFor(() => expect(screen.getByRole('textbox', { name: 'Chat.message' }).value).toBe('Second question'));
 });
 
 it('clears protected content and rejects late pages on access loss', async () => {

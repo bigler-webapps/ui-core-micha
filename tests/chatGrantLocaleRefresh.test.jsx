@@ -29,7 +29,7 @@ it('refreshes translated labels, preserves a draft, and ignores an older languag
   const old = deferred();
   const api = { getGroupGrants: vi.fn().mockResolvedValueOnce(catalogue('English')).mockReturnValueOnce(old.promise).mockResolvedValueOnce(catalogue('Deutsch')), saveGroupGrants: vi.fn() };
   const view = render(<ChatGroupGrants chatId={1} api={api} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Chat.grants' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Chat.settings' }));
   language = 'de';
   view.rerender(<ChatGroupGrants chatId={1} api={api} />);
   expect(await screen.findByRole('button', { name: 'Deutsch' })).toBeTruthy();
@@ -47,7 +47,7 @@ it('waits for an in-flight save before fetching the new language', async () => {
   const pending = deferred();
   const api = { getGroupGrants: vi.fn().mockResolvedValueOnce(catalogue('English')).mockResolvedValueOnce(catalogue('English')).mockResolvedValueOnce(catalogue('Deutsch', false)), saveGroupGrants: vi.fn().mockReturnValue(pending.promise) };
   const view = render(<ChatGroupGrants chatId={1} api={api} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Chat.grants' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Chat.settings' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Chat.save' }));
   language = 'de';
   view.rerender(<ChatGroupGrants chatId={1} api={api} />);
@@ -61,7 +61,7 @@ it.each(['grant_revision', 'catalogue_revision'])('marks a preserved draft stale
   const updated = { ...catalogue('Deutsch'), [revision]: 'changed' };
   const api = { getGroupGrants: vi.fn().mockResolvedValueOnce(initial).mockResolvedValueOnce(initial).mockResolvedValue(updated), saveGroupGrants: vi.fn() };
   const view = render(<ChatGroupGrants chatId={1} api={api} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Chat.grants' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Chat.settings' }));
   fireEvent.click(await screen.findByRole('button', { name: 'English' }));
   language = 'de';
   view.rerender(<ChatGroupGrants chatId={1} api={api} />);
@@ -78,7 +78,7 @@ it('keeps an unsaved Vorschlagen toggle across a language refresh', async () => 
   const offered = (label) => ({ ...catalogue(label), effects: ['read'], offers_proposals: true });
   const api = { getGroupGrants: vi.fn().mockResolvedValueOnce(offered('English')).mockResolvedValueOnce(offered('English')).mockResolvedValue(offered('Deutsch')), saveGroupGrants: vi.fn() };
   const view = render(<ChatGroupGrants chatId={1} api={api} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Chat.grants' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Chat.settings' }));
   fireEvent.click(await screen.findByRole('button', { name: 'ExternalAi.accessPropose' }));
   expect(screen.getByRole('button', { name: 'ExternalAi.accessPropose' }).getAttribute('aria-pressed')).toBe('true');
   language = 'de';
@@ -88,15 +88,16 @@ it('keeps an unsaved Vorschlagen toggle across a language refresh', async () => 
   expect(screen.getByRole('button', { name: 'ExternalAi.accessRead' }).getAttribute('aria-pressed')).toBe('true');
 });
 
-it('updates the enabled group badge after saving', async () => {
+it('closes the window after saving and shows no number beside the settings button', async () => {
   const withSecond = (first) => { const value = catalogue('English', first); value.groups.push({ id: 'two', label: 'Second', enabled: true, editable: true, members: [] }); return value; };
   const api = { getGroupGrants: vi.fn().mockResolvedValue(withSecond(true)), saveGroupGrants: vi.fn().mockResolvedValue(withSecond(false)) };
   render(<ChatGroupGrants chatId={1} api={api} />);
-  const trigger = await screen.findByRole('button', { name: 'Chat.grants' });
-  expect(trigger.textContent).toContain('2');
+  const trigger = await screen.findByRole('button', { name: 'Chat.settings' });
+  expect(trigger.textContent).toBe('Chat.settings');
   fireEvent.click(trigger);
   fireEvent.click(await screen.findByRole('button', { name: 'English' }));
   fireEvent.click(screen.getByRole('button', { name: 'Chat.save' }));
-  await screen.findByText('Chat.grantsSaved');
-  expect(trigger.textContent).toContain('1');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(api.saveGroupGrants).toHaveBeenCalledTimes(1);
+  expect(trigger.textContent).toBe('Chat.settings');
 });

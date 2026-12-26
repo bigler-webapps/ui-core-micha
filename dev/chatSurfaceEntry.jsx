@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { Box } from '@mui/material';
+import { Box, CssBaseline } from '@mui/material';
+import { ThemeProvider } from '@mui/material/styles';
+import { ChatFixtureFrame, chatFixtureChats, chatFixtureEntries, chatFixtureGrants, chatFixtureOf, chatFixtureProps, chatFixtureStatus } from './chatSurfaceFixtures';
 import i18next from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { createUiCoreTranslations } from '../src/i18n/uiCoreTranslations';
@@ -54,16 +56,31 @@ export default function ChatSurfaceEntry() {
     measure();
     return () => observer.disconnect();
   }, [fixture]);
+  const drawn = chatFixtureOf(fixture);
   const api = React.useMemo(() => ({
-    getStatus: async () => ({ status: 'available' }),
-    getCatalogue: async () => ({ entries, default: { entry: 'demo', effort: 'medium' } }),
-    listChats: async ({ archived } = {}) => ({ results: archived ? [{ ...chats[0], id: 5, title: 'Archived notes', archived_at: daysAgo(3) }] : chats, next: null }),
-    listTurns: async () => ({ results: fixture === 'empty' ? [] : [dictation ? germanTurn : turn], next: null }),
-    getGroupGrants: async () => grants,
-    saveGroupGrants: async () => grants,
+    getStatus: async () => (drawn ? chatFixtureStatus : { status: 'available' }),
+    getCatalogue: async () => (drawn
+      ? { entries: chatFixtureEntries, default: { entry: chatFixtureEntries[0].id, effort: 'medium' } }
+      : { entries, default: { entry: 'demo', effort: 'medium' } }),
+    listChats: async ({ archived } = {}) => ({ results: archived ? [{ ...chats[0], id: 5, title: 'Archived notes', archived_at: daysAgo(3) }] : drawn ? chatFixtureChats(drawn) : chats, next: null }),
+    listTurns: async () => ({ results: drawn ? drawn.turns : fixture === 'empty' ? [] : [dictation ? germanTurn : turn], next: null }),
+    getGroupGrants: async () => (drawn ? chatFixtureGrants(drawn) : grants),
+    saveGroupGrants: async () => (drawn ? chatFixtureGrants(drawn) : grants),
     updateChat: async (id, patch) => ({ ...chats.find((item) => item.id === id), ...patch }),
     ...(simulation ? { getStatus: async () => simulation.status, transcribeDictation: (_id, blob, options) => simulation.transcribe(blob, options) } : {}),
-  }), [fixture, simulation]);
+  }), [fixture, simulation, drawn]);
+  // The settings window is drawn open in two fixtures.
+  useEffect(() => {
+    if (!drawn || !['einstellungen', 'auswahl'].includes(drawn.state)) return undefined;
+    const tryOpen = () => {
+      const button = [...(root.current?.querySelectorAll('button') || [])].find((item) => item.textContent.includes('Interview') && item.textContent.includes('Codebuch'));
+      if (button) { observer.disconnect(); button.click(); }
+    };
+    const observer = new MutationObserver(tryOpen);
+    observer.observe(root.current, { childList: true, subtree: true });
+    tryOpen();
+    return () => observer.disconnect();
+  }, [drawn]);
   useEffect(() => {
     if (!['sources', 'list'].includes(fixture)) return undefined;
     const tryOpen = () => {
@@ -76,5 +93,14 @@ export default function ChatSurfaceEntry() {
     tryOpen();
     return () => observer.disconnect();
   }, [fixture]);
-  return <I18nextProvider i18n={dictation ? germanLanguage : language}><Box ref={root} role="region" sx={{ height: '100vh', minWidth: 0 }}><ChatWorkspace api={api} activeChatId={1} composerLayout="compact" appName={dictation ? DICTATION_FIXTURE_APP_NAME : undefined} sx={{ minHeight: 0 }} /></Box></I18nextProvider>;
+  if (drawn) {
+    return <I18nextProvider i18n={germanLanguage}><ThemeProvider theme={drawn.theme}><CssBaseline />
+      <ChatFixtureFrame fixture={drawn}>
+        <Box ref={root} role="region" sx={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+          <ChatWorkspace api={api} activeChatId={1} appName={drawn.app === 'maana' ? 'Maana' : undefined} sx={{ minHeight: 0, flex: 1 }} {...chatFixtureProps(drawn)} />
+        </Box>
+      </ChatFixtureFrame>
+    </ThemeProvider></I18nextProvider>;
+  }
+  return <I18nextProvider i18n={dictation ? germanLanguage : language}><Box ref={root} role="region" sx={{ height: '100vh', minWidth: 0 }}><ChatWorkspace api={api} activeChatId={1} appName={dictation ? DICTATION_FIXTURE_APP_NAME : undefined} sx={{ minHeight: 0 }} /></Box></I18nextProvider>;
 }

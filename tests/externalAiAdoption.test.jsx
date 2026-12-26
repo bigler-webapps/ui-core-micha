@@ -72,8 +72,8 @@ it.each([false, true])('keeps chat grants independent of external connections (m
     const calls = grants.getGroupGrants.mock.calls.length;
     expect(calls).toBe(1);
   }
-  fireEvent.click(await screen.findByRole('button', { name: 'Chat-Freigaben' }));
-  const dialog = await screen.findByRole('dialog', { name: 'Chat-Freigaben' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Einstellungen' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Einstellungen für diesen Chat' });
   fireEvent.click(within(dialog).getByRole('button', { name: 'Plans' }));
   fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
   await waitFor(() => expect(grants.saveGroupGrants).toHaveBeenCalledWith(1, {

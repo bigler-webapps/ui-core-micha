@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key, values) => { const translations = { 'Chat.estimateTokensShort': `Chat.estimateTokensShort:${values?.lo}–${values?.hi} tokens`, 'Chat.balanceLabel': `Chat.balanceLabel:${values?.n}`, 'Chat.effortLabel': 'Effort' }; return translations[key] || key; }, i18n: { language: 'en' } }) }));
 import ModelPicker from '../src/chat/ModelPicker';
 afterEach(() => { cleanup(); delete window.matchMedia; });
@@ -12,7 +12,7 @@ const entries = [
   { id: 'other', label: 'Other', provider: 'openai', level: '', efforts: ['low'], estimate: {} },
 ];
 const selection = { entry: 'sonnet', effort: 'high' };
-const show = (props = {}) => { render(<ModelPicker entries={entries} selection={selection} {...props} />); fireEvent.click(screen.getByRole('button', { name: /Claude Sonnet ·/ })); };
+const show = (props = {}) => { render(<ModelPicker entries={entries} selection={selection} {...props} />); fireEvent.click(screen.getByRole('button', { name: /Sonnet 4\.5 ·/ })); };
 
 describe('ModelPicker', () => {
   it('accepts opaque colons, rejects legacy identities and stale revisions', () => {
@@ -51,14 +51,14 @@ describe('ModelPicker', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(4);
     expect(screen.queryByRole('group', { name: /driver/i })).toBeNull();
     expect(screen.queryByText('Chat.payPerUse')).toBeNull();
-    expect(screen.getByText('Claude Sonnet 4.5')).toBeTruthy();
+    expect(within(screen.getByRole('radiogroup')).getByText('Sonnet 4.5')).toBeTruthy();
     expect(screen.queryByText(/Chat\.by:/)).toBeNull();
   });
   it('orders levels, hides empty levels, and leaves unknown levels last without a heading', () => {
     show({ entries: entries.filter((entry) => entry.id !== 'subscription') });
     const allText = screen.getByRole('radiogroup').textContent;
     expect(allText).not.toContain('Chat.level.');
-    expect(allText.indexOf('Other')).toBeGreaterThan(allText.indexOf('Claude Sonnet 4.5'));
+    expect(allText.indexOf('Other')).toBeGreaterThan(allText.indexOf('Sonnet 4.5'));
   });
   it('shows approximate token ranges, relative cost with accessible name, and subscription label', () => {
     show();
@@ -111,15 +111,27 @@ describe('ModelPicker', () => {
   it('shows balance; supports controlled open; a sheet prop no longer forces the bottom sheet (UCM-CHAT-12)', () => {
     const onOpenChange = vi.fn();
     const { rerender, baseElement } = render(<ModelPicker entries={entries} selection={selection} open={false} onOpenChange={onOpenChange} balance={1200} />);
-    fireEvent.click(screen.getByRole('button', { name: /Claude Sonnet/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Sonnet 4\.5/ }));
     expect(onOpenChange).toHaveBeenCalledWith(true);
     rerender(<ModelPicker entries={entries} selection={selection} open balance={1200} sheet />);
-    expect(screen.queryByText('Chat.longChat')).toBeNull();
+    expect(screen.queryByText('Chat.longChatShort')).toBeNull();
     expect(screen.getByText('Chat.balanceLabel:1,200')).toBeTruthy();
     expect(baseElement.querySelector('.MuiDrawer-paperAnchorBottom')).toBeNull();
   });
   it('falls back from an unsupported selection to a default entry', () => {
     render(<ModelPicker entries={entries} selection={{ entry: 'gone', effort: 'high' }} />);
-    expect(screen.getByRole('button', { name: /Claude Sonnet · Chat.effort.low/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Sonnet 4\.5 · Chat.effort.low/ })).toBeTruthy();
+  });
+  it('writes the same short name with its version on the button and in the row, never an internal id', () => {
+    const ids = [
+      { id: 'claude-sonnet-5-5', provider: 'anthropic', level: 'balanced', efforts: ['low'] },
+      { id: 'gpt-6-luna', label: 'OpenAI GPT-6 Luna', provider: 'openai', level: 'fast', efforts: ['low'] },
+    ];
+    render(<ModelPicker entries={ids} selection={{ entry: 'claude-sonnet-5-5', effort: 'low' }} open />);
+    // The open picker hides the page behind it from the accessibility tree; the trigger is still there.
+    expect(screen.getByRole('button', { name: /^Sonnet 5\.5 · Chat\.effort\.low/, hidden: true })).toBeTruthy();
+    expect(screen.getAllByText('Sonnet 5.5').length).toBeGreaterThan(0);
+    expect(screen.getByText('GPT-6 Luna')).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/claude-sonnet-5-5|gpt-6-luna/);
   });
 });

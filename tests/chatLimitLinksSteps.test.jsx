@@ -104,8 +104,18 @@ describe('ModelPicker estimates', () => {
       { ...catalogue.entries[0], id: 'free', label: 'Free model', average_cost_usd_micros: null },
     ];
     render(<ModelPicker entries={entries} selection={selection} />);
-    fireEvent.click(screen.getByRole('button', { name: /Claude Sonnet/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Sonnet/ }));
     await screen.findByRole('radiogroup');
     expect(screen.getByRole('radiogroup').textContent).not.toMatch(/estimatePerAnswer|USD/);
+  });
+});
+
+describe('model name in the usage limit notice', () => {
+  it('names the model with its short name and version, never the internal id', async () => {
+    const byId = { entries: [{ id: 'claude-sonnet-5-5', provider: 'anthropic', level: 'balanced', efforts: ['medium'] }], default: { entry: 'claude-sonnet-5-5', effort: 'medium' } };
+    const socket = await openWorkspace(makeApi({ getCatalogue: vi.fn().mockResolvedValue(byId) }));
+    act(() => socket.push({ type: 'error', code: 'quota_exceeded' }));
+    expect(await screen.findByText('Chat.usageLimit:Sonnet 5.5')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('claude-sonnet-5-5');
   });
 });

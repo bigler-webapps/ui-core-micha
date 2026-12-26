@@ -287,13 +287,18 @@ describe('ChatWorkspace streaming', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
     expect(socket.sent).toEqual([{ type: 'send', message: 'Hello', selection: { entry: 'route-1', policy_revision: 4, effort: 'low' } }]);
   });
-  it.each(['standard', 'compact'])('keeps the %s composer borderless in the thread column', async (composerLayout) => {
+  it.each(['standard', 'compact'])('draws the same composer for composerLayout "%s": one frame in the thread column', async (composerLayout) => {
     render(<ChatWorkspace api={makeApi()} activeChatId={7} composerLayout={composerLayout} />);
     const log = await screen.findByRole('log');
     const composer = log.nextElementSibling;
-    expect(composer.contains(await screen.findByRole('textbox', { name: 'Chat.message' }))).toBe(true);
+    const input = await screen.findByRole('textbox', { name: 'Chat.message' });
+    expect(composer.contains(input)).toBe(true);
     expect(getComputedStyle(composer).borderTopStyle).not.toBe('solid');
-    expect(getComputedStyle(composer).maxWidth).toBe('720px');
+    expect(getComputedStyle(composer).maxWidth).toBe('744px');
+    // The frame around the text is the only border, and the text field itself draws none.
+    const frame = input.closest('.MuiTextField-root').parentElement.parentElement;
+    expect(getComputedStyle(frame).borderTopStyle).toBe('solid');
+    expect(getComputedStyle(input.closest('.MuiOutlinedInput-root').querySelector('.MuiOutlinedInput-notchedOutline')).display).toBe('none');
   });
 
   it('moves the list control from the list to the top bar when hidden', async () => {
@@ -585,7 +590,7 @@ describe('ChatWorkspace wiring', () => {
     });
     render(<ChatWorkspace api={api} wsUrl={(id) => `ws://test/${id}`} />);
     fireEvent.click(await screen.findByText('Budget'));
-    fireEvent.click(await screen.findByRole('button', { name: /Claude · Sonnet/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Sonnet · / }));
     expect(screen.getByRole('radio', { name: 'OpenAI Sol' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Claude Sonnet' })).toBeTruthy();
     expect(document.body.innerHTML).not.toMatch(/Account A|Account B|acct-a|acct-b|subscription/);
@@ -609,10 +614,10 @@ describe('ChatWorkspace wiring', () => {
     });
     render(<ChatWorkspace api={api} wsUrl={(id) => `ws://test/${id}`} />);
     fireEvent.click(await screen.findByText('Budget'));
-    await screen.findByRole('button', { name: /Claude · Sonnet/ });
+    await screen.findByRole('button', { name: /^Sonnet · / });
 
     current = managedCatalogue([managedEntries[0]], { model: managedEntries[0].id, effort: 'low' }, 2);
-    fireEvent.click(screen.getByRole('button', { name: /Claude · Sonnet/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Sonnet · / }));
     await waitFor(() => expect(screen.getByRole('radio').dataset.modelEntry).toBe('openai:sol'));
     expect(screen.getByRole('radio').getAttribute('aria-checked')).toBe('true');
     expect(api.updateChat).not.toHaveBeenCalled();

@@ -1,15 +1,17 @@
 import ChatGroupGrants from './ChatGroupGrants';
 import MenuIcon from '@mui/icons-material/Menu';
+import AddIcon from '@mui/icons-material/Add';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Box, Button, Chip, Drawer, IconButton, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { createChatApi } from './api';
 import { useChatSocket } from './useChatSocket';
 import ChatList from './ChatList';
-import ChatThread from './ChatThread';
+import ChatThread, { PROTECTED_HISTORY_REFUSAL } from './ChatThread';
 import ChatSourcesPanel from './ChatSourcesPanel';
 import ChatComposer from './ChatComposer';
 import ModelPicker from './ModelPicker';
+import { entryModelName } from './modelName';
 import { issued, publicChoice, sameChoice, selectionHistory } from './managedSelection';
 import { chatPageFromServer, withServerChoice } from './serverChoice';
 import { usePendingChoices } from './usePendingChoices';
@@ -44,6 +46,11 @@ const settleTurn = (turns, final) => {
 const failGenerating = (turns, code) => turns.map((turn) => (isGenerating(turn)
   ? { ...turn, state: 'failed', error_code: code === 'quota_exceeded' ? null : code }
   : turn));
+/** Marks the turn that is generating with the reason it was refused; a settled or later turn is never marked. */
+const markRefusal = (turns, code) => {
+  const index = turns.findLastIndex(isGenerating);
+  return index < 0 ? turns : turns.map((turn, i) => (i === index ? { ...turn, refusal: code } : turn));
+};
 /** Stores an app frame on the turn that is generating; frames outside a running turn are dropped. */
 const attachAppFrame = (turns, frame) => {
   const index = turns.findLastIndex(isGenerating);
@@ -80,6 +87,12 @@ const validCatalogue = (value) => {
  * calls; every function not given keeps its default), `scope` (passed when creating a chat),
  * `preloadedChats` (optional active-list response `{ scope, results, next }` already loaded for that exact scope), `sx`,
  * `renderTurnError({ turn, chat, retry })` (optional failed-turn message; return `null` to show the default alert),
+ * One look in every app: one header (chats, title, new chat, then the host's `renderHeaderAction({ chat })`, for example a Close button),
+ * the thread, and one composer frame. `composerLayout` is still accepted and has no effect.
+ * `renderComposerContext({ chat })` fills the top of the composer frame (released passages and the like).
+ * `settingsLabel` is the host's text for the button that opens the chat settings (else "Settings"); it is the only way to them.
+ * `renderSettingsExtra({ chat, close })` (opt-in) adds a link at the end of the settings window.
+ * "Ask in a new chat" after a refused answer shows only where the app lets the person choose chats (not with `hideChatNavigation`).
  * `hideModelPicker` hides the model choice, including the action in the credit notice. Sends use the stored choice
  * or the server's default. `hideChatPermissions` hides the chat permissions control.
  * `hideChatNavigation` hides the title, list and new-chat controls. Select the conversation with `activeChatId`.
@@ -92,9 +105,13 @@ const validCatalogue = (value) => {
  * released excerpts; such a chat stays listed and "New chat" never reuses it. Read at every render and decision, so it also holds for a chat
  * that becomes in use while it is open and empty. Without it a chat without messages is hidden and reused, as in 4.29.0).
  */
+// One header row for every app: chats, title, new chat and the host's own action (for example Close).
+const HEADER_SX = { px: 0.5, minHeight: 52, flex: 'none', borderBottom: 1, borderColor: 'divider', gap: 0.5 };
+export const CHAT_WORKSPACE_HEADER_BUTTON_SX = { width: 44, height: 44, color: 'text.secondary', flex: 'none' };
+const HEADER_TITLE_SX = { flex: 1, minWidth: 0, mx: 0.5, fontSize: 15, fontWeight: 600, lineHeight: 1.5 };
 export const CHAT_WORKSPACE_SIDE_PANEL_SX = { borderLeft: 1, borderColor: 'divider', minHeight: 0, overflow: 'auto', contain: 'strict' };
 
-export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloadedChats, sx, unavailableReasonText, sidePanel, sidePanelLabel, renderAnswerExtra, renderTurnError, renderComposerExtra, composerLayout = 'standard', renderComposerContext, onAppFrame, onNavigate, activeChatId, onActiveChatChange, onComposeStart, composerPrefill, getSendContext, sendRequest, onSendRequestHandled, layout = 'viewport', compactBelow = 720, tokenBalance = null, usageToTokens, longChatTokens = 40000, isChatInUse, showReplyCaption = true, authorizationVersion, hideModelPicker = false, hideChatPermissions = false, hideChatNavigation = false, renderEmptyChat, composerPlaceholder, composerAriaLabel, appName }) {
+export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloadedChats, sx, unavailableReasonText, sidePanel, sidePanelLabel, renderAnswerExtra, renderTurnError, renderComposerExtra, renderComposerContext, settingsLabel, renderSettingsExtra, renderHeaderAction, onAppFrame, onNavigate, activeChatId, onActiveChatChange, onComposeStart, composerPrefill, getSendContext, sendRequest, onSendRequestHandled, layout = 'viewport', compactBelow = 720, tokenBalance = null, usageToTokens, longChatTokens = 40000, isChatInUse, showReplyCaption = true, authorizationVersion, hideModelPicker = false, hideChatPermissions = false, hideChatNavigation = false, renderEmptyChat, composerPlaceholder, composerAriaLabel, appName }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const viewportNarrow = useMediaQuery(theme.breakpoints.down('md'));
@@ -208,6 +225,8 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   const unloadableIds = useRef(new Set()); // ids the host asked for that no list contains
   const [listOpen, setListOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Whether the open chat offers settings; the composer shows no settings button (and no footer row for it) until it does.
+  const [grantsOffered, setGrantsOffered] = useState({ chatId: null, supported: false });
   const [openedOnce, setOpenedOnce] = useState(false); // distinguishes a reconnect from the first connect
   const [dismissedComposerNotices, setDismissedComposerNotices] = useState(() => new Set());
 
@@ -593,7 +612,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
           const keepDisplay = turn.protected_response && (suppressProtected
             || (resolved.has(turn.id) && resolved.get(turn.id) === turn.assistant_text));
           const assistantText = keepDisplay ? (old?.assistant_text ?? '') : turn.assistant_text;
-          return { ...turn, selection: old?.selection ?? turn.selection, assistant_text: hidden.has(turn.id) ? '' : assistantText, appFrames: old?.appFrames || [] };
+          return { ...turn, selection: old?.selection ?? turn.selection, assistant_text: hidden.has(turn.id) ? '' : assistantText, appFrames: old?.appFrames || [], ...(old?.refusal ? { refusal: old.refusal } : {}) };
         });
         const ids = new Set(incoming.map((turn) => turn.id));
         return chronological([...incoming, ...current.filter((turn) => !ids.has(turn.id))]);
@@ -607,6 +626,8 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       const running = turnsRef.current.findLast(isGenerating);
       appFrameCallback.current?.({ name: frame.name, payload: frame.payload, chatId, turnId: running?.id });
     }
+    // The refusal belongs to the running turn only: it marks that turn and nothing earlier or later.
+    else if (frame.type === 'notice' && frame.code === PROTECTED_HISTORY_REFUSAL) setTurns((current) => markRefusal(current, frame.code));
     else if (frame.type === 'notice' && frame.code === 'summarised') { api.listTurns(chatId).then((page) => { if (shownChatId.current === chatId) setSummary(page.summary || null); }).catch(() => {}); }
     else if (frame.type === 'tool') setTool(frame.phase === 'start' ? { label: frame.label, name: frame.name } : null);
     else if (frame.type === 'turn' && frame.turn) {
@@ -626,6 +647,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
           selection: matching?.selection || frame.turn.selection,
           assistant_text: hideDisplay ? '' : assistantText,
           appFrames: matching?.appFrames || [],
+          ...(matching?.refusal ? { refusal: matching.refusal } : {}),
         });
       });
       if (needsRefresh) refreshTurns(chatId, true, frame.turn.id);
@@ -738,16 +760,26 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
       selectChat(reusable);
       focusPending.current = true;
       setFocusRequest((count) => count + 1);
-      return;
+      return reusable;
     }
     const version = scopeVersion.current;
     const created = await api.createChat(scope !== undefined ? { scope } : {});
-    if (version !== scopeVersion.current) return;
+    if (version !== scopeVersion.current) return null;
     emptyChecks.current.set(created.id, 'empty');
     setEmptyIds((current) => new Set(current).add(created.id));
     setChats((current) => [created, ...current]);
     selectChat(created);
+    return created;
   });
+  // "Ask in a new chat": the question of a refused turn becomes the unsent draft of a new chat.
+  const askInNewChat = async (turn) => {
+    const target = await createChat();
+    if (!target) return;
+    draftRequestSeq.current += 1;
+    setDraftRequest({ seq: draftRequestSeq.current, text: turn.user_text, chatId: target.id });
+    focusPending.current = true;
+    setFocusRequest((count) => count + 1);
+  };
   const updateChat = guarded(async (target, patch) => {
     const renaming = Object.prototype.hasOwnProperty.call(patch, 'title');
     const selecting = Object.prototype.hasOwnProperty.call(patch, 'selection');
@@ -897,7 +929,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     };
     if (problem === 'quota_exceeded') {
       if (hideModelPicker) return { text: t('Chat.usageLimitWithoutChoice') };
-      return { text: t('Chat.usageLimit', { model: activeEntry?.label || activeEntry?.model || '' }), action: { label: t('Chat.changeModel'), onClick: () => setPickerOpen(true) } };
+      return { text: t('Chat.usageLimit', { model: activeEntry ? entryModelName(activeEntry) : '' }), action: { label: t('Chat.changeModel'), onClick: () => setPickerOpen(true) } };
     }
     if (problem === 'connection_lost') return { text: t('Chat.connectionLost'), action: { label: t('Chat.reconnect'), onClick: socket.reconnect } };
     if (problem === 'not_configured') return null;
@@ -956,35 +988,40 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     );
   }
 
+  // The host's callback is called once; the header row shows only when it returned something.
+  const headerAction = renderHeaderAction?.({ chat });
+  const hasHeaderAction = headerAction !== undefined && headerAction !== null && headerAction !== false && headerAction !== '';
+
   return (
     <Box ref={rootRef} sx={{ display: 'grid', gridTemplateColumns: narrow ? 'minmax(0, 1fr)' : `${showList ? 'minmax(240px, 320px) ' : ''}minmax(0, 1fr)${chat && (sidePanel || sourcesTurn) ? ' minmax(240px, 320px)' : ''}`, height: '100%', minHeight: 480, border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden', bgcolor: 'background.paper', ...sx }}>
       {!narrow && showList ? <Box sx={{ borderRight: 1, borderColor: 'divider', minHeight: 0 }}>{list}</Box> : null}
       <Stack sx={{ minWidth: 0, minHeight: 0 }}>
-        {!hideChatNavigation ? <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.5, py: 0.5, borderBottom: 1, borderColor: 'divider', minHeight: narrow ? 44 : 56 }}>
-          {narrow || !listVisible ? <IconButton ref={attachListToggle} aria-label={t('Chat.chats')} onClick={narrow ? () => setListOpen(true) : toggleList}><MenuIcon /></IconButton> : null}
-          {!narrow && !listVisible ? <Button color="inherit" onClick={createChat}>{t('Chat.newChat')}</Button> : null}
-          <Typography noWrap sx={{ flex: 1, fontWeight: 600 }}>{chat ? (chat.title || t('Chat.untitled')) : ''}</Typography>
+        {!hideChatNavigation ? <Stack direction="row" alignItems="center" sx={HEADER_SX}>
+          {narrow || !listVisible ? <IconButton ref={attachListToggle} aria-label={t('Chat.chats')} title={t('Chat.chats')} sx={CHAT_WORKSPACE_HEADER_BUTTON_SX} onClick={narrow ? () => setListOpen(true) : toggleList}><MenuIcon /></IconButton> : null}
+          <Typography component="h2" noWrap title={chat ? (chat.title || t('Chat.untitled')) : undefined} sx={[HEADER_TITLE_SX, narrow || !listVisible ? null : { ml: 1.5 }]}>{chat ? (chat.title || t('Chat.untitled')) : ''}</Typography>
           {reconnectingStatus}
           {sidePanelButton}
-        </Stack> : (reconnectingStatus || sidePanelButton) && <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.5, py: 0.5 }}>
-          {reconnectingStatus}
+          {narrow || !listVisible ? <IconButton aria-label={t('Chat.newChat')} title={t('Chat.newChat')} sx={CHAT_WORKSPACE_HEADER_BUTTON_SX} onClick={createChat}><AddIcon /></IconButton> : null}
+          {headerAction}
+        </Stack> : (reconnectingStatus || sidePanelButton || hasHeaderAction) && <Stack direction="row" alignItems="center" sx={HEADER_SX}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>{reconnectingStatus}</Box>
           {sidePanelButton}
+          {headerAction}
         </Stack>}
         {chat ? (
           <Stack sx={{ minHeight: 0, minWidth: 0, flex: 1, justifyContent: centerEmptyChat ? 'center' : undefined }}>
-            <ChatThread sx={centerEmptyChat ? { flex: '0 1 auto', contain: 'layout' } : undefined} emptyContent={emptyContent} turns={turns} chat={chat} renderAnswerExtra={answerExtra} renderTurnError={renderTurnError} tool={tool} notice={noticeFor()} hasOlder={Boolean(olderCursor)} olderBusy={olderBusy} onLoadOlder={loadOlder} onRetry={retry} readOnly={isArchived} summary={summary} onNavigate={onNavigate} onSources={setSourcesTurn} />
+            <ChatThread sx={centerEmptyChat ? { flex: '0 1 auto', contain: 'layout' } : undefined} emptyContent={emptyContent} turns={turns} chat={chat} renderAnswerExtra={answerExtra} renderTurnError={renderTurnError} tool={tool} notice={noticeFor()} hasOlder={Boolean(olderCursor)} olderBusy={olderBusy} onLoadOlder={loadOlder} onRetry={retry} onAskInNewChat={hideChatNavigation ? undefined : askInNewChat} readOnly={isArchived} summary={summary} onNavigate={onNavigate} onSources={setSourcesTurn} />
             {isArchived ? <Stack direction="row" alignItems="center" gap={1} sx={{ p: 2 }}><Chip size="small" label={t('Chat.archived')} /><Button size="small" onClick={() => updateChat(chat, { archived: false })}>{t('Chat.restore')}</Button></Stack> : null}
             {renderComposerExtra ? <Box key={chat.id}>{renderComposerExtra({ chat })}</Box> : null}
-            {composerLayout !== 'compact' && longChat ? <Alert severity="info" action={hideChatNavigation ? undefined : <Button color="inherit" size="small" onClick={createChat}>{t('Chat.newConversation')}</Button>}>{t(hideChatNavigation ? 'Chat.longChatShort' : 'Chat.longChat')}</Alert> : null}
-            {!isArchived ? <ChatComposer sx={{ width: '100%', maxWidth: 720, px: { md: 2.5 }, mx: 'auto', boxSizing: 'border-box' }} key={`composer-${chat.id}`} permissions={!hideChatPermissions && chat.id !== PENDING_ID ? <ChatGroupGrants key={String(chat.id)} chatId={chat.id} api={api} /> : null} layout={composerLayout} onComposeStart={composeStart} context={composerLayout === 'compact' ? renderComposerContext?.({ chat }) : undefined}
-              placeholder={composerPlaceholder} ariaLabel={composerAriaLabel} hideEmptyActionsRow={hideModelPicker || hideChatPermissions}
+            {!isArchived ? <ChatComposer key={`composer-${chat.id}`} permissions={!hideChatPermissions && chat.id !== PENDING_ID ? <ChatGroupGrants key={String(chat.id)} chatId={chat.id} api={api} settingsLabel={settingsLabel} onSupportChange={(supported) => setGrantsOffered({ chatId: chat.id, supported })} renderExtra={renderSettingsExtra ? ({ close }) => renderSettingsExtra({ chat, close }) : undefined} /> : null} hasPermissions={grantsOffered.chatId === chat.id && grantsOffered.supported} onComposeStart={composeStart} context={renderComposerContext?.({ chat })}
+              placeholder={composerPlaceholder} ariaLabel={composerAriaLabel}
               dictation={dictationStatus ? { ...dictationStatus, chatId: chat.id, ready: chat.id !== PENDING_ID, appName, transcribe: (blob, options) => api.transcribeDictation(chat.id, blob, options) } : undefined}
-              notice={composerLayout === 'compact' && longChat && !dismissedComposerNotices.has(`${chat.id}:long-chat`) ? {
+              notice={longChat && !dismissedComposerNotices.has(`${chat.id}:long-chat`) ? {
                 id: 'long-chat', text: t('Chat.longChatShort'), action: hideChatNavigation ? undefined : t('Chat.newChat'), onAction: createChat,
                 onDismiss: () => setDismissedComposerNotices((current) => new Set(current).add(`${chat.id}:long-chat`)),
               } : null}
               draftRequest={draftRequest?.chatId === chat.id ? draftRequest : null} onDraftRequestApplied={onDraftRequestApplied} onSend={(text) => startTurn(text)} onStop={() => socket.send({ type: 'stop' })} running={running} archived={isArchived} connected={socket.connected && Boolean(selectionReady || running)} inputRef={composerInputRef}
-              actions={hideModelPicker ? null : <ModelPicker entries={opaquePolicy && !chatCatalogue ? [] : catalogue.entries} selection={selection} managed={managedPolicy || opaquePolicy} disabled={isArchived || running || (catalogueLoading && !chatCatalogue)} open={pickerOpen} onOpenChange={setPickerOpen} onChange={(next) => updateChat(chat, { selection: next })} balance={tokenBalance} shortLabel={composerLayout === 'compact'} />} /> : null}
+              actions={hideModelPicker ? null : <ModelPicker entries={opaquePolicy && !chatCatalogue ? [] : catalogue.entries} selection={selection} managed={managedPolicy || opaquePolicy} disabled={isArchived || running || (catalogueLoading && !chatCatalogue)} open={pickerOpen} onOpenChange={setPickerOpen} onChange={(next) => updateChat(chat, { selection: next })} balance={tokenBalance} />} /> : null}
           </Stack>
         ) : hideChatNavigation ? null : (
           <Stack alignItems="center" justifyContent="center" spacing={2} sx={{ flex: 1, p: 3 }}>

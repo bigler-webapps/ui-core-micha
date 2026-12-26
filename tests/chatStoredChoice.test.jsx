@@ -26,7 +26,9 @@ const entries = [dcmEntry('alpha'), dcmEntry('beta')];
 const standard = { model: 'alpha', effort: 'low' };
 const chatWith = (model, effort) => ({ id: 7, title: 'Budget', model, effort });
 const serverWith = (model = 'beta', effort = 'high') => dcmServer({ entries, standard, chats: [chatWith(model, effort)] });
-const trigger = (model, effort) => screen.findByRole('button', { name: `${model} · Chat.effort.${effort} ▾` }, { timeout: 10000 });
+// The entries carry their id as label, so the shown name is built from the id.
+const shown = (model) => model[0].toUpperCase() + model.slice(1);
+const trigger = (model, effort) => screen.findByRole('button', { name: `${shown(model)} · Chat.effort.${effort} ▾` }, { timeout: 10000 });
 
 async function mount(api, props = {}) {
   render(<ChatWorkspace api={api} wsUrl={(id) => `ws://test/${id}`} activeChatId={7} {...props} />);
@@ -39,7 +41,7 @@ async function choose(from, ...picks) {
   fireEvent.click(screen.getByRole('button', { name: 'Chat.close' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 }
-const pickModel = (name) => () => fireEvent.click(screen.getByRole('radio', { name }));
+const pickModel = (name) => () => fireEvent.click(screen.getByRole('radio', { name: shown(name) }));
 const pickEffort = (name) => () => fireEvent.click(screen.getByRole('button', { name }));
 /** Holds every PATCH back; the returned function lets the server answer the oldest one. */
 function holdUpdates(api) {

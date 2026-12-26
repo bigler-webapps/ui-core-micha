@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React, { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({
   t: (key, values) => key === 'Chat.balanceLabel' ? `Balance ${values.n}` : key,
@@ -27,6 +27,8 @@ describe('managed family picker', () => {
     expect(screen.getByText('OpenAI')).toBeTruthy();
     expect(screen.getByText('Claude')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Claude Sonnet' }).getAttribute('aria-checked')).toBe('true');
+    expect(within(screen.getByRole('radiogroup')).getByText('Sonnet')).toBeTruthy();
+    expect(screen.getByText('Sol')).toBeTruthy();
     expect(screen.getByText('Balance 1,200')).toBeTruthy();
     expect(baseElement.innerHTML).not.toMatch(/private-account|subscription|secret-model-v7/);
   });
@@ -41,7 +43,7 @@ describe('managed family picker', () => {
 
   it('focuses the selected family on opening', async () => {
     render(<ModelPicker managed entries={catalogue} selection={{ entry: 'claude:sonnet', effort: 'low' }} />);
-    fireEvent.click(screen.getByRole('button', { name: /Claude · Sonnet/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Sonnet · / }));
     const selected = screen.getByRole('radio', { name: 'Claude Sonnet' });
     await waitFor(() => expect(document.activeElement).toBe(selected));
   });
@@ -96,17 +98,17 @@ describe.each([['desktop (1280 px)', false], ['mobile (375 px)', true]])('manage
       return <ModelPicker managed open={open} onOpenChange={setOpen} entries={catalogue} selection={selection} balance={1200} onChange={(next) => { setSelection(next); onChange(next); }} />;
     }
     render(<Closed />);
-    fireEvent.click(screen.getByRole('button', { name: /Claude · Sonnet/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Sonnet · / }));
     expect(screen.getAllByRole('dialog').length).toBeGreaterThan(0);
     expect((document.querySelector('.MuiDrawer-root') !== null)).toBe(narrow);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Claude Sonnet' })));
     fireEvent.keyDown(screen.getByRole('radiogroup'), { key: 'ArrowUp' });
     expect(onChange).toHaveBeenLastCalledWith({ entry: 'openai:sol', effort: 'low' });
-    expect(screen.getByRole('button', { name: /OpenAI · Sol/, hidden: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Sol · /, hidden: true })).toBeTruthy();
     expect(screen.getByText('Balance 1,200')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Chat.close' }));
     await waitFor(() => expect(screen.queryByRole('radio')).toBeNull());
-    fireEvent.click(screen.getByRole('button', { name: /OpenAI · Sol/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Sol · / }));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'OpenAI Sol' })));
   });
 });

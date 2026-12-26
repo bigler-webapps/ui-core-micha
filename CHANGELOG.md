@@ -1,5 +1,25 @@
 # Changelog
 
+## 5.19.0 - 2026-12-26
+
+One calm chat look in every app: one header, one input frame, short model names, a readable settings window, quiet failures.
+
+- One composer for compact and standard. `composerLayout` is still accepted and has no effect. With neither model choice nor permissions the composer is a single line.
+- Model names are short and carry the version: "Sonnet 5.5", "Opus 5.5", "Haiku 5.5", "Fable 5.1", "GPT-6 Luna", "GPT-6.1 Sol", never an internal id. New public export `chatModelName(idOrLabel, label)` from `src/entries/chat.js`. A server label wins (leading Claude, Anthropic or OpenAI removed, version kept); without a label, or with the id as label, the name is built from the id; an unknown id becomes readable words.
+- The settings button carries the host text (`settingsLabel`, else "Einstellungen") and is the only way into the settings. The window is called "Einstellungen für diesen Chat", keeps its header and buttons fixed while scrolling, offers "Alle wählen" / "Alle abwählen" per section, says in text why an item is unavailable, closes after saving, and stays open with the selection when saving fails. `renderSettingsExtra({ chat, close })` is an opt-in slot for a link at its end.
+- `[MASKED]` in an answer shows as a grey mark "geschützt"; the stored text is unchanged.
+- A failed answer is a quiet bordered note. After the notice `protected_history_unverified` it gives the reason and "In neuem Chat fragen" (no Retry; the new chat gets the question as an unsent draft) where the app lets people choose chats, not with `hideChatNavigation`. The refusal belongs to the running turn; after a reload the general note shows. Other failures keep Retry with a red sign.
+- `renderEmptyChat`, `renderTurnError` and `renderAnswerExtra` keep priority. The host's empty state now sits in the middle of the thread with centred text. New opt-in slot `renderHeaderAction({ chat })` in the header, for example a Close button of a side window. Dark themes are readable; colours and type come from the host theme.
+- Preview: `/?fixture=chat-maana-<gespraech|verlauf|fehler|antwortet|leer|mehrere|einstellungen|auswahl>#chat-surface`, `chat-cinevia-gespraech` and `chat-jg-gespraech`.
+
+For consuming apps:
+
+- Removed props: `ChatComposer` no longer takes `layout` or `hideEmptyActionsRow` (new: `hasPermissions`); `ModelPicker` no longer takes `shortLabel`. `CHAT_COMPOSER_COMPACT_ROOT_SX` and the registry entry `ChatComposer.compactRoot` are gone.
+- Removed translation keys: `Chat.grants`, `Chat.grantsScope`, `Chat.grantsSaved`, `Chat.answerIncomplete`, `Chat.longChat`, `Chat.newConversation`. New keys: `Chat.settings`, `Chat.settingsTitle`, `Chat.selectAll`, `Chat.selectNone`, `Chat.protectedMark`, `Chat.protectedTitle`, `Chat.noAnswerTitle`, `Chat.noAnswerReason`, `Chat.historyUnusableTitle`, `Chat.historyUnusableReason`, `Chat.askInNewChat`.
+- The gear with its number is gone, and a saved change no longer shows a "saved" line: the window closes. Tests that looked for the gear, the badge or the red alert of a failed answer need the new names.
+- The consent page keeps its look.
+- An app that closed its side window with its own button in the header moves it into `renderHeaderAction`. Each app adopts this with its own pin bump.
+
 ## 5.18.0 - 2026-12-25
 
 A person speaks a chat message in the shared chat, sees it as a draft, corrects it and sends it as usual. Nothing is sent without Send, and the chat sends the text like a typed one.

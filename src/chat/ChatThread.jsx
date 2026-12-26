@@ -1,23 +1,42 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Chip, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, Stack, Typography, alpha } from '@mui/material';
+import { keyframes } from '@mui/material/styles';
+import NotesIcon from '@mui/icons-material/Notes';
 import { useTranslation } from 'react-i18next';
 import MarkdownReply from './MarkdownReply';
+import TurnNote from './TurnNote';
 import ChatSourcesPanel from './ChatSourcesPanel';
 import { Drawer, useMediaQuery } from '@mui/material';
 
 // overflowAnchor: the thread keeps its own position (bottom, or the reader's place after older turns are prepended); the browser's scroll anchoring
 // would move it a second time whenever an off-screen turn takes its real height.
-export const CHAT_THREAD_SCROLL_SX = { minHeight: 0, flex: 1, overflowY: 'auto', p: { xs: 1.5, md: 2.5 }, contain: 'strict', overflowAnchor: 'none' };
+export const CHAT_THREAD_SCROLL_SX = { minHeight: 0, flex: 1, overflowY: 'auto', px: 2, pt: 2.5, pb: 1.5, contain: 'strict', overflowAnchor: 'none' };
 export const CHAT_THREAD_TURN_SX = { mb: 3, contentVisibility: 'auto', containIntrinsicSize: 'auto 320px' };
-export const CHAT_THREAD_TOOL_CHIP_SX = { alignSelf: 'flex-start' };
-export const CHAT_THREAD_SOURCES_ACTION_SX = { alignSelf: 'flex-start' };
+// The running status: what is happening now, in the thread (dots plus the tool or "typing" text).
+export const CHAT_THREAD_TOOL_CHIP_SX = { alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 1.25, color: 'text.secondary' };
+export const CHAT_THREAD_SOURCES_ACTION_SX = { alignSelf: 'flex-start', color: 'text.secondary', fontWeight: 400, '&:not(:disabled):hover': { color: 'primary.main', bgcolor: 'transparent' } };
+const pulse = keyframes`0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; }`;
+const DOT_SX = (index) => ({ width: 6, height: 6, borderRadius: '50%', bgcolor: 'primary.main', animation: `${pulse} 1.2s infinite ${index * 0.2}s`, '@media (prefers-reduced-motion: reduce)': { animation: 'none' } });
+const USER_BUBBLE_SX = { maxWidth: '85%', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', bgcolor: (theme) => alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.2 : 0.09), borderRadius: '14px 14px 4px 14px', px: 1.75, py: 1.125 };
+
+function RunningStatus({ label }) {
+  return <Box role="status" sx={CHAT_THREAD_TOOL_CHIP_SX}>
+    <Box component="span" aria-hidden="true" sx={{ display: 'flex', gap: 0.5 }}>{[0, 1, 2].map((index) => <Box key={index} component="i" sx={DOT_SX(index)} />)}</Box>
+    <Typography component="span" variant="body2">{label}</Typography>
+  </Box>;
+}
 export const CHAT_THREAD_NOTICE_SX = { mb: 2 };
 export const CHAT_THREAD_TOOL_STEPS_SX = { alignItems: 'flex-start' };
+const EMPTY_HOST_SX = { minHeight: '100%', display: 'flex', flexDirection: 'column' };
 
-function Answer({ turn, tool, onRetry, chat, renderAnswerExtra, renderTurnError, onNavigate, onSources }) {
+/** The notice that marks a refused turn; it belongs to the running turn only (see ChatWorkspace). */
+export const PROTECTED_HISTORY_REFUSAL = 'protected_history_unverified';
+
+function Answer({ turn, tool, onRetry, onAskInNewChat, chat, renderAnswerExtra, renderTurnError, onNavigate, onSources }) {
   const { t } = useTranslation();
   const generating = turn.state === 'generating';
-  const failed = ['failed', 'cancelled'].includes(turn.state) && turn.error_code;
+  const refused = turn.refusal === PROTECTED_HISTORY_REFUSAL;
+  const failed = ['failed', 'cancelled'].includes(turn.state) && (turn.error_code || refused);
   const turnError = failed && renderTurnError
     ? renderTurnError({ turn, chat, retry: onRetry ? () => onRetry(turn) : undefined })
     : null;
@@ -25,9 +44,9 @@ function Answer({ turn, tool, onRetry, chat, renderAnswerExtra, renderTurnError,
   return (
     <Stack spacing={1} aria-busy={generating}>
       {turn.assistant_text ? <MarkdownReply text={turn.assistant_text} onNavigate={onNavigate} /> : null}
-      {generating && !turn.assistant_text && !tool ? <Typography variant="body2" color="text.secondary">{t('Chat.typing')}</Typography> : null}
-      {generating && tool ? <Chip size="small" color="primary" variant="outlined" label={tool.label} sx={CHAT_THREAD_TOOL_CHIP_SX} /> : null}
-      {!generating && (turn.sources?.length || turn.tool_steps?.length) ? <Button size="small" sx={CHAT_THREAD_SOURCES_ACTION_SX} onClick={() => onSources?.(turn)}>{[turn.sources?.length ? t(turn.sources.length === 1 ? 'Chat.sourceCountOne' : 'Chat.sourceCount', { count: turn.sources.length }) : null, turn.tool_steps?.length ? t(turn.tool_steps.length === 1 ? 'Chat.toolCountOne' : 'Chat.toolCount', { count: turn.tool_steps.length }) : null].filter(Boolean).join(' · ')}</Button> : null}
+      {generating && !turn.assistant_text && !tool ? <RunningStatus label={t('Chat.typing')} /> : null}
+      {generating && tool ? <RunningStatus label={tool.label} /> : null}
+      {!generating && (turn.sources?.length || turn.tool_steps?.length) ? <Button size="small" color="inherit" startIcon={<NotesIcon />} sx={CHAT_THREAD_SOURCES_ACTION_SX} onClick={() => onSources?.(turn)}>{[turn.sources?.length ? t(turn.sources.length === 1 ? 'Chat.sourceCountOne' : 'Chat.sourceCount', { count: turn.sources.length }) : null, turn.tool_steps?.length ? t(turn.tool_steps.length === 1 ? 'Chat.toolCountOne' : 'Chat.toolCount', { count: turn.tool_steps.length }) : null].filter(Boolean).join(' · ')}</Button> : null}
       {renderAnswerExtra ? <React.Fragment key={chat?.id}>{renderAnswerExtra({ turn, chat, appFrames: turn.appFrames ?? [] })}</React.Fragment> : null}
       {turn.state === 'interrupted' ? (
         <Stack direction="row" alignItems="center" gap={1}>
@@ -36,9 +55,7 @@ function Answer({ turn, tool, onRetry, chat, renderAnswerExtra, renderTurnError,
         </Stack>
       ) : null}
       {failed ? (
-        hasCustomTurnError ? turnError : <Alert severity="error" action={onRetry ? <Button color="inherit" size="small" onClick={() => onRetry(turn)}>{t('Chat.retry')}</Button> : null}>
-          {t('Chat.answerIncomplete')}
-        </Alert>
+        hasCustomTurnError ? turnError : <TurnNote refused={refused} onRetry={onRetry ? () => onRetry(turn) : undefined} onAskInNewChat={onAskInNewChat ? () => onAskInNewChat(turn) : undefined} />
       ) : null}
     </Stack>
   );
@@ -48,7 +65,7 @@ function Answer({ turn, tool, onRetry, chat, renderAnswerExtra, renderTurnError,
  * The turns of one chat. The streaming answer is simply the last turn in state `generating`; the caller keeps its text
  * up to date. `notice` is a connection or limit message shown under the last turn. `readOnly` (an archived chat) hides Retry.
  */
-export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = false, olderBusy = false, onLoadOlder, onRetry, readOnly = false, sx, chat, renderAnswerExtra, renderTurnError, summary = null, onNavigate, onSources, emptyContent }) {
+export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = false, olderBusy = false, onLoadOlder, onRetry, onAskInNewChat, readOnly = false, sx, chat, renderAnswerExtra, renderTurnError, summary = null, onNavigate, onSources, emptyContent }) {
   const { t } = useTranslation();
   const [localTurnId, setLocalTurnId] = useState(null);
   const narrow = useMediaQuery('(max-width:899px)');
@@ -104,6 +121,7 @@ export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = 
   const summaryVisible = Boolean(summary?.text?.trim());
   const renderSummary = () => summaryVisible ? <Box sx={{ mb: 2 }}><Button size="small" aria-expanded={summaryOpen} onClick={() => setSummaryOpen((value) => !value)}>{t('Chat.summaryUntilHere')} {summaryOpen ? '▾' : '▸'}</Button>{summaryOpen ? <Typography component="div" variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{summary.text}</Typography> : null}</Box> : null;
   let summaryRendered = false;
+  const hostEmpty = turns.length === 0 && emptyContent != null && emptyContent !== false;
 
   const thread = (
     <Box ref={scroller} onScroll={(event) => {
@@ -114,7 +132,8 @@ export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = 
       else if (!own) pinned.current = false;        // only the reader moving away leaves the bottom, not content growing under a move of ours
       if (hasOlder && !olderBusy && el.scrollTop <= 40) loadOlder();
     }} role="log" aria-live="polite" aria-label={t('Chat.thread')} sx={{ ...CHAT_THREAD_SCROLL_SX, minWidth: 0, ...(onSources ? sx : {}) }}>
-      <Box ref={content} sx={{ maxWidth: 680, width: '100%', mx: 'auto' }}>
+      {/* A host's empty state sits in the middle of the thread; taller content starts at the top and scrolls. */}
+      <Box ref={content} sx={{ maxWidth: 720, width: '100%', mx: 'auto', ...(hostEmpty ? EMPTY_HOST_SX : null) }}>
       {hasOlder ? (
         <Box sx={{ textAlign: 'center', mb: 2 }}>
           <Button size="small" onClick={loadOlder} disabled={olderBusy}>{t('Chat.loadOlder')}</Button>
@@ -122,19 +141,19 @@ export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = 
       ) : null}
       {turns.length === 0 ? (
         emptyContent == null || emptyContent === false
-          ? <Typography variant="h6" color="text.secondary" align="center">{t('Chat.emptyTitle')}</Typography>
-          : emptyContent
+          ? <Typography variant="h6" align="center" sx={{ fontSize: 18, fontWeight: 600 }}>{t('Chat.emptyTitle')}</Typography>
+          : <Box sx={{ my: 'auto', textAlign: 'center' }}>{emptyContent}</Box>
       ) : null}
       {turns.map((turn, index) => {
         return (
           <Box key={turn.id ?? index} sx={CHAT_THREAD_TURN_SX}>
             {!summaryRendered && summaryVisible && turn.seq > summary.up_to_seq ? (summaryRendered = true, renderSummary()) : null}
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1.5 }}>
-              <Typography sx={{ maxWidth: '85%', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', bgcolor: 'action.hover', borderRadius: 2, px: 1.5, py: 1 }}>
+              <Typography sx={USER_BUBBLE_SX}>
                 {turn.user_text}
               </Typography>
             </Box>
-            <Answer turn={turn} tool={index === turns.length - 1 ? tool : null} onRetry={readOnly ? undefined : onRetry} chat={chat} renderAnswerExtra={renderAnswerExtra} renderTurnError={renderTurnError} onNavigate={onNavigate} onSources={onSources || ((selected) => setLocalTurnId(selected.id))} />
+            <Answer turn={turn} tool={index === turns.length - 1 ? tool : null} onRetry={readOnly ? undefined : onRetry} onAskInNewChat={readOnly ? undefined : onAskInNewChat} chat={chat} renderAnswerExtra={renderAnswerExtra} renderTurnError={renderTurnError} onNavigate={onNavigate} onSources={onSources || ((selected) => setLocalTurnId(selected.id))} />
           </Box>
         );
       })}

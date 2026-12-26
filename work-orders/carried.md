@@ -144,6 +144,7 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-25 | UCM-AUTH-25 | src/account/AccountDeletionSettings.jsx, tests/myAccountDeletion.test.jsx | Both new files exceed the file size guideline of about 400 lines (about 600 and 550). | nit |
 | 2026-12-25 | UCM-CHAT-39 | src/chat/useDictation.js | Escape is left to a popup only when the focus is inside it (popover, menu, listbox); an overlay that keeps the focus on its trigger or input (autocomplete, dismissible tooltip) an app puts into the composer also cancels the dictation. | nit |
 | 2026-12-25 | UCM-CHAT-39 | src/chat/DictationControls.jsx | The order of the problem line below 480 px has no test (jsdom has no matchMedia); crossing 480 px while "Erneut aufnehmen" has the focus may drop the focus. | nit |
+| 2026-12-26 | UCM-CHAT-40 | dev/chatSurfaceFixtures.jsx | The answering state of the drawn fixtures shows the generic status line, not the tool line of the drawing: the harness has no socket that can send the tool frame. | nit |
 
 ## Resolved
 

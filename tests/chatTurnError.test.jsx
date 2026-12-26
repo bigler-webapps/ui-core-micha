@@ -27,13 +27,13 @@ describe('ChatThread failed-turn message', () => {
     render(<ChatThread turns={[failedTurn]} chat={chat} renderTurnError={renderTurnError} />);
 
     expect(screen.getByText('Freigaben verkleinern')).toBeTruthy();
-    expect(screen.queryByText('Chat.answerIncomplete')).toBeNull();
+    expect(screen.queryByText('Chat.noAnswerTitle')).toBeNull();
     expect(renderTurnError).toHaveBeenCalledWith({ turn: failedTurn, chat, retry: undefined });
   });
 
-  it('falls back to the generic alert when the callback returns null', () => {
+  it('falls back to the quiet note when the callback returns null', () => {
     render(<ChatThread turns={[makeTurn({ error_code: 'provider_error' })]} renderTurnError={() => null} />);
-    expect(screen.getByText('Chat.answerIncomplete')).toBeTruthy();
+    expect(screen.getByText('Chat.noAnswerTitle')).toBeTruthy();
   });
 
   it('passes a retry action that retries this turn and omits it in read-only mode', () => {
@@ -49,14 +49,38 @@ describe('ChatThread failed-turn message', () => {
     expect(renderTurnError.mock.calls.at(-1)[0].retry).toBeUndefined();
   });
 
-  it('shows the unchanged generic alert and retry button without the callback', () => {
+  it('shows a quiet bordered note with the reason and Retry without the callback, no red alert area', () => {
     const failedTurn = makeTurn();
     const onRetry = vi.fn();
-    render(<ChatThread turns={[failedTurn]} onRetry={onRetry} />);
+    const { container } = render(<ChatThread turns={[failedTurn]} onRetry={onRetry} />);
 
-    expect(screen.getByText('Chat.answerIncomplete')).toBeTruthy();
+    expect(screen.getByText('Chat.noAnswerTitle')).toBeTruthy();
+    expect(screen.getByText('Chat.noAnswerReason')).toBeTruthy();
+    expect(container.querySelector('.MuiAlert-root')).toBeNull();
+    expect(getComputedStyle(screen.getByRole('alert')).borderStyle).toBe('solid');
     fireEvent.click(screen.getByRole('button', { name: 'Chat.retry' }));
     expect(onRetry).toHaveBeenCalledWith(failedTurn);
+  });
+
+  it('after the refusal shows the reason and "ask in a new chat", never Retry', () => {
+    const refused = makeTurn({ refusal: 'protected_history_unverified' });
+    const onRetry = vi.fn();
+    const onAskInNewChat = vi.fn();
+    render(<ChatThread turns={[refused]} onRetry={onRetry} onAskInNewChat={onAskInNewChat} />);
+
+    expect(screen.getByText('Chat.historyUnusableTitle')).toBeTruthy();
+    expect(screen.getByText('Chat.historyUnusableReason')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Chat.retry' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.askInNewChat' }));
+    expect(onAskInNewChat).toHaveBeenCalledWith(refused);
+  });
+
+  it('offers no new-chat action where the app does not pass one, and marks no other turn', () => {
+    const other = makeTurn({ id: 2, seq: 2 });
+    render(<ChatThread turns={[makeTurn({ refusal: 'protected_history_unverified' }), other]} onRetry={() => {}} />);
+    expect(screen.queryByRole('button', { name: 'Chat.askInNewChat' })).toBeNull();
+    // The earlier refused turn has no Retry; the later plain failure keeps it.
+    expect(screen.getAllByRole('button', { name: 'Chat.retry' })).toHaveLength(1);
   });
 
   it('does not call the callback or alter an interrupted turn', () => {
@@ -65,7 +89,7 @@ describe('ChatThread failed-turn message', () => {
 
     expect(screen.getByText('Chat.interrupted')).toBeTruthy();
     expect(screen.queryByText('Custom error')).toBeNull();
-    expect(screen.queryByText('Chat.answerIncomplete')).toBeNull();
+    expect(screen.queryByText('Chat.noAnswerTitle')).toBeNull();
     expect(renderTurnError).not.toHaveBeenCalled();
   });
 });
@@ -102,7 +126,7 @@ describe('ChatWorkspace renderTurnError', () => {
     act(() => FakeSocket.instances[0].open());
 
     expect(await screen.findByText('Custom workspace error')).toBeTruthy();
-    expect(screen.queryByText('Chat.answerIncomplete')).toBeNull();
+    expect(screen.queryByText('Chat.noAnswerTitle')).toBeNull();
     expect(renderTurnError).toHaveBeenCalledWith(expect.objectContaining({
       turn: expect.objectContaining({ id: failedTurn.id, error_code: failedTurn.error_code }),
       chat: expect.objectContaining(chat),

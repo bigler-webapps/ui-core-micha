@@ -3,6 +3,7 @@ import { Box, Button, Drawer, IconButton, List, ListItemButton, Popover, Stack, 
 import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
 import { intlLocale } from '../utils/intlLocale';
+import { entryModelName } from './modelName';
 
 const LEVELS = ['top', 'best', 'balanced', 'fast'];
 const EFFORTS = ['low', 'medium', 'high', 'max'];
@@ -43,9 +44,17 @@ export function publicFamilies(entries) {
     return [{ id, provider: entry.provider, family: entry.family, label, efforts, estimate, ...released, ...(opaque ? { policy_revision: entry.policy_revision, route_label: entry.route_label } : {}) }];
   });
 }
-export const CHAT_MODEL_TRIGGER_SX = { minWidth: 0, px: 1.25, color: 'text.secondary', whiteSpace: 'nowrap', flexShrink: 0, maxWidth: { xs: 140, sm: 'none' } };
-// The short label sits at the end of the compact composer's context row, which clips the host content first.
-export const CHAT_MODEL_TRIGGER_SHORT_SX = { ...CHAT_MODEL_TRIGGER_SX, maxWidth: 'none' };
+export const CHAT_MODEL_TRIGGER_SX = { minWidth: 0, px: 1, color: 'text.secondary', fontSize: 13, whiteSpace: 'nowrap', flexShrink: 0, maxWidth: { xs: 140, sm: 'none' }, '&:not(:disabled):hover': { color: 'primary.main', bgcolor: 'transparent' } };
+// The trigger sits at the end of the composer's footer row. It shrinks and ends in an ellipsis; the settings button keeps its width.
+export const CHAT_MODEL_TRIGGER_SHORT_SX = { ...CHAT_MODEL_TRIGGER_SX, maxWidth: '100%', flexShrink: 1 };
+export const CHAT_MODEL_TRIGGER_LABEL_SX = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
+export const CHAT_MODEL_TRIGGER_ARROW_SX = { flex: '0 0 auto', whiteSpace: 'pre' };
+// In a narrow composer frame the effort text is clipped away visually and stays in the accessible name.
+export const CHAT_MODEL_TRIGGER_EFFORT_SX = {
+  '@container chat-composer (max-width: 520px)': {
+    position: 'absolute', width: '1px', height: '1px', margin: '-1px', padding: 0, border: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', clipPath: 'inset(50%)', whiteSpace: 'nowrap',
+  },
+};
 export const CHAT_MODEL_ENTRY_SX = { borderRadius: 1, alignItems: 'center' };
 export const CHAT_MODEL_ENTRY_CONTENT_SX = { display: 'flex', alignItems: 'center', width: '100%', gap: 1 };
 export const CHAT_MODEL_COST_SX = { ml: 'auto', textAlign: 'right', whiteSpace: 'nowrap', flexShrink: 0 };
@@ -68,11 +77,6 @@ const fallback = (entries) => {
   const entry = entries.find((item) => item.default) || entries[0];
   return entry ? { entry: entry.id, effort: initialEffort(entry) } : null;
 };
-const cleanLabel = (entry, shortLabel = false) => {
-  const withoutVersion = (entry?.label || entry?.model || '').replace(/\s+\d+(?:\.\d+)*$/, '');
-  return shortLabel ? withoutVersion.replace(/^(?:(?:Claude|Anthropic|OpenAI)\s+)+/i, '') : withoutVersion;
-};
-const originalLabel = (entry) => entry?.label || entry?.model || '';
 const sourceNamedLabel = (entry, label, duplicateLabels) => (
   duplicateLabels.has(label) && entry?.source_label ? `${label} · ${entry.source_label}` : label
 );
@@ -106,7 +110,7 @@ function estimateText(entry, effort, t, language) {
   return null;
 }
 
-export function ModelPicker({ entries: rawEntries = [], selection, onChange, disabled = false, open, onOpenChange, balance = null, shortLabel = false, managed = false }) {
+export function ModelPicker({ entries: rawEntries = [], selection, onChange, disabled = false, open, onOpenChange, balance = null, managed = false }) {
   const { t, i18n } = useTranslation();
   const language = intlLocale(i18n?.language);
   const theme = useTheme();
@@ -127,8 +131,7 @@ export function ModelPicker({ entries: rawEntries = [], selection, onChange, dis
   const activeSelection = useMemo(() => validSelection(entries, selection) || (!managed ? fallback(entries) : null), [entries, selection, managed]);
   const active = entries.find((entry) => entry.id === activeSelection?.entry);
   const effort = activeSelection?.effort;
-  const duplicateRows = useMemo(() => repeatedLabels(entries, originalLabel), [entries]);
-  const duplicateTriggers = useMemo(() => repeatedLabels(entries, (entry) => cleanLabel(entry, shortLabel)), [entries, shortLabel]);
+  const duplicateNames = useMemo(() => repeatedLabels(entries, entryModelName), [entries]);
   const grouped = (managed ? Object.keys(PROVIDER_LABELS).map((provider) => [provider, entries.filter((entry) => entry.provider === provider)])
     : LEVELS.map((level) => [level, entries.filter((entry) => entry.level === level)])).filter(([, items]) => items.length);
   const unknown = managed ? [] : entries.filter((entry) => !LEVELS.includes(entry.level));
@@ -140,7 +143,7 @@ export function ModelPicker({ entries: rawEntries = [], selection, onChange, dis
     const estimate = estimateText(entry, effortFor(entry), t, language);
     const checked = entry.id === active?.id;
     return <ListItemButton key={entry.id} role="radio" aria-label={managed ? `${PROVIDER_LABELS[entry.provider]} ${entry.label}${entry.route_label ? ` · ${entry.route_label}` : ''}` : undefined} aria-checked={checked} tabIndex={checked || (!active && index === 0) ? 0 : -1} data-model-entry={entry.id} selected={checked} sx={managed && checked ? { ...CHAT_MODEL_ENTRY_SX, position: 'relative', '&::before': { content: '""', position: 'absolute', left: 0, top: 4, bottom: 4, width: 3, bgcolor: 'primary.main' } } : CHAT_MODEL_ENTRY_SX} onClick={() => selectEntry(entry)}>
-      <Box sx={CHAT_MODEL_ENTRY_CONTENT_SX}><Typography variant="body2" fontWeight={checked ? 600 : 400}>{managed ? `${entry.label}${entry.route_label ? ` · ${entry.route_label}` : ''}` : sourceNamedLabel(entry, originalLabel(entry), duplicateRows)}</Typography>{estimate ? <Typography variant="caption" color="text.secondary" sx={CHAT_MODEL_COST_SX}>{estimate}</Typography> : null}</Box>
+      <Box sx={CHAT_MODEL_ENTRY_CONTENT_SX}><Typography variant="body2" fontWeight={checked ? 600 : 400}>{managed ? `${entry.label}${entry.route_label ? ` · ${entry.route_label}` : ''}` : sourceNamedLabel(entry, entryModelName(entry), duplicateNames)}</Typography>{estimate ? <Typography variant="caption" color="text.secondary" sx={CHAT_MODEL_COST_SX}>{estimate}</Typography> : null}</Box>
     </ListItemButton>;
   };
   // Radio-group keyboard behaviour: arrows move the focus and the choice, only the checked row is a tab stop.
@@ -176,7 +179,19 @@ export function ModelPicker({ entries: rawEntries = [], selection, onChange, dis
       </Stack>
     </Box>
   );
-  const trigger = <Button ref={anchor} size="small" color="inherit" sx={shortLabel || (managed && active?.route_label) ? CHAT_MODEL_TRIGGER_SHORT_SX : CHAT_MODEL_TRIGGER_SX} disabled={disabled || (!managed && !entries.length)} onClick={() => setOpen(true)} aria-haspopup="dialog"><Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{active ? `${managed ? `${PROVIDER_LABELS[active.provider]} · ${active.label}${active.route_label ? ` · ${active.route_label}` : ''}` : sourceNamedLabel(active, cleanLabel(active, shortLabel), duplicateTriggers)} · ${t(`Chat.effort.${effort}`)} ▾` : t('Chat.unavailable')}</Box></Button>;
+  const triggerName = active && (managed ? `${active.label}${active.route_label ? ` · ${active.route_label}` : ''}` : sourceNamedLabel(active, entryModelName(active), duplicateNames));
+  const triggerEffort = active && t(`Chat.effort.${effort}`);
+  // The button's text is split so a narrow composer can hide the effort; the accessible name stays one string.
+  const trigger = <Button ref={anchor} size="small" color="inherit" sx={CHAT_MODEL_TRIGGER_SHORT_SX} title={t('Chat.pickerTitle')} aria-label={active ? `${triggerName} · ${triggerEffort} ▾` : undefined} disabled={disabled || (!managed && !entries.length)} onClick={() => setOpen(true)} aria-haspopup="dialog">
+{active
+    ? <>
+      <Box component="span" sx={CHAT_MODEL_TRIGGER_LABEL_SX}>
+        {triggerName}
+        <Box component="span" sx={CHAT_MODEL_TRIGGER_EFFORT_SX}>{` · ${triggerEffort}`}</Box>
+      </Box>
+      <Box component="span" sx={CHAT_MODEL_TRIGGER_ARROW_SX}>{' ▾'}</Box>
+    </>
+    : <Box component="span" sx={CHAT_MODEL_TRIGGER_LABEL_SX}>{t('Chat.unavailable')}</Box>}</Button>;
   return <>{trigger}{narrow ? <Drawer anchor="bottom" open={isOpen} onClose={() => setOpen(false)}>{content}</Drawer> : <Popover open={isOpen} anchorEl={anchor.current} onClose={() => setOpen(false)} anchorOrigin={{ vertical: 'top', horizontal: 'left' }} transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}>{content}</Popover>}</>;
 }
 export default ModelPicker;

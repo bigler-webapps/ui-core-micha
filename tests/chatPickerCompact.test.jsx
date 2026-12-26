@@ -63,7 +63,14 @@ describe('compact ModelPicker', () => {
   it('keeps balance and omits the long conversation alert', () => {
     openPicker({ balance: 1200, longChat: true, onNewChat: vi.fn() });
     expect(screen.getByText('Balance: 1,200 tokens')).toBeTruthy();
-    expect(screen.queryByText('Chat.longChat')).toBeNull();
+    expect(screen.queryByText('Chat.longChatShort')).toBeNull();
+  });
+
+  it('shows the short name with its version on the button and in the row for a model given only by id', () => {
+    openPicker({ entries: [{ id: 'claude-opus-5-5', efforts: ['low'], level: 'top' }, { id: 'my-new_model', efforts: ['low'], level: 'fast' }], selection: { entry: 'claude-opus-5-5', effort: 'low' } });
+    expect(screen.getByRole('button', { name: /^Opus 5\.5 · Chat\.effort\.low/, hidden: true })).toBeTruthy();
+    expect(within(screen.getAllByRole('radio')[0]).getByText('Opus 5.5')).toBeTruthy();
+    expect(within(screen.getAllByRole('radio')[1]).getByText('My New Model')).toBeTruthy();
   });
 
   it('uses a popover at wide viewport width and a drawer below md', () => {

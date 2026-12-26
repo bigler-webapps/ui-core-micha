@@ -132,7 +132,7 @@ describe('picker effort options and level purposes', () => {
   it('lists every level in level order without group headings (UCM-CHAT-12)', () => {
     const all = ['fast', 'best', 'top', 'balanced'].map((level) => ({ id: level, label: level, provider: 'openai', level, efforts: ['low'] }));
     render(<ModelPicker entries={all} selection={{ entry: 'top', effort: 'low' }} open onOpenChange={() => {}} />);
-    expect(screen.getAllByRole('radio').map((row) => row.textContent)).toEqual(['top', 'best', 'balanced', 'fast']);
+    expect(screen.getAllByRole('radio').map((row) => row.textContent)).toEqual(['Top', 'Best', 'Balanced', 'Fast']);
     expect(screen.queryByText(/Chat\.level/)).toBeNull();
   });
 });
@@ -155,8 +155,8 @@ describe('workspace wiring of long chat and summary', () => {
     const api = makeApi({ results: [turn({ context_tokens: 50000 })], next: null });
     render(<ChatWorkspace api={api} wsUrl={(id) => `ws://test/${id}`} longChatTokens={40000} />);
     fireEvent.click(await screen.findByText('Budget'));
-    const notice = await screen.findByText('Chat.longChat');
-    fireEvent.click(notice.closest('[role="alert"]').querySelector('button'));
+    const notice = await screen.findByText('Chat.longChatShort');
+    fireEvent.click(notice.closest('[role="status"]').querySelector('button'));
     await waitFor(() => expect(api.createChat).toHaveBeenCalled());
   });
 
@@ -165,7 +165,7 @@ describe('workspace wiring of long chat and summary', () => {
     render(<ChatWorkspace api={api} wsUrl={(id) => `ws://test/${id}`} longChatTokens={0} />);
     fireEvent.click(await screen.findByText('Budget'));
     await screen.findByText('Q');
-    expect(screen.queryByText('Chat.longChat')).toBeNull();
+    expect(screen.queryByText('Chat.longChatShort')).toBeNull();
   });
 
   it('passes the summary of the first turns page to the thread', async () => {

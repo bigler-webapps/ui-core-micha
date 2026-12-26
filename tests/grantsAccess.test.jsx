@@ -30,8 +30,8 @@ const effectsOf = (container) => new FormData(container.querySelector('form'), a
 const pressed = (name) => screen.getByRole('button', { name }).getAttribute('aria-pressed');
 
 async function openDialog(api) {
-  fireEvent.click(await screen.findByRole('button', { name: 'Chat-Freigaben' }));
-  const dialog = await screen.findByRole('dialog', { name: 'Chat-Freigaben' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Einstellungen' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Einstellungen für diesen Chat' });
   await within(dialog).findByRole('button', { name: 'Fragen' });
   return dialog;
 }
@@ -108,35 +108,38 @@ describe('access chips on the consent page', () => {
 });
 
 describe('access chips in the chat permissions dialog', () => {
-  it('saves the selected effects with the group ids, shows both chips after reload and leaves the count unchanged', async () => {
+  it('saves the selected effects with the group ids, closes, and shows both chips when reopened', async () => {
     const api = chatApi(projection(true));
-    api.saveGroupGrants.mockResolvedValue(projection(true, { effects: ['read', 'propose'] }));
+    const saved = projection(true, { effects: ['read', 'propose'] });
+    api.saveGroupGrants.mockResolvedValue(saved);
     render(<ChatGroupGrants chatId={1} api={api} />);
-    const trigger = await screen.findByRole('button', { name: 'Chat-Freigaben' });
-    expect(trigger.textContent).toContain('2');
+    const trigger = await screen.findByRole('button', { name: 'Einstellungen' });
+    expect(trigger.textContent).toBe('Einstellungen');
     const dialog = await openDialog(api);
     expect(pressed('Lesen')).toBe('true');
     expect(pressed('Vorschlagen')).toBe('false');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Vorschlagen' }));
-    expect(trigger.textContent).toContain('2');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
     await waitFor(() => expect(api.saveGroupGrants).toHaveBeenCalledWith(1, { group_ids: ['q', 'c'], grant_revision: 'g1', catalogue_revision: 'c1', effects: ['read', 'propose'], object_selection: { s: 'all' } }));
-    await within(dialog).findByText('Chat-Freigaben gespeichert.');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    api.getGroupGrants.mockResolvedValue(saved);
+    await openDialog(api);
     expect(pressed('Lesen')).toBe('true');
     expect(pressed('Vorschlagen')).toBe('true');
-    expect(trigger.textContent).toContain('2');
+    expect(trigger.textContent).toBe('Einstellungen');
   });
 
   it('reloads a stored propose grant, saves propose only and disables saving without any access chip', async () => {
     const api = chatApi(projection(true, { effects: ['propose'] }));
     api.saveGroupGrants.mockResolvedValue(projection(true, { effects: ['propose'] }));
     render(<ChatGroupGrants chatId={1} api={api} />);
-    const dialog = await openDialog(api);
+    let dialog = await openDialog(api);
     expect(pressed('Lesen')).toBe('false');
     expect(pressed('Vorschlagen')).toBe('true');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
     await waitFor(() => expect(api.saveGroupGrants.mock.calls[0][1].effects).toEqual(['propose']));
-    await within(dialog).findByText('Chat-Freigaben gespeichert.');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    dialog = await openDialog(api);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Vorschlagen' }));
     expect(within(dialog).getByRole('button', { name: 'Speichern' }).disabled).toBe(true);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Lesen' }));
@@ -190,7 +193,8 @@ describe('access chips in the chat permissions dialog', () => {
 describe('one shared grants body', () => {
   const structure = (root) => ({
     access: within(root).getByRole('group', { name: 'Zugriff' }).textContent,
-    headings: within(root).getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent).filter((text) => !['Zugriff freigeben', 'Chat-Freigaben'].includes(text)),
+    // The settings window sets its section headings one level below its own title; the text and order must match the consent page.
+    headings: within(root).getAllByRole('heading').filter((heading) => ['H2', 'H3'].includes(heading.tagName)).map((heading) => heading.textContent).filter((text) => !['Zugriff freigeben', 'Einstellungen für diesen Chat'].includes(text)),
     scope: within(root).getByRole('group', { name: 'Interviews' }).textContent,
     rights: ['Fragen', 'Ganzes Codebuch'].map((name) => within(root).getByRole('button', { name }).getAttribute('aria-pressed')),
     effects: ['Lesen', 'Vorschlagen'].map((name) => within(root).getByRole('button', { name }).getAttribute('aria-pressed')),

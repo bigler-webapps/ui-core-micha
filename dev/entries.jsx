@@ -981,8 +981,8 @@ function ChatCompactComposerEntry() {
       {['empty', 'one', 'several', 'running'].map((next) => <Button key={next} size="small" variant={state === next ? 'contained' : 'outlined'} onClick={() => setState(next)}>{next}</Button>)}
       <Button size="small" variant={noticeOpen ? 'contained' : 'outlined'} onClick={() => setNoticeOpen((open) => !open)}>{noticeOpen ? 'Notice shown' : 'Notice closed'}</Button>
     </Stack>
-    <ChatComposer layout="compact" value={draft} onChange={setDraft} onSend={() => setDraft('')} onStop={() => setState('empty')} running={running} context={context} notice={notice}
-      actions={<ModelPicker entries={pickerEntries} selection={selection} onChange={setSelection} balance={1153} shortLabel />} />
+    <ChatComposer value={draft} onChange={setDraft} onSend={() => setDraft('')} onStop={() => setState('empty')} running={running} context={context} notice={notice}
+      actions={<ModelPicker entries={pickerEntries} selection={selection} onChange={setSelection} balance={1153} />} />
   </Stack></I18nextProvider>;
 }
 

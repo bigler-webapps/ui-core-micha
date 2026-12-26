@@ -7,6 +7,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key, values) => (
 
 import ChatThread from '../src/chat/ChatThread';
 import MarkdownReply from '../src/chat/MarkdownReply';
+import { declaredStyle } from './chatDeclaredStyle';
 
 afterEach(cleanup);
 
@@ -40,6 +41,14 @@ describe('MarkdownReply', () => {
 });
 
 describe('ChatThread', () => {
+  it('puts a host empty state in the middle of the thread', () => {
+    render(<ChatThread turns={[]} emptyContent={<p>Ask about the interviews</p>} />);
+    const slot = screen.getByText('Ask about the interviews').parentElement;
+    expect(declaredStyle(slot)).toMatch(/margin-top:auto;margin-bottom:auto/);
+    expect(declaredStyle(slot)).toMatch(/text-align:center/);
+    expect(declaredStyle(slot.parentElement)).toMatch(/min-height:100%/);
+  });
+
   it('shows source chips with the label and the reference on hover', async () => {
     render(<ChatThread turns={[turn({ sources: [{ label: 'KB-12', reference: 'kb://handbook/12#intro' }] })]} />);
     expect(screen.queryByText('KB-12')).toBeNull();
@@ -124,9 +133,26 @@ describe('ChatThread', () => {
     expect(onRetry).toHaveBeenCalledWith(interrupted);
   });
 
-  it('shows the incomplete-answer alert for a failed turn', () => {
+  it('shows the quiet no-answer note for a failed turn', () => {
     render(<ChatThread turns={[turn({ state: 'failed', error_code: 'provider_error', assistant_text: '' })]} />);
-    expect(screen.getByText('Chat.answerIncomplete')).toBeTruthy();
+    expect(screen.getByText('Chat.noAnswerTitle')).toBeTruthy();
+  });
+
+  it('shows a protected passage as a grey mark and keeps the stored text unchanged', () => {
+    const stored = 'My name is [MASKED]. I live in [MASKED] and `[MASKED]` stays code.';
+    const given = turn({ assistant_text: stored });
+    const { container } = render(<ChatThread turns={[given]} />);
+    const marks = container.querySelectorAll('mark');
+    expect(marks).toHaveLength(2);
+    expect([...marks].every((mark) => mark.textContent === 'Chat.protectedMark')).toBe(true);
+    expect(container.querySelector('code').textContent).toBe('[MASKED]');
+    expect(container.textContent).not.toContain('[MASKED] and');
+    expect(given.assistant_text).toBe(stored);
+  });
+
+  it('shows the running status in the thread with the tool label', () => {
+    render(<ChatThread turns={[turn({ id: 3, seq: 3, assistant_text: '', state: 'generating' })]} tool={{ label: 'Reading Interview_02' }} />);
+    expect(screen.getAllByRole('status').some((node) => node.textContent === 'Reading Interview_02')).toBe(true);
   });
 
   it('renders the user message as plain text', () => {

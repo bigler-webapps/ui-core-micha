@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Button, IconButton, LinearProgress, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, IconButton, LinearProgress, Stack, TextField, Typography, alpha } from '@mui/material';
 import SendIcon from '@mui/icons-material/Send';
 import StopIcon from '@mui/icons-material/Stop';
 import CloseIcon from '@mui/icons-material/Close';
@@ -14,26 +14,51 @@ import { useDictation } from './useDictation';
  * Message input. Send is disabled while a turn runs, for an archived chat and while the connection is down;
  * Stop replaces it during a turn. Enter sends, Shift+Enter inserts a line break.
  *
- * The lower row holds compact host context, permissions and the model picker in both layouts.
+ * One frame for every app: the released context (host content) on top, the text, then a footer row with the settings button
+ * (`permissions`), the model picker (`actions`), the microphone and Send. Without settings and model the frame is one line:
+ * the text, the microphone and Send. `hasPermissions` (default: `permissions` is given) says whether `permissions` shows a control;
+ * the node may stay mounted while it has nothing to show.
  *
  * `dictation` (optional) switches on speaking a message: `{ provider, maxSeconds, chatId, ready, appName, transcribe(blob, { signal }) }`.
  * The microphone shows beside Send when the browser can record; `ready: false` (a chat not yet stored) disables it. The
  * recognised text is added to the draft and never sent by itself. `chatId` ends a running dictation when it changes.
  */
 export const CHAT_COMPOSER_INPUT_SX = { flex: '1 1 12rem', minWidth: 0 };
-export const CHAT_COMPOSER_COMPACT_ROOT_SX = { display: 'flex', flexDirection: 'column', gap: 0.75, p: { xs: 1, md: 1.5 }, minWidth: 0, contain: 'layout paint' };
-export const CHAT_COMPOSER_STANDARD_ROOT_SX = { p: { xs: 1, md: 2 }, contain: 'layout paint' };
-export const CHAT_COMPOSER_CONTEXT_ROW_SX = { display: 'flex', alignItems: 'center', gap: 0.75, minHeight: 30, minWidth: 0, flexWrap: 'nowrap' };
-export const CHAT_COMPOSER_CONTEXT_SX = { minWidth: 0, flex: '1 1 auto', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' };
-export const CHAT_COMPOSER_CONTEXT_ACTIONS_SX = { flex: '0 0 auto', minWidth: 0, whiteSpace: 'nowrap' };
-export const CHAT_COMPOSER_INPUT_ROW_SX = { display: 'flex', alignItems: 'flex-end', gap: 0.5, minWidth: 0, p: '3px 3px 3px 10px', border: 1, borderColor: 'divider', borderRadius: 1, '&:focus-within': { borderColor: 'primary.main', boxShadow: (theme) => `0 0 0 2px ${theme.palette.primary.main}33` } };
-// The input row draws the only frame. The outline is removed as a whole: the theme's focus rule would redraw a mere `border: 0`.
-export const CHAT_COMPOSER_COMPACT_FIELD_SX = { flex: '1 1 auto', minWidth: 0, '& .MuiOutlinedInput-root': { p: 0, alignItems: 'flex-end' }, '& .MuiOutlinedInput-notchedOutline': { display: 'none' }, '& .MuiInputBase-inputMultiline': { px: 0, py: 1.5, maxHeight: '7.5em', overflowY: 'auto' } };
+// The root keeps the thread's width: the frame and the thread share one centred column.
+export const CHAT_COMPOSER_STANDARD_ROOT_SX = { width: '100%', maxWidth: 744, mx: 'auto', boxSizing: 'border-box', px: 1.5, pt: 1, pb: 1.5, minWidth: 0, flex: 'none', contain: 'layout paint' };
+// The body of the frame is one grid whose children never move in the tree (the settings control must stay mounted to learn whether it
+// has anything to show): the text on its own row, then settings (shrinks and is cut first), model, microphone and Send in a footer row.
+// Without settings and model the text and the controls share one line.
+export const CHAT_COMPOSER_CONTEXT_ROW_SX = { display: 'grid', alignItems: 'center', minWidth: 0 };
+export const CHAT_COMPOSER_CONTEXT_SX = { gridArea: 'perm', minWidth: 0, display: 'flex', alignItems: 'center', overflow: 'hidden' };
+// The model button takes the space the settings button leaves and shrinks to an ellipsis, aligned to the end.
+export const CHAT_COMPOSER_CONTEXT_ACTIONS_SX = { gridArea: 'actions', minWidth: 0, display: 'flex', justifyContent: 'flex-end', whiteSpace: 'nowrap' };
+const CONTROLS_SX = { gridArea: 'controls', display: 'flex', alignItems: 'center', alignSelf: 'end', justifyContent: 'flex-end', minWidth: 0 };
+const HIDDEN_SX = { display: 'none' };
+// Footer columns: the settings button keeps its width first (it is cut only when it alone does not fit), the model button gets the rest.
+const gridFor = (footer, speaking) => {
+  if (footer) {
+    return speaking
+      ? { gridTemplateColumns: 'minmax(0, max-content) minmax(64px, 1fr)', gridTemplateAreas: '"field field" "perm actions" "controls controls"' }
+      : { gridTemplateColumns: 'minmax(0, max-content) minmax(64px, 1fr) auto', gridTemplateAreas: '"field field field" "perm actions controls"' };
+  }
+  return speaking
+    ? { gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateAreas: '"field" "controls"' }
+    : { gridTemplateColumns: 'minmax(0, 1fr) auto', gridTemplateAreas: '"field controls"' };
+};
+// The frame is the only border. Its colour is a text tint, so it stays visible in a dark theme.
+// The frame is a size container ("chat-composer"): the model button drops its effort text when the frame is narrow.
+export const CHAT_COMPOSER_INPUT_ROW_SX = { display: 'block', containerType: 'inline-size', containerName: 'chat-composer', minWidth: 0, p: '8px 6px 4px 12px', border: 1, borderColor: (theme) => alpha(theme.palette.text.primary, 0.3), borderRadius: '12px', bgcolor: 'background.paper', '&:focus-within': { borderColor: 'primary.main', boxShadow: (theme) => `0 0 0 2px ${alpha(theme.palette.primary.main, 0.2)}` } };
+// One line, when neither settings nor model are offered.
+const FRAME_ONE_LINE_SX = { p: '4px 4px 4px 12px' };
+const CONTEXT_SLOT_SX = { display: 'flex', gap: 0.75, minWidth: 0, pr: 0.75, mb: 0.25 };
+// The outline is removed as a whole: the theme's focus rule would redraw a mere `border: 0`.
+export const CHAT_COMPOSER_COMPACT_FIELD_SX = { gridArea: 'field', minWidth: 0, width: '100%', '& .MuiOutlinedInput-root': { p: 0, alignItems: 'center' }, '& .MuiOutlinedInput-notchedOutline': { display: 'none' }, '& .MuiInputBase-inputMultiline': { px: 0, py: 0.75, fontSize: 15, maxHeight: '7.5em', overflowY: 'auto' } };
 // While dictation records or converts, the recording row takes a line of its own below the text that was typed before.
-export const CHAT_COMPOSER_INPUT_ROW_BUSY_SX = { flexWrap: 'wrap' };
+export const CHAT_COMPOSER_INPUT_ROW_BUSY_SX = { rowGap: 0.5 };
 export const CHAT_COMPOSER_FIELD_HIDDEN_SX = { display: 'none' };
 export const CHAT_COMPOSER_INPUT_ACTIONS_SX = { flex: '0 1 auto', minWidth: 0, maxWidth: '45%', overflow: 'hidden', alignSelf: 'center', whiteSpace: 'nowrap' };
-export const CHAT_COMPOSER_ACTION_SX = { width: 36, height: 36, flex: '0 0 36px' };
+export const CHAT_COMPOSER_ACTION_SX = { width: 40, height: 40, flex: '0 0 40px' };
 // Keep the same round action target when Send becomes Stop.
 export const CHAT_COMPOSER_SEND_SX = {
   ...CHAT_COMPOSER_ACTION_SX,
@@ -77,7 +102,7 @@ function UsageLimit({ usageLimit, t, language }) {
   </Stack>;
 }
 
-export function ChatComposer({ value, onChange, onSend, onStop, onComposeStart, running = false, archived = false, connected = true, inputRef, sx, actions, layout = 'standard', context, permissions, notice, usageLimit = null, draftRequest, onDraftRequestApplied, placeholder, ariaLabel, hideEmptyActionsRow = false, dictation }) {
+export function ChatComposer({ value, onChange, onSend, onStop, onComposeStart, running = false, archived = false, connected = true, inputRef, sx, actions, context, permissions, hasPermissions = Boolean(permissions), notice, usageLimit = null, draftRequest, onDraftRequestApplied, placeholder, ariaLabel, dictation }) {
   const { t, i18n } = useTranslation();
   const [internalDraft, setInternalDraft] = React.useState('');
   const rootRef = React.useRef(null);
@@ -140,30 +165,37 @@ export function ChatComposer({ value, onChange, onSend, onStop, onComposeStart, 
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent?.isComposing) { event.preventDefault(); submit(); }
   };
   const stopAnswerButton = <IconButton aria-label={t('Chat.stopAnswer')} title={t('Chat.stopAnswer')} sx={CHAT_COMPOSER_SEND_SX} onClick={onStop}><StopIcon /></IconButton>;
-  const rootSx = layout === 'compact' ? CHAT_COMPOSER_COMPACT_ROOT_SX : CHAT_COMPOSER_STANDARD_ROOT_SX;
+  const hasContext = context !== undefined && context !== null && context !== false && context !== '';
+  const footer = Boolean(hasPermissions || actions);
+  const field = (
+    <TextField multiline maxRows={5} variant="outlined" sx={speaking && !draft.trim() ? [CHAT_COMPOSER_COMPACT_FIELD_SX, CHAT_COMPOSER_FIELD_HIDDEN_SX] : CHAT_COMPOSER_COMPACT_FIELD_SX} size="small" value={draft}
+      inputRef={setInputNode} disabled={blocked} placeholder={placeholder ?? t('Chat.message')}
+      slotProps={{ htmlInput: { 'aria-label': ariaLabel || t('Chat.message'), readOnly: speaking } }}
+      onFocus={handleFocus} onChange={(event) => changeDraft(event.target.value)} onKeyDown={handleKeyDown} />
+  );
+  // Microphone and Send (Stop takes the place of Send); while dictating, the recording row replaces both.
+  const controls = speaking
+    ? <DictationRow t={t} phase={voice.phase} elapsed={voice.elapsed} maxSeconds={voice.maxSeconds} onCancel={voice.cancel} onStop={voice.stop} stopAnswer={running ? stopAnswerButton : null} />
+    : <>
+      {voice.supported ? <IconButton aria-label={t('Chat.dictation.start')} title={t('Chat.dictation.start')} sx={CHAT_COMPOSER_ACTION_SX} data-dictation-focus="mic" disabled={blocked || !dictation.ready} onClick={voice.begin}><MicIcon fontSize="small" /></IconButton> : null}
+      {running ? stopAnswerButton
+        : <IconButton aria-label={t('Chat.send')} title={t('Chat.send')} sx={CHAT_COMPOSER_SEND_SX} onClick={submit} disabled={!canSend}><SendIcon fontSize="small" /></IconButton>}
+    </>;
   return (
-    <Stack ref={rootRef} sx={sx ? [rootSx, sx] : rootSx} spacing={0.75}>
+    <Stack ref={rootRef} sx={sx ? [CHAT_COMPOSER_STANDARD_ROOT_SX, sx] : CHAT_COMPOSER_STANDARD_ROOT_SX} spacing={0.75}>
       <CompactNotice notice={notice} t={t} />
       <UsageLimit usageLimit={usageLimit} t={t} language={language} />
       {voice.supported && voice.phase === 'consent' ? <DictationNotice t={t} provider={dictation.provider} appName={dictation.appName} onCancel={voice.cancel} onStart={voice.confirm} /> : null}
       {voice.supported && voice.problem ? <DictationProblem t={t} kind={voice.problem} onAgain={voice.begin} onClose={voice.closeProblem} /> : null}
-      <Stack direction="row" alignItems="flex-end" sx={speaking ? [CHAT_COMPOSER_INPUT_ROW_SX, CHAT_COMPOSER_INPUT_ROW_BUSY_SX] : CHAT_COMPOSER_INPUT_ROW_SX}>
-        <TextField multiline maxRows={5} variant="outlined" sx={speaking && !draft.trim() ? [CHAT_COMPOSER_COMPACT_FIELD_SX, CHAT_COMPOSER_FIELD_HIDDEN_SX] : CHAT_COMPOSER_COMPACT_FIELD_SX} size="small" value={draft}
-          inputRef={setInputNode} disabled={blocked} placeholder={placeholder ?? t('Chat.message')}
-          slotProps={{ htmlInput: { 'aria-label': ariaLabel || t('Chat.message'), readOnly: speaking } }}
-          onFocus={handleFocus} onChange={(event) => changeDraft(event.target.value)} onKeyDown={handleKeyDown} />
-        {speaking
-          ? <DictationRow t={t} phase={voice.phase} elapsed={voice.elapsed} maxSeconds={voice.maxSeconds} onCancel={voice.cancel} onStop={voice.stop} stopAnswer={running ? stopAnswerButton : null} />
-          : <>
-            {voice.supported ? <IconButton aria-label={t('Chat.dictation.start')} title={t('Chat.dictation.start')} sx={CHAT_COMPOSER_ACTION_SX} data-dictation-focus="mic" disabled={blocked || !dictation.ready} onClick={voice.begin}><MicIcon fontSize="small" /></IconButton> : null}
-            {running ? stopAnswerButton
-              : <IconButton aria-label={t('Chat.send')} sx={CHAT_COMPOSER_SEND_SX} onClick={submit} disabled={!canSend}><SendIcon fontSize="small" /></IconButton>}
-          </>}
-      </Stack>
-      {(!hideEmptyActionsRow || context || permissions || actions) ? <Stack direction="row" alignItems="center" sx={CHAT_COMPOSER_CONTEXT_ROW_SX}>
-        <Box sx={{ ...CHAT_COMPOSER_CONTEXT_SX, display: 'flex', alignItems: 'center' }}><Box sx={{ minWidth: 0, overflow: 'hidden' }}>{context}</Box>{permissions}</Box>
-        {actions ? <Box sx={CHAT_COMPOSER_CONTEXT_ACTIONS_SX}>{actions}</Box> : null}
-      </Stack> : null}
+      <Box sx={footer ? CHAT_COMPOSER_INPUT_ROW_SX : [CHAT_COMPOSER_INPUT_ROW_SX, FRAME_ONE_LINE_SX]}>
+        {hasContext ? <Box sx={CONTEXT_SLOT_SX}>{context}</Box> : null}
+        <Box sx={[CHAT_COMPOSER_CONTEXT_ROW_SX, gridFor(footer, speaking), speaking && CHAT_COMPOSER_INPUT_ROW_BUSY_SX]}>
+          {field}
+          {permissions ? <Box sx={footer ? CHAT_COMPOSER_CONTEXT_SX : [CHAT_COMPOSER_CONTEXT_SX, HIDDEN_SX]}>{permissions}</Box> : null}
+          {actions ? <Box sx={CHAT_COMPOSER_CONTEXT_ACTIONS_SX}>{actions}</Box> : null}
+          <Box sx={CONTROLS_SX}>{controls}</Box>
+        </Box>
+      </Box>
       {voice.supported ? <DictationLiveRegion text={voice.announcement} /> : null}
     </Stack>
   );

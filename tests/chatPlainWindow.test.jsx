@@ -45,7 +45,7 @@ const wsUrl = (id) => `ws://example.test/${id}`;
 const field = (name = 'Chat.message') => screen.getByRole('textbox', { name });
 const sendButton = () => screen.getByRole('button', { name: 'Chat.send' });
 const modelButton = () => screen.queryByRole('button', { name: /Claude-Abo/ });
-const grantsButton = () => screen.queryByRole('button', { name: 'Chat.grants' });
+const grantsButton = () => screen.queryByRole('button', { name: 'Chat.settings' });
 const layoutContainer = () => screen.getByRole('log', { name: 'Chat.thread' }).parentElement;
 const failedTurn = (selection) => ({
   id: 5, seq: 1, user_text: 'An earlier question', assistant_text: '', state: 'failed',
@@ -77,7 +77,7 @@ describe.each(['standard', 'compact'])('plain window with the %s composer', (com
     const { api, socket } = await mountWorkspace({ composerLayout, hideModelPicker: true }, makeApi({ selection }));
     expect(modelButton()).toBeNull();
     expect(document.querySelector('[aria-haspopup="dialog"]')).toBeNull();
-    await screen.findByRole('button', { name: 'Chat.grants' });
+    await screen.findByRole('button', { name: 'Chat.settings' });
     expect(screen.getByRole('navigation', { name: 'Chat.chats' })).toBeTruthy();
     expect(screen.getByText('Chat.emptyTitle')).toBeTruthy();
     expect(getComputedStyle(layoutContainer()).justifyContent).toBe('center');
@@ -175,7 +175,7 @@ describe.each(['standard', 'compact'])('plain window with the %s composer', (com
     expect(await screen.findByText('Chat.longChatShort')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Chat.newConversation' })).toBeNull();
     expect(modelButton()).toBeTruthy();
-    await screen.findByRole('button', { name: 'Chat.grants' });
+    await screen.findByRole('button', { name: 'Chat.settings' });
 
     update({ hideChatNavigation: false });
     fireEvent.click(screen.getByRole('button', { name: 'Chat.chats' }));
@@ -276,7 +276,7 @@ describe.each(['standard', 'compact'])('plain window with the %s composer', (com
     fireEvent.change(input, { target: { value: 'A question' } });
     fireEvent.click(sendButton());
     act(() => socket.push({ type: 'error', code: 'provider_error' }));
-    expect(screen.getByText('Chat.answerIncomplete')).toBeTruthy();
+    expect(screen.getByText('Chat.noAnswerTitle')).toBeTruthy();
     act(() => socket.push({ type: 'error', code: 'quota_exceeded' }));
     expect(screen.getByText('Chat.usageLimitWithoutChoice')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Chat.changeModel' })).toBeNull();

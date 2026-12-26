@@ -1,6 +1,6 @@
 import { createKitSxEntry } from '../theme/kitSxEntry';
 import {
-  CHAT_COMPOSER_STANDARD_ROOT_SX, CHAT_COMPOSER_INPUT_SX, CHAT_COMPOSER_COMPACT_ROOT_SX, CHAT_COMPOSER_CONTEXT_ROW_SX,
+  CHAT_COMPOSER_STANDARD_ROOT_SX, CHAT_COMPOSER_INPUT_SX, CHAT_COMPOSER_CONTEXT_ROW_SX,
   CHAT_COMPOSER_CONTEXT_SX, CHAT_COMPOSER_CONTEXT_ACTIONS_SX, CHAT_COMPOSER_INPUT_ROW_SX,
   CHAT_COMPOSER_COMPACT_FIELD_SX, CHAT_COMPOSER_ACTION_SX, CHAT_COMPOSER_SEND_SX, CHAT_COMPOSER_NOTICE_SX,
   CHAT_COMPOSER_NOTICE_TEXT_SX, CHAT_COMPOSER_NOTICE_ACTION_SX, CHAT_COMPOSER_NOTICE_CLOSE_SX, CHAT_COMPOSER_USAGE_METER_SX,
@@ -14,22 +14,27 @@ import {
 } from './DictationControls';
 import { CHAT_LIST_ARCHIVED_ACTION_SX, CHAT_LIST_ROW_ACTION_SX, CHAT_LIST_VISIBLE_ROW_ACTION_SX, CHAT_LIST_NEW_ACTION_SX, CHAT_LIST_NEW_ACTION_WITH_HIDE_SX, CHAT_LIST_ARCHIVED_BOTTOM_ACTION_SX } from './ChatList';
 import { CHAT_THREAD_NOTICE_SX, CHAT_THREAD_TOOL_CHIP_SX, CHAT_THREAD_TOOL_STEPS_SX, CHAT_THREAD_SCROLL_SX, CHAT_THREAD_TURN_SX, CHAT_THREAD_SOURCES_ACTION_SX } from './ChatThread';
-import { CHAT_WORKSPACE_SIDE_PANEL_SX } from './ChatWorkspace';
+import { CHAT_WORKSPACE_SIDE_PANEL_SX, CHAT_WORKSPACE_HEADER_BUTTON_SX } from './ChatWorkspace';
+import { CHAT_GRANTS_TRIGGER_SX, CHAT_GRANTS_ALERT_SX } from './ChatGroupGrants';
+import { CHAT_TURN_NOTE_ACTION_SX } from './TurnNote';
 import { EXTERNAL_AI_CONSENT_CARD_SX } from '../externalAi/ExternalAiConsent';
 import { CONSENT_OBJECT_OPTION_SX } from '../externalAi/ConsentControls';
-import { CHAT_MODEL_TRIGGER_SX, CHAT_MODEL_TRIGGER_SHORT_SX, CHAT_MODEL_ENTRY_SX, CHAT_MODEL_ENTRY_CONTENT_SX, CHAT_MODEL_COST_SX, CHAT_MODEL_EFFORT_SX, CHAT_MODEL_CLOSE_SX, CHAT_MODEL_PANEL_SX, CHAT_MODEL_PANEL_SHEET_SX } from './ModelPicker';
+import { CHAT_MODEL_TRIGGER_SX, CHAT_MODEL_TRIGGER_SHORT_SX, CHAT_MODEL_TRIGGER_LABEL_SX, CHAT_MODEL_TRIGGER_ARROW_SX, CHAT_MODEL_TRIGGER_EFFORT_SX, CHAT_MODEL_ENTRY_SX, CHAT_MODEL_ENTRY_CONTENT_SX, CHAT_MODEL_COST_SX, CHAT_MODEL_EFFORT_SX, CHAT_MODEL_CLOSE_SX, CHAT_MODEL_PANEL_SX, CHAT_MODEL_PANEL_SHEET_SX } from './ModelPicker';
 
 export const CHAT_KIT_SX_REGISTRY = [
   createKitSxEntry('ChatComposer.standardRoot', 'MuiStack', CHAT_COMPOSER_STANDARD_ROOT_SX, 'CHAT_COMPOSER_STANDARD_ROOT_SX'),
   createKitSxEntry('ChatWorkspace.sidePanel', 'MuiBox', CHAT_WORKSPACE_SIDE_PANEL_SX, 'CHAT_WORKSPACE_SIDE_PANEL_SX'),
+  createKitSxEntry('ChatWorkspace.headerButton', 'MuiIconButton', CHAT_WORKSPACE_HEADER_BUTTON_SX, 'CHAT_WORKSPACE_HEADER_BUTTON_SX'),
+  createKitSxEntry('ChatGroupGrants.trigger', 'MuiButton', CHAT_GRANTS_TRIGGER_SX, 'CHAT_GRANTS_TRIGGER_SX'),
+  createKitSxEntry('ChatGroupGrants.alert', 'MuiAlert', CHAT_GRANTS_ALERT_SX, 'CHAT_GRANTS_ALERT_SX'),
+  createKitSxEntry('TurnNote.action', 'MuiButton', CHAT_TURN_NOTE_ACTION_SX, 'CHAT_TURN_NOTE_ACTION_SX'),
   createKitSxEntry('ChatThread.scroll', 'MuiBox', CHAT_THREAD_SCROLL_SX, 'CHAT_THREAD_SCROLL_SX'),
   createKitSxEntry('ChatThread.turn', 'MuiBox', CHAT_THREAD_TURN_SX, 'CHAT_THREAD_TURN_SX'),
   createKitSxEntry('ChatComposer.input', 'MuiTextField', CHAT_COMPOSER_INPUT_SX, 'CHAT_COMPOSER_INPUT_SX'),
-  createKitSxEntry('ChatComposer.compactRoot', 'MuiStack', CHAT_COMPOSER_COMPACT_ROOT_SX, 'CHAT_COMPOSER_COMPACT_ROOT_SX'),
-  createKitSxEntry('ChatComposer.contextRow', 'MuiStack', CHAT_COMPOSER_CONTEXT_ROW_SX, 'CHAT_COMPOSER_CONTEXT_ROW_SX'),
+  createKitSxEntry('ChatComposer.contextRow', 'MuiBox', CHAT_COMPOSER_CONTEXT_ROW_SX, 'CHAT_COMPOSER_CONTEXT_ROW_SX'),
   createKitSxEntry('ChatComposer.context', 'MuiBox', CHAT_COMPOSER_CONTEXT_SX, 'CHAT_COMPOSER_CONTEXT_SX'),
   createKitSxEntry('ChatComposer.contextActions', 'MuiBox', CHAT_COMPOSER_CONTEXT_ACTIONS_SX, 'CHAT_COMPOSER_CONTEXT_ACTIONS_SX'),
-  createKitSxEntry('ChatComposer.inputRow', 'MuiStack', CHAT_COMPOSER_INPUT_ROW_SX, 'CHAT_COMPOSER_INPUT_ROW_SX'),
+  createKitSxEntry('ChatComposer.inputRow', 'MuiBox', CHAT_COMPOSER_INPUT_ROW_SX, 'CHAT_COMPOSER_INPUT_ROW_SX'),
   createKitSxEntry('ChatComposer.compactField', 'MuiTextField', CHAT_COMPOSER_COMPACT_FIELD_SX, 'CHAT_COMPOSER_COMPACT_FIELD_SX'),
   createKitSxEntry('ChatComposer.action', 'MuiIconButton', CHAT_COMPOSER_ACTION_SX, 'CHAT_COMPOSER_ACTION_SX'),
   createKitSxEntry('ChatComposer.send', 'MuiIconButton', CHAT_COMPOSER_SEND_SX, 'CHAT_COMPOSER_SEND_SX'),
@@ -38,7 +43,7 @@ export const CHAT_KIT_SX_REGISTRY = [
   createKitSxEntry('ChatComposer.noticeAction', 'MuiButton', CHAT_COMPOSER_NOTICE_ACTION_SX, 'CHAT_COMPOSER_NOTICE_ACTION_SX'),
   createKitSxEntry('ChatComposer.noticeClose', 'MuiIconButton', CHAT_COMPOSER_NOTICE_CLOSE_SX, 'CHAT_COMPOSER_NOTICE_CLOSE_SX'),
   createKitSxEntry('ChatComposer.usageMeter', 'MuiLinearProgress', CHAT_COMPOSER_USAGE_METER_SX, 'CHAT_COMPOSER_USAGE_METER_SX'),
-  createKitSxEntry('ChatComposer.inputRowBusy', 'MuiStack', CHAT_COMPOSER_INPUT_ROW_BUSY_SX, 'CHAT_COMPOSER_INPUT_ROW_BUSY_SX'),
+  createKitSxEntry('ChatComposer.inputRowBusy', 'MuiBox', CHAT_COMPOSER_INPUT_ROW_BUSY_SX, 'CHAT_COMPOSER_INPUT_ROW_BUSY_SX'),
   createKitSxEntry('ChatComposer.fieldHidden', 'MuiTextField', CHAT_COMPOSER_FIELD_HIDDEN_SX, 'CHAT_COMPOSER_FIELD_HIDDEN_SX'),
   createKitSxEntry('DictationControls.notice', 'MuiBox', CHAT_DICTATION_NOTICE_SX, 'CHAT_DICTATION_NOTICE_SX'),
   createKitSxEntry('DictationControls.noticeText', 'MuiTypography', CHAT_DICTATION_NOTICE_TEXT_SX, 'CHAT_DICTATION_NOTICE_TEXT_SX'),
@@ -57,6 +62,9 @@ export const CHAT_KIT_SX_REGISTRY = [
   createKitSxEntry('DictationControls.live', 'MuiBox', CHAT_DICTATION_LIVE_SX, 'CHAT_DICTATION_LIVE_SX'),
   createKitSxEntry('ModelPicker.trigger', 'MuiButton', CHAT_MODEL_TRIGGER_SX, 'CHAT_MODEL_TRIGGER_SX'),
   createKitSxEntry('ModelPicker.triggerShort', 'MuiButton', CHAT_MODEL_TRIGGER_SHORT_SX, 'CHAT_MODEL_TRIGGER_SHORT_SX'),
+  createKitSxEntry('ModelPicker.triggerLabel', 'MuiBox', CHAT_MODEL_TRIGGER_LABEL_SX, 'CHAT_MODEL_TRIGGER_LABEL_SX'),
+  createKitSxEntry('ModelPicker.triggerArrow', 'MuiBox', CHAT_MODEL_TRIGGER_ARROW_SX, 'CHAT_MODEL_TRIGGER_ARROW_SX'),
+  createKitSxEntry('ModelPicker.triggerEffort', 'MuiBox', CHAT_MODEL_TRIGGER_EFFORT_SX, 'CHAT_MODEL_TRIGGER_EFFORT_SX'),
   createKitSxEntry('ModelPicker.entry', 'MuiListItemButton', CHAT_MODEL_ENTRY_SX, 'CHAT_MODEL_ENTRY_SX'),
   createKitSxEntry('ModelPicker.entryContent', 'MuiBox', CHAT_MODEL_ENTRY_CONTENT_SX, 'CHAT_MODEL_ENTRY_CONTENT_SX'),
   createKitSxEntry('ModelPicker.cost', 'MuiTypography', CHAT_MODEL_COST_SX, 'CHAT_MODEL_COST_SX'),

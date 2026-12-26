@@ -13,7 +13,7 @@ const base = { supported: true, grant_revision: 'g', catalogue_revision: 'c', ef
 async function setup(data) {
   const api = { getGroupGrants: vi.fn().mockResolvedValue(data), saveGroupGrants: vi.fn().mockResolvedValue(data) };
   render(<ChatGroupGrants chatId={1} api={api} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Chat-Freigaben' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Einstellungen' }));
   const dialog = await screen.findByRole('dialog');
   await within(dialog).findByRole('button', { name: 'Speichern' });
   return { api, dialog };

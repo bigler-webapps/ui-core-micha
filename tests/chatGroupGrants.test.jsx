@@ -6,6 +6,7 @@ import { chatTranslations } from '../src/i18n/chatTranslations';
 import { externalAiTranslations } from '../src/i18n/externalAiTranslations';
 import ChatGroupGrants from '../src/chat/ChatGroupGrants';
 import ChatWorkspace from '../src/chat/ChatWorkspace';
+import { composerGrid, declaredStyle } from './chatDeclaredStyle';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key, values = {}) => {
   let text = chatTranslations[key]?.de || externalAiTranslations[key]?.de || key;
@@ -29,7 +30,7 @@ const library = {
 };
 const deferred = () => { let resolve; const promise = new Promise((r) => { resolve = r; }); return { promise, resolve }; };
 const apiFor = (value) => ({ getGroupGrants: vi.fn().mockResolvedValue(value), saveGroupGrants: vi.fn().mockResolvedValue(value) });
-async function open() { const trigger = await screen.findByRole('button', { name: 'Chat-Freigaben' }); trigger.focus(); fireEvent.click(trigger); return screen.findByRole('dialog', { name: 'Chat-Freigaben' }); }
+async function open() { const trigger = await screen.findByRole('button', { name: 'Einstellungen' }); trigger.focus(); fireEvent.click(trigger); return screen.findByRole('dialog', { name: 'Einstellungen für diesen Chat' }); }
 const chip = (dialog, name) => within(dialog).getByRole('button', { name });
 afterEach(cleanup);
 
@@ -45,31 +46,64 @@ describe('catalogue driven chat grants', () => {
     expect(within(dialog).queryByText('Schreiben')).toBeNull();
     expect(within(dialog).queryByText(/verfügbar/)).toBeNull();
     expect(within(dialog).queryByText(/Keine (Lese|Schreib)aktionen/)).toBeNull();
-    expect(within(dialog).getByText('Gilt für diesen Chat')).toBeTruthy();
+    expect(within(dialog).getByRole('heading', { name: /Einstellungen für diesen Chat/ })).toBeTruthy();
   });
 
-  it('shows the count of enabled functional rights on the settings button', async () => {
-    render(<ChatGroupGrants chatId={2} api={apiFor(library)} />);
-    expect((await screen.findByRole('button', { name: 'Chat-Freigaben' })).textContent).toContain('1');
+  it('says in readable text under the section why an item cannot be chosen', async () => {
+    const value = { ...planning, groups: [group('rounds', 'Runden', [member('c', 'Runden lesen', { available: false })], { editable: false, unavailable_reason: 'Benötigt Antworten und Codierungen.' })] };
+    render(<ChatGroupGrants chatId={1} api={apiFor(value)} />);
+    const dialog = await open();
+    expect(within(dialog).getByText('Runden: Benötigt Antworten und Codierungen.')).toBeTruthy();
+    expect(chip(dialog, 'Runden').disabled).toBe(true);
   });
 
-  it('discards cancelled and escaped drafts and returns focus to the gear', async () => {
+  it('names the button with the host text, else "Einstellungen", without a gear number', async () => {
+    const view = render(<ChatGroupGrants chatId={2} api={apiFor(library)} />);
+    expect((await screen.findByRole('button', { name: 'Einstellungen' })).textContent).toBe('Einstellungen');
+    view.unmount();
+    render(<ChatGroupGrants chatId={2} api={apiFor(library)} settingsLabel="5 Interviews" />);
+    expect((await screen.findByRole('button', { name: '5 Interviews' })).textContent).toBe('5 Interviews');
+  });
+
+  it('opens the settings only through that button and tells the caller whether settings are offered', async () => {
+    const onSupportChange = vi.fn();
+    render(<ChatGroupGrants chatId={2} api={apiFor(library)} onSupportChange={onSupportChange} />);
+    await screen.findByRole('button', { name: 'Einstellungen' });
+    expect(onSupportChange).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('offers "Alle wählen" / "Alle abwählen" per section and an opt-in link slot at the end', async () => {
+    const api = apiFor(library);
+    render(<ChatGroupGrants chatId={2} api={api} renderExtra={() => <a href="#sent">Genau ansehen, was gesendet wird</a>} />);
+    const dialog = await open();
+    const all = within(dialog).getByRole('button', { name: /Alle wählen/ });
+    fireEvent.click(all);
+    expect(chip(dialog, 'Bibliothek').getAttribute('aria-pressed')).toBe('true');
+    expect(within(dialog).getByRole('button', { name: /Alle abwählen/ })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: /Alle abwählen/ }));
+    expect(chip(dialog, 'Notizen').getAttribute('aria-pressed')).toBe('false');
+    const link = within(dialog).getByRole('link', { name: 'Genau ansehen, was gesendet wird' });
+    expect(link.compareDocumentPosition(within(dialog).getByRole('button', { name: 'Speichern' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('discards cancelled and escaped drafts and returns focus to the settings button', async () => {
     const api = apiFor(library);
     render(<ChatGroupGrants chatId={2} api={api} />);
     let dialog = await open();
     fireEvent.click(chip(dialog, 'Bibliothek'));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat-Freigaben' })));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Einstellungen' })));
     dialog = await open();
     expect(chip(dialog, 'Bibliothek').getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(chip(dialog, 'Bibliothek'));
     fireEvent.keyDown(dialog, { key: 'Escape', code: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat-Freigaben' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Einstellungen' }));
     expect(api.saveGroupGrants).not.toHaveBeenCalled();
   });
 
-  it('retains a failed draft for retry and saves group IDs, effects and revisions only', async () => {
+  it('keeps the window and the selection after a failed save, and closes after a successful one', async () => {
     const api = apiFor(library);
     api.saveGroupGrants.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ ...library, groups: library.groups.map((g) => ({ ...g, enabled: g.id === 'books' })) });
     render(<ChatGroupGrants chatId={2} api={api} />);
@@ -79,7 +113,7 @@ describe('catalogue driven chat grants', () => {
     expect(await within(dialog).findByText('Chat-Freigaben konnten nicht gespeichert werden.')).toBeTruthy();
     expect(chip(dialog, 'Bibliothek').getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
-    expect(await within(dialog).findByText('Chat-Freigaben gespeichert.')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(api.saveGroupGrants).toHaveBeenLastCalledWith(2, { group_ids: ['notes', 'books'], grant_revision: 'g2', catalogue_revision: 'c2', effects: ['read'] });
   });
 
@@ -146,7 +180,7 @@ describe('catalogue driven chat grants', () => {
     api.getGroupGrants.mockImplementation((id) => id === 2 ? Promise.resolve(library) : operation === 'read' && api.getGroupGrants.mock.calls.filter(([chat]) => chat === 1).length > 1 ? pending.promise : Promise.resolve(planning));
     if (operation === 'save') api.saveGroupGrants.mockReturnValue(pending.promise);
     const view = render(<ChatGroupGrants key="1" chatId={1} api={api} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Chat-Freigaben' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Einstellungen' }));
     if (operation === 'save') fireEvent.click(await screen.findByRole('button', { name: 'Speichern' }));
     view.rerender(<ChatGroupGrants key="2" chatId={2} api={api} />);
     const dialog = await open();
@@ -158,20 +192,26 @@ describe('catalogue driven chat grants', () => {
 
   it('keeps the shared workspace usable when the app has no catalogue support', async () => {
     const api = { getStatus: vi.fn().mockResolvedValue({ status: 'available' }), getCatalogue: vi.fn().mockResolvedValue({ entries: [], default: null }), listChats: vi.fn().mockResolvedValue({ results: [{ id: 1, title: 'Existing', archived_at: null }], next: null }), listTurns: vi.fn().mockResolvedValue({ results: [{ id: 1, seq: 1, user_text: 'Hello', state: 'completed' }], next: null }), getGroupGrants: vi.fn().mockResolvedValue({ supported: false }) };
-    render(<ChatWorkspace api={api} wsUrl={() => 'ws://localhost/test'} />);
+    render(<ChatWorkspace api={api} wsUrl={() => 'ws://localhost/test'} hideModelPicker />);
     fireEvent.click(await screen.findByText('Existing'));
     await waitFor(() => expect(api.getGroupGrants).toHaveBeenCalledWith(1));
-    expect(screen.queryByRole('button', { name: 'Chat-Freigaben' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Einstellungen' })).toBeNull();
     expect(screen.getByRole('textbox', { name: chatTranslations['Chat.message'].de })).toBeTruthy();
+    // Neither settings nor model are offered: the frame is one line, the text beside the microphone-free Send.
+    const field = screen.getByRole('textbox', { name: chatTranslations['Chat.message'].de });
+    expect(field.closest('.MuiTextField-root').parentElement.contains(screen.getByRole('button', { name: chatTranslations['Chat.send'].de }))).toBe(true);
+    // One row: a two-row composer would declare "perm actions controls" below the field.
+    expect(declaredStyle(composerGrid(field))).toContain('grid-template-areas:"field controls"');
   });
 
-  it('shows the grants gear in an existing active workspace chat with a supported catalogue', async () => {
+  it('shows the settings button in an existing active workspace chat with a supported catalogue, with the host text and link slot', async () => {
     const api = { getStatus: vi.fn().mockResolvedValue({ status: 'available' }), getCatalogue: vi.fn().mockResolvedValue({ entries: [], default: null }), listChats: vi.fn().mockResolvedValue({ results: [{ id: 1, title: 'Existing', archived_at: null }], next: null }), listTurns: vi.fn().mockResolvedValue({ results: [], next: null }), getGroupGrants: vi.fn().mockResolvedValue(planning) };
-    render(<ChatWorkspace api={api} wsUrl={() => 'ws://localhost/test'} />);
+    render(<ChatWorkspace api={api} wsUrl={() => 'ws://localhost/test'} settingsLabel="3 Pläne" renderSettingsExtra={() => <a href="#sent">Genau ansehen</a>} />);
     fireEvent.click(await screen.findByText('Existing'));
-    expect(await screen.findByRole('button', { name: 'Chat-Freigaben' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: '3 Pläne' })).toBeTruthy();
     expect(api.getGroupGrants).toHaveBeenCalledWith(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Chat-Freigaben' }));
+    fireEvent.click(screen.getByRole('button', { name: '3 Pläne' }));
     expect(await screen.findByRole('button', { name: 'Planungsgrundlagen' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Genau ansehen' })).toBeTruthy();
   });
 });

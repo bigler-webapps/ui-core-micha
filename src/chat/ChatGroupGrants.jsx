@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Badge, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Tooltip, Typography } from '@mui/material';
-import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Typography } from '@mui/material';
+import TuneIcon from '@mui/icons-material/Tune';
 import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
 import { GrantsBody, normalizeEffects } from '../externalAi/ConsentControls';
@@ -9,7 +9,21 @@ const scopeSelections = (scopes = []) => Object.fromEntries(scopes.map((scope) =
 const shownGroups = (result) => (result?.groups || []).filter((group) => !group.kind || group.kind === 'read');
 const enabledIds = (result) => shownGroups(result).filter((group) => group.enabled).map((group) => group.id);
 
-export default function ChatGroupGrants({ chatId, api }) {
+// The button in the composer: the host's text (a short summary of what is released), else "Settings". It is cut first when the row is tight.
+export const CHAT_GRANTS_TRIGGER_SX = { minWidth: 0, maxWidth: '100%', px: 0.5, justifyContent: 'flex-start', textAlign: 'left', color: 'text.secondary', fontSize: 13, fontWeight: 400, '& .MuiButton-startIcon': { mr: 0.75, ml: 0, '& svg': { fontSize: 18 } }, '&:not(:disabled):hover': { color: 'primary.main', bgcolor: 'transparent' } };
+export const CHAT_GRANTS_ALERT_SX = { mb: 2 };
+const TRIGGER_TEXT_SX = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 };
+const TITLE_SX = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, pl: 2, pr: 1, py: 0, minHeight: 60, fontSize: 18, fontWeight: 600 };
+// Only the title text is the heading; the close button sits beside it.
+const TITLE_TEXT_SX = { p: 0, m: 0, flex: 1, minWidth: 0, fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit' };
+const EXTRA_SX ={ mt: 1 };
+
+/**
+ * The settings of one chat: the button that opens them and their window. `settingsLabel` is the host's text for the button
+ * (else "Settings"); `renderExtra({ close })` is an opt-in slot for a link at the end of the window; `onSupportChange(boolean)` tells
+ * the caller whether the chat offers settings at all (the button shows nothing until it does).
+ */
+export default function ChatGroupGrants({ chatId, api, settingsLabel, renderExtra, onSupportChange }) {
   const { t, i18n } = useTranslation();
   const language = i18n?.language;
   const [support, setSupport] = useState('loading');
@@ -22,6 +36,10 @@ export default function ChatGroupGrants({ chatId, api }) {
   const generation = useRef(0);
   const pendingSave = useRef(null);
   const lastContext = useRef({ chatId, language });
+  const supportCallback = useRef(onSupportChange);
+  supportCallback.current = onSupportChange;
+  useEffect(() => { supportCallback.current?.(support === 'supported'); }, [support]);
+  useEffect(() => () => supportCallback.current?.(false), []);
 
   const adopt = (result) => {
     setProjection(result);
@@ -77,6 +95,7 @@ export default function ChatGroupGrants({ chatId, api }) {
   const close = () => { generation.current += 1; setOpen(false); setState('idle'); };
   const offersProposals = !!projection?.offers_proposals;
   const sentEffects = offersProposals ? normalizeEffects(effects) : normalizeEffects(projection?.effects);
+  // Saving closes the window; a failed save keeps it open with the selection and the error.
   const save = async () => {
     const current = ++generation.current;
     setState('saving');
@@ -86,7 +105,8 @@ export default function ChatGroupGrants({ chatId, api }) {
       const result = await request;
       if (current !== generation.current) return;
       adopt(result);
-      setState('saved');
+      setOpen(false);
+      setState('idle');
     } catch (error) {
       if (current === generation.current) setState(error?.response?.data?.code === 'stale_grants' ? 'stale' : 'saveError');
     } finally {
@@ -97,19 +117,19 @@ export default function ChatGroupGrants({ chatId, api }) {
   if (support === 'loading' || support === 'unsupported') return null;
   const locked = state === 'saving' || state === 'stale';
   return <>
-    <Tooltip title={t('Chat.grants')}><IconButton aria-label={t('Chat.grants')} onClick={() => { setOpen(true); load(); }}><Badge badgeContent={shownGroups(projection).filter((group) => group.enabled).length} showZero><SettingsOutlinedIcon /></Badge></IconButton></Tooltip>
-    <Dialog open={open} onClose={close} aria-labelledby="chat-grants-title" fullWidth maxWidth="xs">
-      <DialogTitle id="chat-grants-title" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-        {t('Chat.grants')}<IconButton aria-label={t('Chat.close')} onClick={close}><CloseIcon /></IconButton>
-      </DialogTitle>
+    <Button color="inherit" startIcon={<TuneIcon />} title={t('Chat.settingsTitle')} sx={CHAT_GRANTS_TRIGGER_SX} onClick={() => { setOpen(true); load(); }}><Box component="span" sx={TRIGGER_TEXT_SX}>{settingsLabel || t('Chat.settings')}</Box></Button>
+    <Dialog open={open} onClose={close} aria-labelledby="chat-settings-title" fullWidth maxWidth="xs">
+      <Box sx={TITLE_SX}>
+        <DialogTitle component="h2" id="chat-settings-title" sx={TITLE_TEXT_SX}>{t('Chat.settingsTitle')}</DialogTitle>
+        <IconButton aria-label={t('Chat.close')} title={t('Chat.close')} onClick={close}><CloseIcon /></IconButton>
+      </Box>
       <DialogContent dividers>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t('Chat.grantsScope')}</Typography>
         {state === 'loading' ? <CircularProgress size={24} /> : null}
         {state === 'loadError' ? <Alert severity="error" action={<Button onClick={() => load()}>{t('Chat.retry')}</Button>}>{t('Chat.grantsLoadError')}</Alert> : null}
-        {state === 'saveError' ? <Alert severity="error">{t('Chat.grantsSaveError')}</Alert> : null}
-        {state === 'stale' ? <Alert severity="warning" action={<Button onClick={() => load()}>{t('Chat.grantsReload')}</Button>}>{t('Chat.grantsStale')}</Alert> : null}
-        {state === 'saved' ? <Alert severity="success">{t('Chat.grantsSaved')}</Alert> : null}
-        {projection && state !== 'loading' && state !== 'loadError' ? <GrantsBody groups={shownGroups(projection)} scopes={projection.object_scopes || []} selected={draft} setSelected={edit(setDraft)} effects={effects} setEffects={edit(setEffects)} offersProposals={offersProposals} objects={objects} setObjects={edit(setObjects)} disabled={locked} /> : null}
+        {state === 'saveError' ? <Alert severity="error" sx={CHAT_GRANTS_ALERT_SX}>{t('Chat.grantsSaveError')}</Alert> : null}
+        {state === 'stale' ? <Alert severity="warning" sx={CHAT_GRANTS_ALERT_SX} action={<Button onClick={() => load()}>{t('Chat.grantsReload')}</Button>}>{t('Chat.grantsStale')}</Alert> : null}
+        {projection && state !== 'loading' && state !== 'loadError' ? <GrantsBody variant="chat" groups={shownGroups(projection)} scopes={projection.object_scopes || []} selected={draft} setSelected={edit(setDraft)} effects={effects} setEffects={edit(setEffects)} offersProposals={offersProposals} objects={objects} setObjects={edit(setObjects)} disabled={locked} /> : null}
+        {renderExtra ? <Box sx={EXTRA_SX}>{renderExtra({ close })}</Box> : null}
       </DialogContent>
       <DialogActions><Button onClick={close}>{t('Chat.cancel')}</Button><Button variant="contained" onClick={save} disabled={!projection || ['loading', 'loadError', 'saving', 'stale'].includes(state) || !draft.length || !sentEffects.length}>{t('Chat.save')}</Button></DialogActions>
     </Dialog>

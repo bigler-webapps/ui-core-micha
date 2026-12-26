@@ -15,7 +15,6 @@ describe('chatTranslations', () => {
 
   it('uses the Envelope copy verbatim in English', () => {
     expect(chatTranslations['Chat.usageLimit'].en).toBe('Usage limit reached for {{model}}. Choose another model or try again later.');
-    expect(chatTranslations['Chat.answerIncomplete'].en).toBe('The answer could not be completed.');
     expect(chatTranslations['Chat.unavailable'].en).toBe('Chat is not available');
     expect(chatTranslations['Chat.noModel'].en).toBe('No language model is configured on this server.');
     expect(chatTranslations['Chat.interrupted'].en).toBe('Interrupted');
@@ -33,9 +32,22 @@ describe('chatTranslations', () => {
   });
 
   it('includes the redesigned picker copy in all locales', () => {
-    for (const key of ['Chat.pickerTitle', 'Chat.subscriptionShort', 'Chat.estimateTokensShort', 'Chat.effortLabel', 'Chat.longChat', 'Chat.summaryUntilHere', 'Chat.sourcesAndTools', 'Chat.sourceCountOne', 'Chat.toolCount', 'Chat.previous7Days']) {
+    for (const key of ['Chat.pickerTitle', 'Chat.subscriptionShort', 'Chat.estimateTokensShort', 'Chat.effortLabel', 'Chat.longChatShort', 'Chat.summaryUntilHere', 'Chat.sourcesAndTools', 'Chat.sourceCountOne', 'Chat.toolCount', 'Chat.previous7Days']) {
       for (const locale of LOCALES) expect(chatTranslations[key][locale].trim(), `${key}.${locale}`).not.toBe('');
     }
+  });
+
+  it('words the settings window, the quiet answer note and the protected mark as drawn', () => {
+    expect(chatTranslations['Chat.settingsTitle'].de).toBe('Einstellungen für diesen Chat');
+    expect(chatTranslations['Chat.settings'].de).toBe('Einstellungen');
+    expect(chatTranslations['Chat.selectAll'].de).toBe('Alle wählen');
+    expect(chatTranslations['Chat.selectNone'].de).toBe('Alle abwählen');
+    expect(chatTranslations['Chat.askInNewChat'].de).toBe('In neuem Chat fragen');
+    expect(chatTranslations['Chat.noAnswerTitle'].de).toBe('Keine Antwort erhalten');
+    expect(chatTranslations['Chat.noAnswerReason'].de_informal).toBe('Deine Frage ist noch da.');
+    expect(chatTranslations['Chat.historyUnusableTitle'].de).toBe('Hier geht es nicht weiter');
+    expect(chatTranslations['Chat.protectedMark'].de).toBe('geschützt');
+    for (const gone of ['Chat.grants', 'Chat.grantsScope', 'Chat.grantsSaved', 'Chat.answerIncomplete', 'Chat.longChat', 'Chat.newConversation']) expect(chatTranslations[gone], gone).toBeUndefined();
   });
 
   it('names dictation in the words of the prototype (UCM-CHAT-39)', () => {

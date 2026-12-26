@@ -13,8 +13,8 @@ it('keeps the localized trigger label; the panel uses provider effort wording wi
   const i18n = i18next.createInstance();
   await i18n.init({ lng: 'de', resources, keySeparator: false, nsSeparator: false, interpolation: { escapeValue: false } });
   render(<I18nextProvider i18n={i18n}><ModelPicker entries={[{ id: 'a', label: 'Sonnet 4.5', provider: 'anthropic', level: 'balanced', efforts: ['high'] }]} selection={{ entry: 'a', effort: 'high' }} /></I18nextProvider>);
-  expect(screen.getByRole('button', { name: 'Sonnet · Sehr gründlich ▾' })).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Sonnet · Sehr gründlich ▾' }));
+  expect(screen.getByRole('button', { name: 'Sonnet 4.5 · Sehr gründlich ▾' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Sonnet 4.5 · Sehr gründlich ▾' }));
   expect(screen.getByText('Modell')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'High' })).toBeTruthy();
   expect(screen.queryByText('von Anthropic')).toBeNull();
