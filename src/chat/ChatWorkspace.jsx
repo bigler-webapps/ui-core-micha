@@ -227,6 +227,14 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
   const [pickerOpen, setPickerOpen] = useState(false);
   // Whether the open chat offers settings; the composer shows no settings button (and no footer row for it) until it does.
   const [grantsOffered, setGrantsOffered] = useState({ chatId: null, supported: false });
+  const grantsOfferedRef = useRef(grantsOffered);
+  // Update only when the answer changes what this chat shows: a late "no settings" must not render the host slots again.
+  const reportGrantsSupport = (chatId, supported) => {
+    const current = grantsOfferedRef.current;
+    if ((current.chatId === chatId && current.supported) === supported) return;
+    grantsOfferedRef.current = { chatId, supported };
+    setGrantsOffered(grantsOfferedRef.current);
+  };
   const [openedOnce, setOpenedOnce] = useState(false); // distinguishes a reconnect from the first connect
   const [dismissedComposerNotices, setDismissedComposerNotices] = useState(() => new Set());
 
@@ -1013,7 +1021,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
             <ChatThread sx={centerEmptyChat ? { flex: '0 1 auto', contain: 'layout' } : undefined} emptyContent={emptyContent} turns={turns} chat={chat} renderAnswerExtra={answerExtra} renderTurnError={renderTurnError} tool={tool} notice={noticeFor()} hasOlder={Boolean(olderCursor)} olderBusy={olderBusy} onLoadOlder={loadOlder} onRetry={retry} onAskInNewChat={hideChatNavigation ? undefined : askInNewChat} readOnly={isArchived} summary={summary} onNavigate={onNavigate} onSources={setSourcesTurn} />
             {isArchived ? <Stack direction="row" alignItems="center" gap={1} sx={{ p: 2 }}><Chip size="small" label={t('Chat.archived')} /><Button size="small" onClick={() => updateChat(chat, { archived: false })}>{t('Chat.restore')}</Button></Stack> : null}
             {renderComposerExtra ? <Box key={chat.id}>{renderComposerExtra({ chat })}</Box> : null}
-            {!isArchived ? <ChatComposer key={`composer-${chat.id}`} permissions={!hideChatPermissions && chat.id !== PENDING_ID ? <ChatGroupGrants key={String(chat.id)} chatId={chat.id} api={api} settingsLabel={settingsLabel} onSupportChange={(supported) => setGrantsOffered({ chatId: chat.id, supported })} renderExtra={renderSettingsExtra ? ({ close }) => renderSettingsExtra({ chat, close }) : undefined} /> : null} hasPermissions={grantsOffered.chatId === chat.id && grantsOffered.supported} onComposeStart={composeStart} context={renderComposerContext?.({ chat })}
+            {!isArchived ? <ChatComposer key={`composer-${chat.id}`} permissions={!hideChatPermissions && chat.id !== PENDING_ID ? <ChatGroupGrants key={String(chat.id)} chatId={chat.id} api={api} settingsLabel={settingsLabel} onSupportChange={(supported) => reportGrantsSupport(chat.id, supported)} renderExtra={renderSettingsExtra ? ({ close }) => renderSettingsExtra({ chat, close }) : undefined} /> : null} hasPermissions={grantsOffered.chatId === chat.id && grantsOffered.supported} onComposeStart={composeStart} context={renderComposerContext?.({ chat })}
               placeholder={composerPlaceholder} ariaLabel={composerAriaLabel}
               dictation={dictationStatus ? { ...dictationStatus, chatId: chat.id, ready: chat.id !== PENDING_ID, appName, transcribe: (blob, options) => api.transcribeDictation(chat.id, blob, options) } : undefined}
               notice={longChat && !dismissedComposerNotices.has(`${chat.id}:long-chat`) ? {

@@ -88,6 +88,18 @@ describe('ChatComposer draft ownership', () => {
     expect(input.value).toBe('');
   });
 
+  it('does not render the host slots again when a late answer says the chat has no settings', async () => {
+    const renderComposerContext = vi.fn(() => <span>Composer context</span>);
+    let answer;
+    const getGroupGrants = vi.fn(() => new Promise((resolve) => { answer = resolve; }));
+    render(<ChatWorkspace api={makeApi({ getGroupGrants })} wsUrl={(id) => `ws://test/${id}`} renderComposerContext={renderComposerContext} />);
+    await selectChat();
+    await waitFor(() => expect(getGroupGrants).toHaveBeenCalled());
+    const baseline = renderComposerContext.mock.calls.length;
+    await act(async () => { answer({ supported: false }); });
+    expect(renderComposerContext).toHaveBeenCalledTimes(baseline);
+  });
+
   it('keeps the draft when a send is refused by a closed socket', async () => {
     render(<ChatWorkspace api={makeApi()} wsUrl={(id) => `ws://test/${id}`} />);
     const socket = await selectChat();
