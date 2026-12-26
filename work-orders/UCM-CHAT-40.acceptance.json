@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "wo": "UCM-CHAT-40",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": {
+    "user": {}
+  },
+  "criteria": [
+    {
+      "id": "UCM-CHAT-40-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/chatTurnError.test.jsx",
+        "tests/chatThread.test.jsx",
+        "tests/chatProtectedDisplay.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-CHAT-40-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/chatCompactComposer.test.jsx",
+        "tests/chatGroupGrants.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-CHAT-40-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/chatModelName.test.js",
+        "tests/chatPicker.test.jsx",
+        "tests/chatPickerCompact.test.jsx",
+        "tests/chatDriverNames.test.jsx",
+        "tests/chatManagedFamilies.test.jsx",
+        "tests/chatLimitLinksSteps.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-CHAT-40-T4",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/chatWorkspace.test.jsx",
+        "tests/chatComposerDraft.test.jsx",
+        "tests/chatHostInput.test.jsx",
+        "tests/chatSendContext.test.jsx",
+        "tests/chatDictation.test.jsx",
+        "tests/chatPlainWindow.test.jsx",
+        "tests/chatTranslations.test.js",
+        "tests/externalAiConsentLayout.test.jsx",
+        "tests/externalAiConsentObjects.test.jsx"
+      ]
+    },
+    {
+      "id": "CHAT-V1",
+      "type": "V",
+      "actor": "user",
+      "state": "maana/gespraech",
+      "criterion": "genau eine Kopfzeile mit Chats, Titel, neuem Chat und Schliessen.",
+      "route": "/?fixture=chat-maana-gespraech#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "assistant-chat-prototype.html#maana/gespraech"
+    },
+    {
+      "id": "CHAT-V2",
+      "type": "V",
+      "actor": "user",
+      "state": "maana/gespraech",
+      "criterion": "das Eingabefeld ist ein Rahmen. Darin oben die freigegebene Stelle, dann der Text, unten Einstellungen, Modell, Mikrofon und Senden. Kein Zahnrad und keine Zahl daneben.",
+      "route": "/?fixture=chat-maana-gespraech#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "assistant-chat-prototype.html#maana/gespraech"
+    },
+    {
+      "id": "CHAT-V3",
+      "type": "V",
+      "actor": "user",
+      "state": "maana/gespraech",
+      "criterion": "das Modell steht überall mit Kurznamen, z. B. «Sonnet 5.5», nie mit der internen Kennung wie «claude-sonnet-5-5». Das gilt für den Knopf im Eingabefeld, die Modellauswahl und Hinweise, etwa zum aufgebrauchten Guthaben.",
+      "route": "/?fixture=chat-maana-gespraech#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "assistant-chat-prototype.html#maana/gespraech"
+    },
+    {
+      "id": "CHAT-V4",
+      "type": "V",
+      "actor": "user",
+      "state": "maana/gespraech",
+      "criterion": "geschützte Stellen erscheinen als graue Marke «geschützt» statt als [MASKED].",
+      "route": "/?fixture=chat-maana-gespraech#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "assistant-chat-prototype.html#maana/gespraech"
+    },
+    {
+      "id": "CHAT-V5",
+      "type": "V",
+      "actor": "user",
+      "state": "maana/verlauf",
+      "criterion": "ruhiger Hinweis mit Grund und «In neuem Chat fragen», kein «Erneut versuchen», keine rote Fläche.",
+      "route": "/?fixture=chat-maana-verlauf#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "assistant-chat-prototype.html#maana/verlauf"
+    },
+    {
+      "id": "CHAT-V6",
+      "type": "V",
+      "actor": "user",
+      "state": "maana/fehler",
+      "criterion": "gleiche Form mit rotem Zeichen und «Erneut versuchen».",
+      "route": "/?fixture=chat-maana-fehler#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "assistant-chat-prototype.html#maana/fehler"
+    },
+    {
+      "id": "CHAT-V7",
+      "type": "V",
+      "actor": "user",
+      "state": "maana/antwortet",
+      "criterion": "was gerade geschieht, steht im Verlauf. Stopp ersetzt Senden an derselben Stelle.",
+      "route": "/?fixture=chat-maana-antwortet#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "assistant-chat-prototype.html#maana/antwortet"
+    },
+    {
+      "id": "CHAT-V8",
+      "type": "V",
+      "actor": "user",
+      "state": "maana/leer",
+      "criterion": "ein kurzer Satz in der Mitte, das Eingabefeld unten.",
+      "route": "/?fixture=chat-maana-leer#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "assistant-chat-prototype.html#maana/leer"
+    },
+    {
+      "id": "CHAT-V9",
+      "type": "V",
+      "actor": "user",
+      "state": "maana/mehrere",
+      "criterion": "langer Titel und lange Namen werden gekürzt, weitere Stellen stehen als «+2». Nichts läuft über den Rand.",
+      "route": "/?fixture=chat-maana-mehrere#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "assistant-chat-prototype.html#maana/mehrere"
+    },
+    {
+      "id": "CHAT-V10",
+      "type": "V",
+      "actor": "user",
+      "state": "maana/einstellungen",
+      "criterion": "ein Fenster «Einstellungen für diesen Chat» mit Zugriff, Interviews und Projektweit. Gewähltes ist gefüllt mit Haken. Kopf und Knöpfe bleiben beim Scrollen stehen.",
+      "route": "/?fixture=chat-maana-einstellungen#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "assistant-chat-prototype.html#maana/einstellungen"
+    },
+    {
+      "id": "CHAT-V11",
+      "type": "V",
+      "actor": "user",
+      "state": "maana/auswahl",
+      "criterion": "bei «Auswahl» erscheint die Liste mit Suche und Zähler. Ist etwas nicht wählbar, steht der Grund lesbar darunter.",
+      "route": "/?fixture=chat-maana-auswahl#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "assistant-chat-prototype.html#maana/auswahl"
+    },
+    {
+      "id": "CHAT-V12",
+      "type": "V",
+      "actor": "user",
+      "state": "cinevia/gespraech",
+      "criterion": "als ganze Seite steht am Desktop die Chatliste links, Verlauf und Eingabe sind mittig und gleich breit. Am Handy öffnet das Menü die Liste. Dunkles Design ist gut lesbar.",
+      "route": "/?fixture=chat-cinevia-gespraech#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "assistant-chat-prototype.html#cinevia/gespraech"
+    },
+    {
+      "id": "CHAT-V13",
+      "type": "V",
+      "actor": "user",
+      "state": "jg/gespraech",
+      "criterion": "ohne Chatliste, Modell und Einstellungen bleibt eine einzige Eingabezeile, kein leerer Kopf und keine leere Zeile.",
+      "route": "/?fixture=chat-jg-gespraech#chat-surface",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "assistant-chat-prototype.html#jg/gespraech"
+    }
+  ]
+}
