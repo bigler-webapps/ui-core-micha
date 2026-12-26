@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "wo": "UCM-PWA-2",
+  "criteria": [
+    {"id": "UCM-PWA-2-T1", "type": "T", "scope": "frontend", "select": ["tests/AuthContext.test.jsx"]}
+  ]
+}
