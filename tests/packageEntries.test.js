@@ -155,7 +155,7 @@ describe('package sub-path entries', () => {
   it('exports the exact public names from each sub-path entry', async () => {
     const entries = [
       ['../src/entries/charts', ['ActivityOverview', 'BarChart', 'CHARTS_KIT_SX_REGISTRY', 'ChartFrame', 'LineChart', 'ScatterChart', 'ScatterReferenceCurve', 'ScatterReferenceLine', 'TimeSeriesChart', 'scaleBubbleRadius']],
-      ['../src/entries/chat', ['CHAT_KIT_SX_REGISTRY', 'ChatComposer', 'ChatGroupGrants', 'ChatList', 'ChatThread', 'ChatWorkspace', 'createChatApi', 'defaultChatApi', 'ModelPicker', 'useChatSocket']],
+      ['../src/entries/chat', ['CHAT_KIT_SX_REGISTRY', 'ChatComposer', 'ChatGroupGrants', 'ChatList', 'ChatThread', 'ChatWorkspace', 'chatModelName', 'createChatApi', 'defaultChatApi', 'ModelPicker', 'useChatSocket']],
       ['../src/entries/markdown', ['MarkdownReply']],
       ['../src/entries/offline', [
         'NETWORK_GAP_MS', 'NeedsNetwork', 'OFFLINE_KIT_SX_REGISTRY','OfflineBar', 'OfflineButton', 'OfflineNeedCard', 'OfflineNotice', 'OfflineReconnectNotice', 'OfflineWindow',
