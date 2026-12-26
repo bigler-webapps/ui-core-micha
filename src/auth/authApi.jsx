@@ -1,6 +1,7 @@
 import apiClient from './apiClient';
 import { HEADLESS_BASE, USERS_BASE, ACCESS_CODES_BASE } from './authConfig';
 import { normaliseApiError } from '../utils/auth-errors'; // Beachte den Pfad zu deiner errors.js
+import { sendPendingSignOut } from './pendingSignOut';
 
 // --- Internal Helper for CSRF ---
 function getCsrfToken() {
@@ -81,17 +82,25 @@ export async function fetchHeadlessSession() {
   return res.data;
 }
 
+/**
+ * Ends the server session. Always resolves, with the outcome:
+ * - `'confirmed'`: the server ended the session or said there is none (success, 401, 404, 410),
+ * - `'not_reached'`: no response, or a server error (status 500 and above),
+ * - `'refused'`: the server answered with another status.
+ */
 export async function logoutSession() {
-  try {
-    const headers = {};
-    const token = getCsrfToken();
-    if (token) headers['X-CSRFToken'] = token;
+  const headers = {};
+  const token = getCsrfToken();
+  if (token) headers['X-CSRFToken'] = token;
 
+  try {
     await apiClient.delete(`${HEADLESS_BASE}/auth/session`, { headers });
+    return 'confirmed';
   } catch (error) {
-    // 401/404 beim Logout ignorieren wir
-    if (error.response && [401, 404, 410].includes(error.response.status)) return;
-    console.error('Logout error:', error);
+    const status = error?.response?.status;
+    if (!status || status >= 500) return 'not_reached';
+    if ([401, 404, 410].includes(status)) return 'confirmed';
+    return 'refused';
   }
 }
 
@@ -100,6 +109,8 @@ export async function logoutSession() {
 // -----------------------------
 
 export async function loginWithPassword(email, password) {
+  // A sign-out that never reached the server goes first, so it cannot end the session opened now.
+  const signOutPending = (await sendPendingSignOut()) === 'pending';
   try {
     await apiClient.post(`${HEADLESS_BASE}/auth/login`, { email, password });
     // Nach erfolgreichem Login User holen
@@ -119,6 +130,8 @@ export async function loginWithPassword(email, password) {
     
     // 409 = Already logged in
     if (status === 409) {
+        // While the old sign-out is unconfirmed the current session is the one to be ended: never hand it back.
+        if (signOutPending) throw normaliseApiError(error, 'Auth.LOGIN_FAILED');
         try {
           const user = await fetchCurrentUser();
           return { user, needsMfa: false };
@@ -563,6 +576,7 @@ export async function fetchRecoverySessionToken() {
 }
 
 export async function loginWithRecoveryPassword(email, password, token) {
+  await sendPendingSignOut();
   try {
     // S50 (django-core-micha >=2.13.1): token wird im POST-Body übergeben,
     // nicht mehr als URL-Path-Segment. Vermeidet Token-Leak in Referer-Headern,

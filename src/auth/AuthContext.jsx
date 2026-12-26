@@ -19,6 +19,12 @@ import {
   logoutSession,
 } from './authApi';
 import { ReauthModal } from './ReauthModal';
+import {
+  clearPendingSignOut,
+  hasPendingSignOut,
+  markPendingSignOut,
+  sendPendingSignOut,
+} from './pendingSignOut';
 
 export const AuthContext = createContext(null);
 
@@ -53,6 +59,12 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
   const [bootstrapExtensions, setBootstrapExtensions] = useState({});
 
   const consumeBootstrapNotificationSeed = useCallback(() => {
+    setNotificationSeed(null);
+  }, []);
+
+  // Bootstrap data belongs to the person it was loaded for; drop it when the session changes hands.
+  const clearBootstrapData = useCallback(() => {
+    setBootstrapExtensions({});
     setNotificationSeed(null);
   }, []);
 
@@ -138,6 +150,20 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
     };
 
     const initAuth = async () => {
+      // A sign-out that never reached the server goes first; until it is confirmed nobody is signed in.
+      if (hasPendingSignOut()) {
+        // Removing the saved data needs no network and may have been cut off by closing the browser.
+        await reportOfflineAccountEnded();
+        const result = await sendPendingSignOut();
+        if (!isMounted) return;
+        if (result === 'pending') {
+          clearBootstrapData();
+          setUser(null);
+          setLoading(false);
+          return;
+        }
+      }
+
       if (!bootstrap) {
         await initSeparateAuth();
         return;
@@ -175,24 +201,60 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
     return () => { isMounted = false; };
   }, [bootstrap]);
 
-  // Bootstrap data belongs to the person it was loaded for; drop it when the session changes hands.
-  const clearBootstrapData = () => {
-    setBootstrapExtensions({});
-    setNotificationSeed(null);
-  };
+  // Lets the offline queue ask the server who is signed in before it sends. It only touches `user` to sign the
+  // window out while a sign-out is pending.
+  useEffect(() => {
+    let isMounted = true;
+    const unregister = registerOfflineSessionProbe(async () => {
+      try {
+        if (hasPendingSignOut()) {
+          await reportOfflineAccountEnded();
+          const result = await sendPendingSignOut();
+          if (result !== 'none' && isMounted) {
+            clearBootstrapData();
+            setUser(null);
+          }
+          // The account stays unconfirmed (the probe rejects) until the pending sign-out has reached the server.
+          if (result === 'pending') throw new Error('Sign-out pending');
+        }
+        const data = await fetchCurrentUser();
+        // A sign-out may have become pending while the request ran: that person must not be reported.
+        if (hasPendingSignOut()) throw new Error('Sign-out pending');
+        if (data?.id != null) await reportOfflineAccount(data.id);
+      } catch (err) {
+        if (isSessionRefusal(err)) await reportOfflineAccountEnded();
+        else throw err;
+      }
+    });
+    return () => {
+      isMounted = false;
+      unregister?.();
+    };
+  }, [clearBootstrapData]);
 
-  // Lets the offline queue ask the server who is signed in before it sends, without touching `user`.
-  useEffect(() => registerOfflineSessionProbe(async () => {
-    try {
-      const data = await fetchCurrentUser();
-      if (data?.id != null) await reportOfflineAccount(data.id);
-    } catch (err) {
-      if (isSessionRefusal(err)) await reportOfflineAccountEnded();
-      else throw err;
-    }
-  }), []);
+  // The network returns while the app is open: send a pending sign-out, and show nobody as signed in.
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    let isMounted = true;
+    const onOnline = async () => {
+      if (!hasPendingSignOut()) return;
+      await reportOfflineAccountEnded();
+      const result = await sendPendingSignOut();
+      // "none": a new sign-in removed the mark meanwhile; that session stays.
+      if (result === 'none' || !isMounted) return;
+      clearBootstrapData();
+      setUser(null);
+    };
+    window.addEventListener('online', onOnline);
+    return () => {
+      isMounted = false;
+      window.removeEventListener('online', onOnline);
+    };
+  }, [clearBootstrapData]);
 
   const login = (userData) => {
+    // A new sign-in must never be ended by an older, still pending sign-out.
+    clearPendingSignOut();
     const mapped = mapUserFromApi(userData);
     if (user && mapped.id !== user.id) clearBootstrapData();
     // Another person signing in removes what the previous one left on the device.
@@ -204,7 +266,18 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
   };
 
   const refreshUser = async () => {
+    if (hasPendingSignOut()) {
+      await reportOfflineAccountEnded();
+      // "none": a new sign-in removed the mark meanwhile; that session is read below.
+      if ((await sendPendingSignOut()) !== 'none') {
+        clearBootstrapData();
+        setUser(null);
+        return;
+      }
+    }
     const data = await fetchCurrentUser();
+    // A sign-out may have become pending while the request ran: that person must not be restored.
+    if (hasPendingSignOut()) return;
     if (data) {
       setUser(mapUserFromApi(data));
       if (data.id != null) reportOfflineAccount(data.id);
@@ -214,9 +287,14 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
   const logout = async () => {
     // Starts at once and needs no network; the sign-out request runs beside it.
     const dataRemoved = reportOfflineAccountEnded();
+    // The mark is set before the request so that closing the browser meanwhile cannot lose the sign-out.
+    const markId = markPendingSignOut();
     try {
-      await logoutSession();
+      // Only "not reached" (no answer, server error) keeps the mark, so the next contact sends it again;
+      // with any other answer the sign-out is over, as before.
+      if ((await logoutSession()) !== 'not_reached') clearPendingSignOut(markId);
     } catch (error) {
+      // `logoutSession` always resolves; should it ever throw, the mark stays and the person is signed out.
       // eslint-disable-next-line no-console
       console.error('Error during logout:', error);
     } finally {

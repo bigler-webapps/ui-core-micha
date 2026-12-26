@@ -1,19 +1,28 @@
 // @vitest-environment jsdom
 import React, { useContext } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 
 const apiClient = vi.hoisted(() => ({
   ensureCsrfToken: vi.fn().mockResolvedValue(undefined),
+  default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
 }));
 const authApi = vi.hoisted(() => ({
   fetchAuthMethods: vi.fn().mockResolvedValue({}),
   fetchCurrentUser: vi.fn(),
+  fetchBootstrap: vi.fn(),
   logoutSession: vi.fn(),
+}));
+const sessionHook = vi.hoisted(() => ({
+  isSessionRefusal: vi.fn((err) => [401, 403].includes(err?.response?.status)),
+  registerOfflineSessionProbe: vi.fn(() => () => {}),
+  reportOfflineAccount: vi.fn(() => Promise.resolve()),
+  reportOfflineAccountEnded: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock('../src/auth/apiClient', () => apiClient);
 vi.mock('../src/auth/authApi', () => authApi);
+vi.mock('../src/offline/data/sessionHook', () => sessionHook);
 vi.mock('../src/auth/ReauthModal', () => ({ ReauthModal: () => null }));
 
 import { AuthContext, AuthProvider } from '../src/auth/AuthContext';
@@ -125,5 +134,382 @@ describe('AuthContext', () => {
     resolveMethods({ password_login: false });
     await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('false'));
     expect(screen.getByTestId('first-name').textContent).toBe('');
+  });
+
+  describe('pending sign-out', () => {
+    const MARK_KEY = 'ucm-auth-signout-pending';
+    let probe;
+
+    function Actions() {
+      const { user, loading, logout, login, refreshUser } = useContext(AuthContext);
+      return (
+        <div>
+          <span data-testid="first-name">{user?.first_name || ''}</span>
+          <span data-testid="loading">{String(loading)}</span>
+          <button type="button" onClick={() => logout()}>logout</button>
+          <button type="button" onClick={() => login({ id: 2, first_name: 'Linus' })}>login</button>
+          <button type="button" onClick={() => refreshUser()}>refresh</button>
+        </div>
+      );
+    }
+
+    const httpError = (status) => Object.assign(new Error(`HTTP ${status}`), {
+      response: status ? { status } : undefined,
+    });
+    const flush = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    const firstName = () => screen.getByTestId('first-name').textContent;
+    const mark = () => window.localStorage.getItem(MARK_KEY);
+    function deferred() {
+      let resolve;
+      const promise = new Promise((res) => { resolve = res; });
+      return { promise, resolve };
+    }
+
+    beforeEach(() => {
+      window.localStorage.clear();
+      probe = undefined;
+      apiClient.ensureCsrfToken.mockReset().mockResolvedValue(undefined);
+      apiClient.default.get.mockReset();
+      apiClient.default.post.mockReset();
+      apiClient.default.delete.mockReset();
+      authApi.fetchAuthMethods.mockReset().mockResolvedValue({});
+      authApi.fetchCurrentUser.mockReset().mockRejectedValue(new Error('Unauthenticated'));
+      authApi.fetchBootstrap.mockReset();
+      authApi.logoutSession.mockReset().mockResolvedValue('confirmed');
+      sessionHook.reportOfflineAccount.mockReset().mockResolvedValue(undefined);
+      sessionHook.reportOfflineAccountEnded.mockReset().mockResolvedValue(undefined);
+      sessionHook.registerOfflineSessionProbe.mockReset().mockImplementation((fn) => {
+        probe = fn;
+        return () => {};
+      });
+    });
+
+    async function signedIn() {
+      authApi.fetchCurrentUser.mockResolvedValue({ id: 1, first_name: 'Ada' });
+      render(<AuthProvider><Actions /></AuthProvider>);
+      await waitFor(() => expect(firstName()).toBe('Ada'));
+    }
+
+    async function signedInThenLogout() {
+      await signedIn();
+      screen.getByRole('button', { name: 'logout' }).click();
+      await waitFor(() => expect(firstName()).toBe(''));
+    }
+
+    it.each([
+      [401, 'confirmed'],
+      [404, 'confirmed'],
+      [410, 'confirmed'],
+      [500, 'not_reached'],
+      [503, 'not_reached'],
+      [0, 'not_reached'],
+      [403, 'refused'],
+    ])('logoutSession resolves with the outcome for status %i', async (status, outcome) => {
+      const { logoutSession } = await vi.importActual('../src/auth/authApi');
+      apiClient.default.delete.mockRejectedValue(httpError(status));
+      await expect(logoutSession()).resolves.toBe(outcome);
+    });
+
+    it('logoutSession resolves "confirmed" on success', async () => {
+      const { logoutSession } = await vi.importActual('../src/auth/authApi');
+      apiClient.default.delete.mockResolvedValue({ status: 204 });
+      await expect(logoutSession()).resolves.toBe('confirmed');
+    });
+
+    it('leaves a mark without personal data when the sign-out gets no answer, and none when it succeeds', async () => {
+      authApi.logoutSession.mockResolvedValueOnce('not_reached');
+      await signedInThenLogout();
+      expect(mark()).toMatch(/^[a-z0-9-]+$/);
+      expect(mark()).not.toMatch(/Ada/);
+
+      cleanup();
+      window.localStorage.clear();
+      await signedInThenLogout();
+      expect(authApi.logoutSession).toHaveBeenCalledTimes(2);
+      expect(mark()).toBeNull();
+    });
+
+    it.each([
+      ['not_reached', true],
+      ['refused', false],
+      ['confirmed', false],
+    ])('after a sign-out answered "%s" the mark stands: %s', async (outcome, stands) => {
+      authApi.logoutSession.mockResolvedValueOnce(outcome);
+      await signedInThenLogout();
+      expect(mark() !== null).toBe(stands);
+    });
+
+    it('has the mark set while the sign-out request is still pending', async () => {
+      const request = deferred();
+      authApi.logoutSession.mockReturnValueOnce(request.promise);
+      await signedIn();
+      screen.getByRole('button', { name: 'logout' }).click();
+
+      await waitFor(() => expect(mark()).not.toBeNull());
+      request.resolve('confirmed');
+      await waitFor(() => expect(mark()).toBeNull());
+    });
+
+    it('sends the pending sign-out after a reload, reports the saved data first, and reads the user afterwards', async () => {
+      window.localStorage.setItem(MARK_KEY, 'earlier');
+      const order = [];
+      sessionHook.reportOfflineAccountEnded.mockImplementation(async () => { order.push('ended'); });
+      authApi.logoutSession.mockImplementation(async () => {
+        order.push('logout');
+        return 'confirmed';
+      });
+      authApi.fetchCurrentUser.mockImplementation(async () => {
+        order.push('current-user');
+        return { id: 1, first_name: 'Ada' };
+      });
+
+      render(<AuthProvider><Actions /></AuthProvider>);
+
+      await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('false'));
+      expect(order.slice(0, 3)).toEqual(['ended', 'logout', 'current-user']);
+      expect(mark()).toBeNull();
+    });
+
+    it('reads bootstrap data only after the sign-out was confirmed', async () => {
+      window.localStorage.setItem(MARK_KEY, 'earlier');
+      const request = deferred();
+      authApi.logoutSession.mockReturnValueOnce(request.promise);
+      authApi.fetchBootstrap.mockResolvedValue({ user: { id: 1, first_name: 'Ada' }, extensions: {} });
+
+      render(<AuthProvider bootstrap><Actions /></AuthProvider>);
+
+      await waitFor(() => expect(authApi.logoutSession).toHaveBeenCalledTimes(1));
+      await flush();
+      expect(authApi.fetchBootstrap).not.toHaveBeenCalled();
+
+      request.resolve('confirmed');
+      await waitFor(() => expect(firstName()).toBe('Ada'));
+      expect(authApi.fetchBootstrap).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps nobody signed in while the retry fails, and sends again when the network returns', async () => {
+      window.localStorage.setItem(MARK_KEY, 'earlier');
+      authApi.logoutSession.mockResolvedValueOnce('not_reached');
+      authApi.fetchCurrentUser.mockResolvedValue({ id: 1, first_name: 'Ada' });
+
+      render(<AuthProvider><Actions /></AuthProvider>);
+
+      await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('false'));
+      expect(firstName()).toBe('');
+      expect(authApi.fetchCurrentUser).not.toHaveBeenCalled();
+      expect(mark()).toBe('earlier');
+
+      window.dispatchEvent(new Event('online'));
+      await waitFor(() => expect(mark()).toBeNull());
+      expect(authApi.logoutSession).toHaveBeenCalledTimes(2);
+      expect(firstName()).toBe('');
+    });
+
+    it('clears a signed-in user and reports the saved data as ended when the network returns', async () => {
+      await signedIn();
+      sessionHook.reportOfflineAccountEnded.mockClear();
+      window.localStorage.setItem(MARK_KEY, 'other-window');
+
+      window.dispatchEvent(new Event('online'));
+
+      await waitFor(() => expect(firstName()).toBe(''));
+      expect(sessionHook.reportOfflineAccountEnded).toHaveBeenCalled();
+      expect(authApi.logoutSession).toHaveBeenCalledTimes(1);
+      expect(mark()).toBeNull();
+    });
+
+    it('does not wipe a session opened while the pending send is in flight', async () => {
+      window.localStorage.setItem(MARK_KEY, 'earlier');
+      authApi.logoutSession.mockResolvedValueOnce('not_reached');
+      render(<AuthProvider><Actions /></AuthProvider>);
+      await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('false'));
+
+      const request = deferred();
+      authApi.logoutSession.mockReturnValueOnce(request.promise);
+      window.dispatchEvent(new Event('online'));
+      await waitFor(() => expect(authApi.logoutSession).toHaveBeenCalledTimes(2));
+
+      screen.getByRole('button', { name: 'login' }).click();
+      await waitFor(() => expect(firstName()).toBe('Linus'));
+      expect(mark()).toBeNull();
+      sessionHook.reportOfflineAccountEnded.mockClear();
+
+      request.resolve('confirmed');
+      await flush();
+      expect(firstName()).toBe('Linus');
+      expect(sessionHook.reportOfflineAccountEnded).not.toHaveBeenCalled();
+      expect(authApi.logoutSession).toHaveBeenCalledTimes(2);
+    });
+
+    it('removes the mark on a new sign-in so it never ends the newer session', async () => {
+      window.localStorage.setItem(MARK_KEY, 'earlier');
+      authApi.logoutSession.mockResolvedValue('not_reached');
+
+      render(<AuthProvider><Actions /></AuthProvider>);
+      await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('false'));
+
+      screen.getByRole('button', { name: 'login' }).click();
+      await waitFor(() => expect(firstName()).toBe('Linus'));
+      expect(mark()).toBeNull();
+
+      authApi.logoutSession.mockClear();
+      window.dispatchEvent(new Event('online'));
+      await flush();
+      expect(authApi.logoutSession).not.toHaveBeenCalled();
+      expect(firstName()).toBe('Linus');
+    });
+
+    it('does not let the answer of an older sign-out clear the mark of a newer one', async () => {
+      const older = deferred();
+      authApi.logoutSession.mockReturnValueOnce(older.promise).mockResolvedValueOnce('not_reached');
+      await signedIn();
+
+      screen.getByRole('button', { name: 'logout' }).click();
+      await waitFor(() => expect(mark()).not.toBeNull());
+      const olderMark = mark();
+
+      screen.getByRole('button', { name: 'logout' }).click();
+      await waitFor(() => expect(authApi.logoutSession).toHaveBeenCalledTimes(2));
+      await flush();
+      const newerMark = mark();
+      expect(newerMark).not.toBeNull();
+      expect(newerMark).not.toBe(olderMark);
+
+      older.resolve('confirmed');
+      await flush();
+      expect(mark()).toBe(newerMark);
+    });
+
+    it('keeps the sign-out pending for the page lifetime when the storage cannot be written', async () => {
+      const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('QuotaExceededError');
+      });
+      try {
+        authApi.logoutSession.mockResolvedValueOnce('not_reached');
+        await signedInThenLogout();
+        expect(mark()).toBeNull();
+
+        window.dispatchEvent(new Event('online'));
+        await waitFor(() => expect(authApi.logoutSession).toHaveBeenCalledTimes(2));
+        await flush();
+
+        // Confirmed: the memory value is reset too, so nothing is sent again.
+        window.dispatchEvent(new Event('online'));
+        await flush();
+        expect(authApi.logoutSession).toHaveBeenCalledTimes(2);
+      } finally {
+        setItem.mockRestore();
+      }
+    });
+
+    describe('offline session probe', () => {
+      it('rejects and reads nobody while the sign-out stays pending', async () => {
+        await signedIn();
+        window.localStorage.setItem(MARK_KEY, 'earlier');
+        authApi.logoutSession.mockResolvedValueOnce('not_reached');
+        authApi.fetchCurrentUser.mockClear();
+        sessionHook.reportOfflineAccountEnded.mockClear();
+
+        await expect(probe()).rejects.toThrow('Sign-out pending');
+        expect(authApi.fetchCurrentUser).not.toHaveBeenCalled();
+        expect(sessionHook.reportOfflineAccountEnded).toHaveBeenCalled();
+        await waitFor(() => expect(firstName()).toBe(''));
+      });
+
+      it('sends the pending sign-out before it reads the current user', async () => {
+        await signedIn();
+        window.localStorage.setItem(MARK_KEY, 'earlier');
+        const order = [];
+        authApi.logoutSession.mockImplementation(async () => {
+          order.push('logout');
+          return 'confirmed';
+        });
+        authApi.fetchCurrentUser.mockImplementation(async () => {
+          order.push('current-user');
+          return { id: 1, first_name: 'Ada' };
+        });
+
+        await probe();
+        expect(order).toEqual(['logout', 'current-user']);
+      });
+
+      it('does not report a user when a sign-out became pending meanwhile', async () => {
+        await signedIn();
+        sessionHook.reportOfflineAccount.mockClear();
+        authApi.fetchCurrentUser.mockImplementation(async () => {
+          window.localStorage.setItem(MARK_KEY, 'newer');
+          return { id: 1, first_name: 'Ada' };
+        });
+
+        await expect(probe()).rejects.toThrow('Sign-out pending');
+        expect(sessionHook.reportOfflineAccount).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('refreshUser', () => {
+      it('signs the window out and reads no user while the sign-out stays pending', async () => {
+        await signedIn();
+        window.localStorage.setItem(MARK_KEY, 'earlier');
+        authApi.logoutSession.mockResolvedValueOnce('not_reached');
+        authApi.fetchCurrentUser.mockClear();
+        sessionHook.reportOfflineAccountEnded.mockClear();
+
+        screen.getByRole('button', { name: 'refresh' }).click();
+
+        await waitFor(() => expect(firstName()).toBe(''));
+        expect(authApi.fetchCurrentUser).not.toHaveBeenCalled();
+        expect(sessionHook.reportOfflineAccountEnded).toHaveBeenCalled();
+        expect(mark()).toBe('earlier');
+      });
+
+      it('does not restore a user when a sign-out became pending while it was read', async () => {
+        await signedIn();
+        const request = deferred();
+        authApi.fetchCurrentUser.mockReturnValueOnce(request.promise);
+
+        screen.getByRole('button', { name: 'refresh' }).click();
+        await waitFor(() => expect(authApi.fetchCurrentUser).toHaveBeenCalledTimes(2));
+        window.localStorage.setItem(MARK_KEY, 'newer');
+        request.resolve({ id: 1, first_name: 'Grace' });
+        await flush();
+
+        expect(firstName()).toBe('Ada');
+      });
+    });
+
+    describe('sign-in entry points', () => {
+      it('does not hand back the current user on 409 while the sign-out stays pending', async () => {
+        const { loginWithPassword } = await vi.importActual('../src/auth/authApi');
+        window.localStorage.setItem(MARK_KEY, 'earlier');
+        authApi.logoutSession.mockResolvedValueOnce('not_reached');
+        apiClient.default.post.mockRejectedValue(httpError(409));
+        apiClient.default.get.mockResolvedValue({ data: { id: 1 } });
+
+        await expect(loginWithPassword('a@example.org', 'secret')).rejects.toBeTruthy();
+        expect(apiClient.default.get).not.toHaveBeenCalled();
+      });
+
+      it('sends the pending sign-out first and then answers 409 as before', async () => {
+        const { loginWithPassword } = await vi.importActual('../src/auth/authApi');
+        window.localStorage.setItem(MARK_KEY, 'earlier');
+        apiClient.default.post.mockRejectedValue(httpError(409));
+        apiClient.default.get.mockResolvedValue({ data: { id: 1 } });
+
+        await expect(loginWithPassword('a@example.org', 'secret'))
+          .resolves.toEqual({ user: { id: 1 }, needsMfa: false });
+        expect(authApi.logoutSession).toHaveBeenCalledTimes(1);
+        expect(mark()).toBeNull();
+      });
+
+      it('does not redirect to a social provider while the sign-out stays pending', async () => {
+        const { startSocialLogin } = await vi.importActual('../src/utils/authService');
+        window.localStorage.setItem(MARK_KEY, 'earlier');
+        authApi.logoutSession.mockResolvedValueOnce('not_reached');
+
+        await expect(startSocialLogin('google')).rejects.toBeTruthy();
+        expect(document.querySelector('form')).toBeNull();
+        expect(apiClient.default.get).not.toHaveBeenCalled();
+      });
+    });
   });
 });

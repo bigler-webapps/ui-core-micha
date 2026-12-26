@@ -1,5 +1,20 @@
 # Changelog
 
+## 5.20.0 - 2026-12-26
+
+A sign-out without a network ends the server session at the next contact, and nobody is signed in by it.
+
+- When the sign-out request gets no answer or a server error (status 500 and above), the shared `AuthProvider` leaves a mark in `localStorage` (`ucm-auth-signout-pending`, a random identity, no personal data). It survives a reload and closing the browser. With any other answer the sign-out is over and no mark stays. A sign-out with a network behaves as before.
+- While the mark stands, the app removes the saved offline data, sends the sign-out first, before the current user or the bootstrap data is read, and shows nobody as signed in until the server confirmed it (success, or "no session": 401, 404, 410). The offline session probe and `refreshUser` do the same (`refreshUser` signs the window out and reads no user; neither restores or reports a user when a sign-out became pending while it was read). A pending sign-out is also sent when the network returns while the app is open.
+- An answer to an older sign-out never clears the mark of a newer one. A window signs itself out only when its send was confirmed or is still pending, never when a new sign-in removed the mark meanwhile.
+- A successful new sign-in through `login` removes the mark, so it never ends a session opened afterwards. Without usable browser storage, or when it cannot be written, the mark lives in memory until the page is reloaded.
+- The sign-in entry points `loginWithPassword`, `loginWithRecoveryPassword` and `loginWithPasskey` send a pending sign-out before their first request (not in the MFA step). If it stays pending, password and passkey sign-in continue, but the 409 "already signed in" answer of `loginWithPassword` fails instead of returning the current user, and `startSocialLogin` fails instead of redirecting. Without a mark nothing changes.
+- Known limit: until the device reaches the server the session still exists there.
+
+For consuming apps:
+
+- `logoutSession` still always resolves (it never rejects) and now returns the outcome: `'confirmed'` (success, 401, 404, 410), `'not_reached'` (no response, or status 500 and above) or `'refused'` (another status). An app that calls it directly keeps working and may read the outcome; only the shared `AuthProvider` keeps the mark. No new export, no server change; each app adopts this with its own pin bump.
+
 ## 5.19.0 - 2026-12-26
 
 One calm chat look in every app: one header, one input frame, short model names, a readable settings window, quiet failures.

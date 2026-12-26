@@ -14,6 +14,7 @@ import {
 import { normaliseApiError } from '../utils/auth-errors';
 import apiClient from '../auth/apiClient';
 import { rememberProvider } from '../auth/providerReturn';
+import { sendPendingSignOut } from '../auth/pendingSignOut';
 import { HEADLESS_BASE } from '../auth/authConfig'; 
 
 // HILFSFUNKTION: Entpackt die Optionen, falls sie in 'publicKey' stecken
@@ -60,7 +61,10 @@ export async function registerPasskey(name = 'Passkey') {
 
 export async function loginWithPasskey() {
     ensureWebAuthnSupport();
-    
+
+    // A sign-out that never reached the server goes first, so it cannot end the session opened now.
+    await sendPendingSignOut();
+
     // 1. Get Challenge
     const requestOptions = await getPasskeyLoginOptions();
     
@@ -172,6 +176,14 @@ export async function startSocialLogin(provider, options = {}) {
     throw normaliseApiError(
       new Error('Auth.SOCIAL_LOGIN_NOT_IN_BROWSER'), 
       'Auth.SOCIAL_LOGIN_NOT_IN_BROWSER'
+    );
+  }
+
+  // The page is left for the provider: after the return a still pending sign-out would end the new session.
+  if ((await sendPendingSignOut()) === 'pending') {
+    throw normaliseApiError(
+      new Error('Auth.SOCIAL_LOGIN_FAILED'),
+      'Auth.SOCIAL_LOGIN_FAILED',
     );
   }
 

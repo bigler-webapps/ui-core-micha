@@ -601,12 +601,16 @@ describe('F07 the shared sign-in', () => {
     authApi.fetchAuthMethods.mockResolvedValue({});
     authApi.fetchCurrentUser.mockResolvedValue({ id: 1, first_name: 'Ada' });
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    // A sign-out that could not be sent leaves a mark in the storage; no test may inherit it.
+    localStorage.clear();
+    authApi.logoutSession.mockReset().mockResolvedValue('confirmed');
   });
+  afterEach(() => localStorage.clear());
 
   it('removes everything at sign-out, also when the sign-out request cannot be sent', async () => {
     const win = await loadWindow({ account: '1' });
     await win.saveContent('x', 1);
-    authApi.logoutSession.mockRejectedValue(failure());
+    authApi.logoutSession.mockResolvedValue('not_reached');
     const actions = await renderSignIn();
     await waitFor(() => expect(screen.getByTestId('state').textContent).toBe('user:1'));
     await act(async () => { await actions.logout(); });
