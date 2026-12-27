@@ -6,7 +6,7 @@ import {
 import { errorCode, errorStatus } from '../src/billing/errors';
 import { formatCount, formatDate, formatMoney } from '../src/billing/format';
 import {
-  PERIOD_END, TRIAL_END, cancelScheduledMe, endedMe, httpError, meFixture, noOffersMe, privilegedMe,
+  PERIOD_END, TRIAL_END, cancelScheduledMe, endedMe, failedRenewalMe, httpError, meFixture, noOffersMe, privilegedMe,
   refundedMe, trialActiveMe, trialUsedMe,
 } from './billingTestKit';
 
@@ -51,6 +51,34 @@ describe('billing state selectors', () => {
     expect(subscriptionBlocksPurchase(me)).toBe(true);
     expect(subscriptionOf(cancelScheduledMe()).status).toBe('cancel_scheduled');
     expect(subscriptionBlocksPurchase(cancelScheduledMe())).toBe(true);
+  });
+
+  it('marks a failed renewal only by renewal_failed_at and tells whether the access runs or is over', () => {
+    const now = new Date('2026-12-27T12:00:00Z');
+    const failed = (fields) => subscriptionOf(failedRenewalMe(fields), now);
+
+    expect(failed({ access_until: '2026-12-30T00:00:00Z' })).toMatchObject({
+      renewalFailed: true, accessAhead: true, accessOver: false, periodAhead: false,
+    });
+    expect(failed({ access_until: '2026-12-26T00:00:00Z' })).toMatchObject({ renewalFailed: true, accessAhead: false, accessOver: true });
+    expect(failed({ access_until: null })).toMatchObject({ renewalFailed: true, accessOver: false, accessUntil: null });
+    // A past period end alone is a healthy renewal that is still being collected.
+    expect(failed({ renewal_failed_at: null })).toMatchObject({ renewalFailed: false, accessOver: false, periodAhead: false });
+    expect(subscriptionOf(cancelScheduledMe(), now)).toMatchObject({ renewalFailed: false, periodAhead: true });
+    // A core without the two values.
+    const plain = purchase(1, 'active');
+    expect(subscriptionOf(meFixture({ purchases: [plain] }), now)).toMatchObject({ renewalFailed: false, accessUntil: null, accessOver: false });
+    expect(subscriptionBlocksPurchase(failedRenewalMe({ access_until: '2026-12-26T00:00:00Z' }))).toBe(true);
+  });
+
+  it('does not count a cancel_scheduled purchase with renewal_failed_at as a failed renewal', () => {
+    const now = new Date('2026-12-27T12:00:00Z');
+    const cancelled = cancelScheduledMe();
+    cancelled.purchases = [{ ...cancelled.purchases[0], renewal_failed_at: '2026-11-03T01:00:00Z', access_until: PERIOD_END }];
+
+    expect(subscriptionOf(cancelled, now)).toMatchObject({
+      status: 'cancel_scheduled', renewalFailed: false, accessUntil: null, accessAhead: false, accessOver: false, periodAhead: true,
+    });
   });
 
   it('falls back to the newest ended or refunded subscription and ignores pending ones and packages', () => {

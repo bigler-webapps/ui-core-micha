@@ -313,6 +313,37 @@ describe('persons of the payer', () => {
   });
 });
 
+describe('failed renewal of the payer', () => {
+  const failedPayerMe = () => {
+    const answer = payerMe();
+    answer.purchases = [{
+      ...answer.purchases[0], period_end: '2026-11-03T00:00:00Z', renewal_failed_at: '2026-11-03T01:00:00Z', access_until: PERIOD_END,
+    }];
+    return answer;
+  };
+
+  it('BILL26-01 shows the payer the failed state in the subscription card and keeps the persons', async () => {
+    setup({ me: failedPayerMe() });
+    const card = await findRegion('Abo');
+
+    expect(within(card).getByText('Zahlung fehlgeschlagen')).toBeTruthy();
+    expect(content(card)).toContain('Zugang bis3. Januar 2099');
+    expect(content(card)).not.toContain('Verlängert am');
+    expect(within(card).getByRole('link', { name: 'Link' })).toBeTruthy();
+    expect(within(card).getByRole('button', { name: 'Abo kündigen' })).toBeTruthy();
+    expect(await findRegion('Personen im Abo')).toBeTruthy();
+    expect(content(region('Guthaben'))).not.toMatch(/Gutschrift|Neue \d/);
+  });
+
+  it('BILL26-01 shows a holder of a seat nothing about the payment of the payer', async () => {
+    setup({ me: holderMe(), teams: [byOwner(holderTeam())] });
+    await findRegion('Guthaben');
+
+    expect(document.body.textContent).not.toMatch(/Zahlung fehlgeschlagen|Zugang bis|link\.com/);
+    expect(screen.queryByRole('link', { name: 'Link' })).toBeNull();
+  });
+});
+
 describe('holder of a seat', () => {
   const setupHolder = (methods, teams = [byOwner(holderTeam()), byOwner(null)]) => setup({ me: holderMe(), teams, api: methods });
 

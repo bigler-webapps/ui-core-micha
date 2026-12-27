@@ -6,7 +6,7 @@ import { SubscriptionPage } from '../src/billing/SubscriptionPage';
 import { monthResetDate } from '../src/billing/billingState';
 import { formatCount, formatDate } from '../src/billing/format';
 import {
-  PERIOD_END, cancelScheduledMe, endedMe, makeApi, meFixture, memberMe, memberTeamFixture, noOffersMe, operatorMe,
+  PERIOD_END, PAST_PERIOD_END, asTeamSubscription, cancelScheduledMe, endedMe, expectWarningTone, failedRenewalMe, makeApi, withoutRenewalKeys, meFixture, memberMe, memberTeamFixture, noOffersMe, operatorMe,
   personalSubscriptionMe, privilegedMe, receivedInvitationFixture, refundedMe, teamBodyFixture, trialActiveMe,
   purchaseFacts, trialUsedMe,
 } from './billingTestKit';
@@ -72,6 +72,20 @@ describe('tokens and trial', () => {
     expect(content(trial)).toContain('Verbleibend18 Token');
     expect(within(trial).queryByRole('button')).toBeNull();
     expect(within(region('Guthaben')).getByText('davon 18 Token verfallen am 5. Januar 2099')).toBeTruthy();
+  });
+
+  it.each([
+    ['has passed', PAST_PERIOD_END],
+    ['is missing', null],
+    ['is unusable', 'not a date'],
+  ])('BILL26-07 names no end of the running trial whose end %s, and keeps Aktiv', async (label, endsAt) => {
+    setup({ me: trialActiveMe({ trial: { state: 'active', ends_at: endsAt, tokens_remaining: 18 } }) });
+    const trial = await findRegion('Testphase');
+
+    expect(within(trial).getByText('Aktiv')).toBeTruthy();
+    expect(within(trial).queryByText('Aktiv bis')).toBeNull();
+    expect(content(trial)).not.toMatch(/2026|Aktiv bis/);
+    expect(content(trial)).toContain('Verbleibend18 Token');
   });
 
   it('SUB-V4 shows a used trial without a start button', async () => {
@@ -188,6 +202,126 @@ describe('subscription card', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Team verwalten' }));
     expect(onManageTeam).toHaveBeenCalled();
     noRegion('Team');
+  });
+});
+
+describe('failed renewal', () => {
+  const NO_TOKENS = { balance: 0, tokens: { balance: 0, grants: [], pool: null } };
+  const RESTS = 'Ohne Abo sind Ihre Projekte schreibgeschützt. Der Export bleibt möglich.';
+  const teamFailed = (fields) => asTeamSubscription(failedRenewalMe(fields, NO_TOKENS));
+  const OWN_40 = { balance: 40, tokens: { balance: 40, grants: [{ remaining: 40, expires_at: null }] } };
+  // The same answer for a person with a subscription of their own and for the payer of a team subscription.
+  const KINDS = [['personal', (answer) => answer, null], ['team payer', asTeamSubscription, teamBodyFixture()]];
+
+  it.each([
+    ['personal', failedRenewalMe({}, NO_TOKENS)],
+    ['team', teamFailed()],
+  ])('BILL26-01/-02/-03 shows the failed %s renewal with its access, the hint and no credit', async (kind, answer) => {
+    setup({ me: answer });
+    const card = await findRegion('Abo');
+
+    expect(within(card).getByText('Zahlung fehlgeschlagen')).toBeTruthy();
+    await expectWarningTone(within(card).getByText('Zahlung fehlgeschlagen'));
+    expect(within(card).queryByText('Aktiv')).toBeNull();
+    expect(content(card)).not.toContain('Verlängert am');
+    expect(content(card)).toContain('Zugang bis3. Januar 2099');
+    const link = within(card).getByRole('link', { name: 'Link' });
+    expect(link.getAttribute('href')).toBe('https://link.com');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(within(card).getByRole('button', { name: 'Abo kündigen' })).toBeTruthy();
+    const balance = region('Guthaben');
+    expect(within(balance).getByText('Tokens aufgebraucht')).toBeTruthy();
+    expect(content(balance)).not.toMatch(/Gutschrift|Neue \d/);
+    expect(content(document.body)).not.toContain(RESTS);
+  });
+
+  it.each(KINDS)('BILL26-04 treats the %s subscription as giving no access once access_until has passed', async (kind, convert, team) => {
+    setup({ me: convert(failedRenewalMe({ access_until: PAST_PERIOD_END }, OWN_40)), team });
+    const card = await findRegion('Abo');
+
+    expect(within(card).getByText('Zahlung fehlgeschlagen')).toBeTruthy();
+    expect(content(card)).not.toContain('Zugang bis');
+    expect(within(card).getByRole('link', { name: 'Link' })).toBeTruthy();
+    expect(within(card).getByRole('button', { name: 'Abo kündigen' })).toBeTruthy();
+    await waitFor(() => expect(content(document.body)).toContain(RESTS));
+    expect(content(region('Guthaben'))).toContain('Das Guthaben ruht, bis Sie wieder ein Abo haben.');
+  });
+
+  it('BILL26-01 names no end of the access when access_until is missing, and still warns', async () => {
+    setup({ me: failedRenewalMe({ access_until: null }) });
+    const card = await findRegion('Abo');
+    expect(within(card).getByText('Zahlung fehlgeschlagen')).toBeTruthy();
+    expect(content(card)).not.toContain('Zugang bis');
+  });
+
+  it.each(KINDS)('BILL26-07 keeps Aktiv and announces no past date for a %s subscription without a failed renewal', async (kind, convert, team) => {
+    setup({
+      me: convert(personalSubscriptionMe({ ...NO_TOKENS, purchases: [{ id: 11, kind: 'personal_monthly', status: 'active', period_end: PAST_PERIOD_END, product_id: 'personal-monthly' }] })),
+      team,
+    });
+    const card = await findRegion('Abo');
+    if (team) await waitFor(() => expect(content(card)).toContain('Mitglieder2 von 5'));
+
+    expect(within(card).getByText('Aktiv')).toBeTruthy();
+    expect(content(card)).not.toMatch(/Verlängert am|2026/);
+    expect(within(card).queryByRole('link')).toBeNull();
+    // The shared balance of a payer is not used up.
+    if (!team) expect(within(region('Guthaben')).getByText('Tokens aufgebraucht')).toBeTruthy();
+    expect(content(region('Guthaben'))).not.toMatch(/Gutschrift|Neue \d/);
+  });
+
+  it.each([
+    ...KINDS.flatMap(([kind, convert, team]) => [
+      [`a ${kind} subscription with both values null`, convert(failedRenewalMe({ renewal_failed_at: null, access_until: null, period_end: PERIOD_END })), team],
+      [`a ${kind} subscription with both keys absent`, convert(withoutRenewalKeys(failedRenewalMe({ period_end: PERIOD_END }))), team],
+    ]),
+  ])('BILL26-08 behaves as before for %s', async (label, answer, team) => {
+    setup({ me: answer, team });
+    const card = await findRegion('Abo');
+    expect(within(card).getByText('Aktiv')).toBeTruthy();
+    expect(within(card).queryByText('Zahlung fehlgeschlagen')).toBeNull();
+    expect(content(card)).toContain('Verlängert am3. Januar 2099');
+  });
+
+  it('BILL26-03 announces no next credit and no new amount for remaining plan tokens of a failed renewal', async () => {
+    const plan = { balance: 300, tokens: { balance: 300, grants: [{ remaining: 300, amount: 300, origin: 'plan', expires_at: PERIOD_END }] } };
+    setup({ me: failedRenewalMe({}, plan) });
+    const balance = await findRegion('Guthaben');
+
+    expect(within(balance).getByText('Token aus dem Abo')).toBeTruthy();
+    expect(within(balance).queryByText('Tokens aufgebraucht')).toBeNull();
+    expect(content(balance)).not.toMatch(/Gutschrift|Neue \d/);
+  });
+
+  it.each([
+    ['ahead', PERIOD_END, true],
+    ['passed', PAST_PERIOD_END, false],
+  ])('BILL26-07 tells the payer of a cancelled team subscription when the shared balance expires only if the end is %s', async (label, periodEnd, says) => {
+    const answer = asTeamSubscription(cancelScheduledMe());
+    answer.purchases = [{ ...answer.purchases[0], period_end: periodEnd }];
+    setup({ me: answer, team: teamBodyFixture() });
+    const card = await findRegion('Abo');
+    await waitFor(() => expect(content(card)).toContain('Mitglieder2 von 5'));
+
+    expect(content(region('Guthaben')).includes('Verfällt am')).toBe(says);
+  });
+
+  it('BILL26-07 names no past date as the start for the other subscription of a cancelled one', async () => {
+    const answer = cancelScheduledMe();
+    setup({ me: { ...answer, purchases: [{ ...answer.purchases[0], period_end: PAST_PERIOD_END }] } });
+    const other = await findRegion('Anderes Abo');
+
+    expect(content(other)).not.toMatch(/Wählbar ab|2026/);
+    expect(content(other)).toContain('Wählbar, wenn das laufende Abo beendet ist');
+  });
+
+  it('BILL26-07 announces no past date for a cancelled subscription', async () => {
+    const answer = cancelScheduledMe();
+    setup({ me: { ...answer, purchases: [{ ...answer.purchases[0], period_end: PAST_PERIOD_END }] } });
+    const card = await findRegion('Abo');
+    expect(within(card).getByText('Gekündigt')).toBeTruthy();
+    expect(content(card)).not.toMatch(/Gekündigt per|2026|Danach/);
   });
 });
 

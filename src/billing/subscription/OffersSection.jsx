@@ -92,7 +92,12 @@ export function OffersSection({
           {accessHint ? <Typography variant="body2" color="text.secondary" sx={HINT_SX}>{accessHint}</Typography> : null}
         </PageSection>
       ) : null}
-      {others.length && plansReady ? (
+      {live?.renewalFailed && subscriptions.length && plansReady ? (
+        <PageSection title={t('Billing.PLANS_TITLE')}>
+          <Typography variant="body2" color="text.secondary">{t('Billing.OFFERS_PAY_OR_CANCEL')}</Typography>
+        </PageSection>
+      ) : null}
+      {!live?.renewalFailed && others.length && plansReady ? (
         <OtherSubscription me={me} rows={others} live={live} currency={currency} byOwner={byOwner} />
       ) : null}
       {holdsSeat && !live ? (

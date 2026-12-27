@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { TeamManagement } from '../src/billing/TeamManagement';
 import { formatCount } from '../src/billing/format';
-import { httpError, makeApi, memberTeamFixture, meFixture, PERIOD_END, teamBodyFixture } from './billingTestKit';
+import {
+  expectWarningTone, httpError, makeApi, memberTeamFixture, meFixture, PAST_PERIOD_END, PERIOD_END, teamBodyFixture,
+} from './billingTestKit';
 
 vi.mock('react-i18next', async () => (await import('./billingTestKit')).reactI18nextMock);
 afterEach(cleanup);
@@ -290,6 +292,7 @@ describe('TeamManagement states', () => {
     ['a balance', { period_end: PERIOD_END }, `davon ${formatCount(1450, 'de-CH')} Token verfallen am 3. Januar 2099`],
     ['an empty pool', { period_end: PERIOD_END, pool_balance: 0 }, null],
     ['no period end', {}, null],
+    ['a period end that has passed', { period_end: PAST_PERIOD_END }, null],
   ])('shows the pool expiry for %s', async (label, fields, line) => {
     await open(teamApi([teamBodyFixture(fields)]));
     expect(screen.queryByText(/^davon/)?.textContent ?? null).toBe(line);
@@ -337,6 +340,60 @@ describe('TeamManagement states', () => {
     expect(pool.getByText('Verlängert am')).toBeTruthy();
     expect(pool.getByText('3. Januar 2099')).toBeTruthy();
     expect(screen.getByText('maria@example.test')).toBeTruthy();
+  });
+
+  const failedPlanMe = (fields) => {
+    const failed = teamPlanMe('active');
+    failed.purchases = [{
+      ...failed.purchases[0], period_end: PAST_PERIOD_END, renewal_failed_at: '2026-11-03T01:00:00Z', access_until: PERIOD_END, ...fields,
+    }];
+    return failed;
+  };
+
+  it('BILL26-01 shows the payer a failed renewal with the end of the access and the hint, without a renewal date', async () => {
+    await open(teamApi([teamBodyFixture()]), { me: failedPlanMe() });
+    const pool = section('Gemeinsames Guthaben');
+
+    expect(pool.getByText('Zahlung fehlgeschlagen')).toBeTruthy();
+    expect(pool.getByText('Zugang bis')).toBeTruthy();
+    expect(pool.getByText('3. Januar 2099')).toBeTruthy();
+    expect(pool.queryByText('Verlängert am')).toBeNull();
+    expect(pool.getByRole('link', { name: 'Link' }).getAttribute('href')).toBe('https://link.com');
+  });
+
+  it('BILL26-01 shows the failed renewal in the tone of a warning and the hint undimmed', async () => {
+    await open(teamApi([teamBodyFixture()]), { me: failedPlanMe() });
+    const pool = section('Gemeinsames Guthaben');
+
+    await expectWarningTone(pool.getByText('Zahlung fehlgeschlagen'));
+    // The hint sits in a line of the colour of the other facts, not of the secondary text.
+    const hintLine = pool.getByRole('link', { name: 'Link' }).closest('p').parentElement;
+    expect(getComputedStyle(hintLine).color).not.toBe('');
+    expect(getComputedStyle(hintLine).color).toBe(getComputedStyle(pool.getByText('Zugang bis')).color);
+  });
+
+  it.each([
+    ['has passed', PAST_PERIOD_END],
+    ['is null', null],
+  ])('BILL26-04 keeps the state and the hint but names no end of the access when access_until %s', async (label, accessUntil) => {
+    await open(teamApi([teamBodyFixture()]), { me: failedPlanMe({ access_until: accessUntil }) });
+    const pool = section('Gemeinsames Guthaben');
+
+    expect(pool.getByText('Zahlung fehlgeschlagen')).toBeTruthy();
+    expect(pool.getByRole('link', { name: 'Link' }).getAttribute('href')).toBe('https://link.com');
+    expect(pool.queryByText('Zugang bis')).toBeNull();
+    expect(pool.queryByText('Verlängert am')).toBeNull();
+  });
+
+  it('BILL26-07 names no renewal for a period end that has passed', async () => {
+    const late = teamPlanMe('active');
+    late.purchases = [{ ...late.purchases[0], period_end: '2026-11-03T00:00:00Z' }];
+    await open(teamApi([teamBodyFixture()]), { me: late });
+    const pool = section('Gemeinsames Guthaben');
+
+    expect(pool.getByText('Monatsabo Team')).toBeTruthy();
+    expect(pool.queryByText('Verlängert am')).toBeNull();
+    expect(pool.queryByText('Zahlung fehlgeschlagen')).toBeNull();
   });
 
   it('reads Gekündigt per for a scheduled cancellation and shows the pool balance only without me/', async () => {

@@ -40,10 +40,15 @@ const grant = (origin, amount, remaining, expiresAt = null) => ({
 });
 const bought = (remaining) => grant('package', 500, remaining);
 
-const purchase = (kind, status = 'active', periodEnd = UNTIL) => ({
+const purchase = (kind, status = 'active', periodEnd = UNTIL, extra = {}) => ({
   id: 11, kind, status, period_end: periodEnd,
   product_id: kind === 'team_monthly' ? 'team-monthly' : 'personal-monthly',
-  currency: 'chf', amount_minor: kind === 'team_monthly' ? 3900 : 900, refunded_at: null,
+  currency: 'chf', amount_minor: kind === 'team_monthly' ? 3900 : 900, refunded_at: null, ...extra,
+});
+
+// A renewal that could not be collected: the period has ended, the access runs on until `accessUntil`.
+const failedPurchase = (accessUntil) => purchase('personal_monthly', 'active', '2026-12-18T00:00:00Z', {
+  renewal_failed_at: '2026-12-18T01:00:00Z', access_until: accessUntil,
 });
 
 const payerTeam = () => ({
@@ -78,6 +83,9 @@ const SCENES = {
     team: null,
   }),
   abokuendigen: running,
+  abozahlung: () => ({ ...SCENES.aboeinzel(), purchases: [failedPurchase('2027-01-02T00:00:00Z')] }),
+  abozahlungende: () => ({ ...SCENES.aboeinzel(), purchases: [failedPurchase('2026-12-20T00:00:00Z')] }),
+  abozahlungkuendigen: () => SCENES.abozahlung(),
   abogekuendigt: () => ({ ...running(), purchases: [purchase('team_monthly', 'cancel_scheduled')] }),
   abobeendet: () => ({ ...withoutPlan([bought(60)]), purchases: [purchase('personal_monthly', 'ended', ENDED)] }),
   abotestende: () => withoutPlan([bought(12)], { trial: { state: 'used', ends_at: TRIAL_OVER } }),
@@ -105,7 +113,7 @@ export const isScene = (name) => SCENE_NAMES.includes(name);
 
 /** What is opened after loading, as a person would: `seat`, `cancel`, or the name of the product to buy. */
 export const SCENE_OPENS = {
-  aboplatz: 'seat', abokuendigen: 'cancel', abowahl: 'Monatsabo Einzel', kaufen: '500 Token',
+  aboplatz: 'seat', abokuendigen: 'cancel', abozahlungkuendigen: 'cancel', abowahl: 'Monatsabo Einzel', kaufen: '500 Token',
   kaufenteam: 'Monatsabo Team', kauffehler: 'Monatsabo Team',
 };
 

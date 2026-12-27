@@ -41,6 +41,17 @@ describe('billing informal German translations', () => {
     expect([link.de, link.de_informal]).toEqual(['Widerruf', 'Widerruf']);
   });
 
+  it('words the failed renewal in both German forms, naming no date when it ends at once', () => {
+    const hint = billingTranslations['Billing.PAYMENT_HINT'];
+    expect([hint.de, hint.de_informal]).toEqual(['Die Zahlungsmethode verwalten Sie bei', 'Die Zahlungsmethode verwaltest du bei']);
+    expect(billingTranslations['Billing.STATUS_PAYMENT_FAILED'].de).toBe('Zahlung fehlgeschlagen');
+    for (const key of ['SUB_CANCEL_BODY_NOW', 'SUB_NOW_SOLO', 'SUB_NOW_TEAM']) {
+      const value = billingTranslations[`Billing.${key}`];
+      for (const text of [value.de, value.de_informal]) expect(text, key).not.toMatch(/Danach|\{\{date\}\}/);
+    }
+    expect(billingTranslations['Billing.SUB_NOW_SOLO'].de_informal).toContain('Deine Projekte');
+  });
+
   it('changes every formal address to informal German and resolves the aggregate variant', () => {
     const withFormalAddress = Object.entries(billingTranslations)
       .filter(([, value]) => /\b(?:Sie|Ihr|Ihre|Ihren|Ihnen)\b/.test(value.de));

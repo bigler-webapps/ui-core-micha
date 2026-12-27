@@ -8,6 +8,7 @@ import { errorCode, errorStatus } from './errors';
 import { subscriptionOf } from './billingState';
 import { focusIfLost } from './focus';
 import { formatCount, formatDate } from './format';
+import { PaymentHint } from './subscription/PaymentHint';
 import { subscriptionName } from './subscription/SubscriptionCard';
 import { TeamNameHeading } from './TeamNameHeading';
 import { PURCHASE_KINDS, PURCHASE_STATUSES } from './wire';
@@ -141,7 +142,7 @@ export function TeamManagement({ api = defaultBillingApi, me, projects = NO_PROJ
   const plan = subscription?.kind === PURCHASE_KINDS.TEAM && subscription.status !== PURCHASE_STATUSES.ENDED
     && subscription.status !== PURCHASE_STATUSES.REFUNDED ? subscription : null;
   // The whole pool expires with the team's running period.
-  const poolExpiry = formatDate(team.period_end, i18n.language);
+  const poolExpiry = Date.parse(team.period_end) > Date.now() ? formatDate(team.period_end, i18n.language) : '';
 
   return (
     <Stack sx={sx} spacing={2}>
@@ -155,7 +156,16 @@ export function TeamManagement({ api = defaultBillingApi, me, projects = NO_PROJ
 
       <BillingCard title={t('Billing.TEAM_POOL')}>
         {plan ? <BillingLine label={t('Billing.SUB_CARD')} value={subscriptionName(t, plan)} /> : null}
-        {plan?.periodEnd ? (
+        {plan?.renewalFailed ? (
+          <>
+            <BillingLine label={<SoftChip tone="warning" icon={false} label={t('Billing.STATUS_PAYMENT_FAILED')} />} />
+            {plan.accessAhead ? (
+              <BillingLine label={t('Billing.SUB_ACCESS_UNTIL')} value={formatDate(plan.accessUntil, i18n.language)} />
+            ) : null}
+            <BillingLine label={<PaymentHint />} />
+          </>
+        ) : null}
+        {plan?.periodEnd && !plan.renewalFailed && plan.periodAhead ? (
           <BillingLine
             label={t(plan.status === PURCHASE_STATUSES.CANCEL_SCHEDULED ? 'Billing.SUB_CANCELLED_AT' : 'Billing.SUB_RENEWS')}
             value={formatDate(plan.periodEnd, i18n.language)}

@@ -15,7 +15,8 @@ const TEXT_SX = { flex: '1 1 260px', minWidth: 0, overflowWrap: 'anywhere' };
 export function OtherSubscription({ me, rows, live, currency, byOwner }) {
   const { t, i18n } = useTranslation();
   const count = (value) => formatCount(value, i18n.language);
-  const until = live.status === PURCHASE_STATUSES.CANCEL_SCHEDULED ? formatDate(live.periodEnd, i18n.language) : '';
+  const cancelled = live.status === PURCHASE_STATUSES.CANCEL_SCHEDULED && live.periodAhead;
+  const until = cancelled ? formatDate(live.periodEnd, i18n.language) : '';
   const reason = until ? t('Billing.OTHER_FROM', { date: until }) : t('Billing.OTHER_AFTER');
   const details = (row) => {
     const isTeam = row.kind === PURCHASE_KINDS.TEAM;

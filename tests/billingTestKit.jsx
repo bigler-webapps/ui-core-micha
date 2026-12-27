@@ -1,5 +1,7 @@
 // Shared mocks and fixtures of the billing tests (not a test file). The fixtures are answers of the core's app API.
-import { vi } from 'vitest';
+import React from 'react';
+import { expect, vi } from 'vitest';
+import SoftChip from '../src/components/SoftChip';
 import { createBillingApi } from '../src/billing/api';
 import { billingTranslations } from '../src/i18n/billingTranslations';
 
@@ -65,6 +67,31 @@ const subscribed = (status, periodEnd, extra) => meFixture({
 });
 
 export const personalSubscriptionMe = (overrides = {}) => subscribed('active', PERIOD_END, { ...withBalance(300, PERIOD_END), ...overrides });
+/**
+ * A running subscription whose renewal could not be collected: the period has ended, the access runs until
+ * `access_until` (default far ahead). `fields` replace fields of the purchase; `overrides` replace top-level keys.
+ */
+export const failedRenewalMe = (fields = {}, overrides = {}) => {
+  const base = personalSubscriptionMe(overrides);
+  return {
+    ...base,
+    purchases: [{
+      ...base.purchases[0], period_end: PAST_PERIOD_END, renewal_failed_at: '2026-11-03T01:00:00Z', access_until: PERIOD_END, ...fields,
+    }],
+  };
+};
+/** The same answer with its subscription purchases turned into team purchases. */
+export const asTeamSubscription = (answer) => ({
+  ...answer,
+  purchases: answer.purchases.map((row) => ({ ...row, kind: 'team_monthly', product_id: 'team-monthly' })),
+});
+/** The same answer with the purchases as a core without failed-renewal values delivers them: the two keys are absent. */
+export const withoutRenewalKeys = (answer) => ({
+  ...answer,
+  purchases: answer.purchases.map((row) => Object.fromEntries(
+    Object.entries(row).filter(([key]) => key !== 'renewal_failed_at' && key !== 'access_until'),
+  )),
+});
 export const cancelScheduledMe = (overrides = {}) => subscribed('cancel_scheduled', PERIOD_END, { ...withBalance(300, PERIOD_END), ...overrides });
 export const endedMe = (overrides = {}) => subscribed('ended', PAST_PERIOD_END, overrides);
 export const refundedMe = (overrides = {}) => subscribed('refunded', PAST_PERIOD_END, overrides);
@@ -115,6 +142,22 @@ export function memberTeamFixture(overrides = {}) {
 
 export function receivedInvitationFixture(overrides = {}) {
   return { id: 41, team_name: 'Team Muster', payer_name: 'Maria Muster', can_accept: true, ...overrides };
+}
+
+/** Asserts that the chip around `element` wears the tint of `SoftChip tone="warning"`, not the grey of a plain chip. */
+export async function expectWarningTone(element) {
+  // Loaded here because the node-environment tests import this kit as well.
+  const { render } = await import('@testing-library/react');
+  const chip = element.closest('.MuiChip-root');
+  expect(chip).not.toBeNull();
+  const actual = getComputedStyle(chip);
+  const shown = { background: actual.backgroundColor, color: actual.color, border: actual.borderColor };
+  const reference = render(<SoftChip tone="warning" icon={false} label="reference" />);
+  const styled = getComputedStyle(reference.getByText('reference').closest('.MuiChip-root'));
+  const expected = { background: styled.backgroundColor, color: styled.color, border: styled.borderColor };
+  reference.unmount();
+  expect(expected.background).not.toBe('');
+  expect(shown).toEqual(expected);
 }
 
 /** Every method of the billing API as a mock that fails loudly unless overridden. */

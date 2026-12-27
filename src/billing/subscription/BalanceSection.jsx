@@ -71,19 +71,22 @@ export function BalanceSection({ me, subscription, team, byOwner = false, hasAcc
   const showShared = Number.isFinite(team?.pool_balance) && (isPayer || (byOwner && team.role === 'member'));
   const shared = showShared ? sharedBalance(me, subscription, team.pool_balance) : null;
   const empty = me.balance === 0 && hasHadTokens(me) && !(shared?.amount > 0);
-  const nextCredit = running && subscription.periodEnd
+  // A credit is announced only for a renewal that lies ahead and is not failed.
+  const renews = running && !subscription.renewalFailed && subscription.periodAhead;
+  const endsAhead = cancelled && subscription.periodAhead;
+  const nextCredit = renews && subscription.periodEnd
     ? t('Billing.BALANCE_EMPTY_NEXT', { date: date(subscription.periodEnd) })
     : null;
 
   const sharedNotes = () => {
     const notes = [];
-    if (isPayer && running && subscription.periodEnd) {
+    if (isPayer && renews && subscription.periodEnd) {
       const tokens = sharedPlanTokens(me, subscription);
       notes.push(tokens === null
         ? t('Billing.BALANCE_NEXT', { date: date(subscription.periodEnd) })
         : t('Billing.BALANCE_NEW_AMOUNT', { tokens: count(tokens), date: date(subscription.periodEnd) }));
     }
-    if (isPayer && cancelled && subscription.periodEnd) {
+    if (isPayer && endsAhead && subscription.periodEnd) {
       notes.push(t('Billing.BALANCE_SHARED_ENDS', { date: date(subscription.periodEnd) }));
     }
     // Without projects counted by their owner it is not the payer's projects that the balance counts in.
@@ -109,7 +112,7 @@ export function BalanceSection({ me, subscription, team, byOwner = false, hasAcc
   };
 
   const planNotes = (part) => {
-    if (part.key !== 'plan' || !running || !subscription.periodEnd || empty) return [];
+    if (part.key !== 'plan' || !renews || !subscription.periodEnd || empty) return [];
     const tokens = subscription.product?.tokens;
     return [Number.isFinite(tokens)
       ? t('Billing.BALANCE_NEW_AMOUNT', { tokens: count(tokens), date: date(subscription.periodEnd) })

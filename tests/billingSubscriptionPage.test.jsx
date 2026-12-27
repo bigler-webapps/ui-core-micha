@@ -6,8 +6,9 @@ import { InvitationSection } from '../src/billing/InvitationSection';
 import { SubscriptionPage } from '../src/billing/SubscriptionPage';
 import { formatCount } from '../src/billing/format';
 import {
-  PERIOD_END, TRIAL_END, cancelScheduledMe, httpError, makeApi, meFixture, memberMe, memberTeamFixture, noOffersMe,
-  operatorMe, personalSubscriptionMe, privilegedMe, receivedInvitationFixture, trialActiveMe, trialUsedMe,
+  PERIOD_END, PAST_PERIOD_END, TRIAL_END, asTeamSubscription, cancelScheduledMe, endedMe, failedRenewalMe, httpError, makeApi, meFixture, memberMe,
+  memberTeamFixture, noOffersMe, operatorMe, personalSubscriptionMe, privilegedMe, receivedInvitationFixture, teamBodyFixture, trialActiveMe,
+  trialUsedMe,
 } from './billingTestKit';
 
 vi.mock('react-i18next', async () => (await import('./billingTestKit')).reactI18nextMock);
@@ -228,6 +229,16 @@ describe('focus after an action', () => {
     expect(screen.getByText('Gekündigt per')).toBeTruthy();
   });
 
+  it.each([
+    ['a period end ahead', PERIOD_END, 'Team Team Muster · bis 3. Januar 2099'],
+    ['a period end that has passed', PAST_PERIOD_END, 'Team Team Muster'],
+  ])('BILL26-07 names the end of an invitation only for %s', (label, periodEnd, line) => {
+    render(<InvitationSection api={makeApi()} invitations={[receivedInvitationFixture({ period_end: periodEnd })]} />);
+
+    expect(screen.getByText(line)).toBeTruthy();
+    expect(document.body.textContent.includes('2026')).toBe(false);
+  });
+
   // Against the section itself, whose host reload rejects. An unhandled rejection would fail the whole run.
   it.each([
     ['Annehmen', 'acceptInvitation'],
@@ -280,6 +291,90 @@ describe('focus after an action', () => {
 
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 })));
     noRegion('Einladung');
+  });
+});
+
+describe('cancelling a failed renewal', () => {
+  const ended = () => endedMe();
+  const confirm = async (answerAfter) => {
+    const cancelPurchase = vi.fn().mockResolvedValue({});
+    setup({ api: { getMe: me(failedRenewalMe(), answerAfter), cancelPurchase } });
+    const card = await findRegion('Abo');
+    fireEvent.click(button('Abo kündigen', card));
+    const dialog = screen.getByRole('dialog', { name: 'Abo kündigen?' });
+    return { dialog, cancelPurchase };
+  };
+
+  it('BILL26-05 says before confirming that the subscription ends immediately, without a date', async () => {
+    const { dialog, cancelPurchase } = await confirm(ended());
+
+    expect(content(dialog)).toContain('Monatsabo · wird sofort beendet');
+    expect(content(dialog)).toContain('Der Zugang kann damit enden. Ihre Projekte sind dann schreibgeschützt');
+    expect(content(dialog)).not.toMatch(/Danach|läuft bis|2099|2026/);
+    fireEvent.click(button('Abo kündigen', dialog));
+
+    expect(await screen.findByText('Beendet')).toBeTruthy();
+    expect(cancelPurchase).toHaveBeenCalledWith(11);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('BILL26-05 shows Gekündigt with its date when the payment arrived in the meantime', async () => {
+    const { dialog } = await confirm(cancelScheduledMe());
+    fireEvent.click(button('Abo kündigen', dialog));
+
+    expect(await screen.findByText('Gekündigt per')).toBeTruthy();
+    // The page behind the closing dialog is hidden from the accessibility tree until the dialog is gone.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const card = region('Abo');
+    expect(within(card).getByText('Gekündigt')).toBeTruthy();
+    expect(content(card)).toContain('Gekündigt per3. Januar 2099');
+    expect(screen.queryByText('Zahlung fehlgeschlagen')).toBeNull();
+  });
+
+  it('BILL26-05 names the team consequence before confirming the end of a failed team renewal', async () => {
+    setup({ me: asTeamSubscription(failedRenewalMe()), team: teamBodyFixture() });
+    const card = await findRegion('Abo');
+    fireEvent.click(button('Abo kündigen', card));
+    const dialog = screen.getByRole('dialog', { name: 'Abo kündigen?' });
+
+    expect(content(dialog)).toContain('wird sofort beendet');
+    expect(content(dialog)).toContain('Der Zugang kann damit enden. Das Abo gibt dann weder Ihnen noch den anderen mit einem Platz Zugang.');
+    expect(content(dialog)).not.toContain('Ihre Projekte sind dann schreibgeschützt');
+    expect(content(dialog)).not.toMatch(/Danach|läuft bis|2099|2026/);
+  });
+
+  it('BILL26-07 names no date before confirming the cancellation of an active subscription whose period end has passed', async () => {
+    const answer = personalSubscriptionMe();
+    setup({ me: { ...answer, purchases: [{ ...answer.purchases[0], period_end: PAST_PERIOD_END }] } });
+    const card = await findRegion('Abo');
+    fireEvent.click(button('Abo kündigen', card));
+    const dialog = screen.getByRole('dialog', { name: 'Abo kündigen?' });
+
+    expect(content(dialog)).toContain('Monatsabo');
+    expect(content(dialog)).not.toMatch(/läuft bis|2099|2026/);
+  });
+
+  it('BILL26-06 names no date at the plans while the subscription is open, and offers them after the end', async () => {
+    const { dialog } = await confirm(ended());
+    fireEvent.click(button('Zurück', dialog));
+    const plans = region('Abo wählen');
+
+    expect(content(plans)).toContain('Das Abo muss zuerst bezahlt oder gekündigt werden, bevor ein neues gewählt werden kann.');
+    expect(content(plans)).not.toMatch(/ab \d|2099|2026/);
+    expect(within(plans).queryByRole('button')).toBeNull();
+    noRegion('Anderes Abo');
+  });
+
+  it('BILL26-06 lets the plans be chosen at once after the cancellation', async () => {
+    const { dialog } = await confirm(ended());
+    fireEvent.click(button('Abo kündigen', dialog));
+
+    await screen.findByText('Beendet');
+    // The page behind the closing dialog is hidden from the accessibility tree until the dialog is gone.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const choices = buttons('Abonnieren', region('Abo wählen'));
+    expect(choices.length).toBeGreaterThan(0);
+    expect(choices.every((entry) => !entry.disabled)).toBe(true);
   });
 });
 

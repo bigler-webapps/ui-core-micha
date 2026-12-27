@@ -134,7 +134,10 @@ export function SubscriptionPage({
   const member = isUser && team?.role === 'member';
   const holdsSeat = member && byOwner;
   // A running subscription, a running trial, or a seat or membership: tokens alone give no access.
-  const hasAccess = blocked || trialOf(me)?.state === 'active' || member;
+  // A failed renewal whose access has run out gives no access, though the subscription stays open until paid or cancelled.
+  const failed = subscription?.renewalFailed === true;
+  const gives = blocked && !subscription?.accessOver;
+  const hasAccess = gives || trialOf(me)?.state === 'active' || member;
   // Until the team answer is there a seat cannot be ruled out, so the note names all three ways to access.
   let accessHint = null;
   if (isUser && tokens && !hasAccess) {
@@ -143,7 +146,7 @@ export function SubscriptionPage({
   }
   const paysTokens = isUser && tokens;
   const showTrial = trial !== null && (trial.state !== 'used' || (!subscription && !holdsSeat));
-  const onColour = blocked || member || trial?.state === 'active' || (trial?.state === 'available' && !subscription);
+  const onColour = (gives && !failed) || member || trial?.state === 'active' || (trial?.state === 'available' && !subscription);
   const showPanel = paysTokens || subscription !== null || holdsSeat;
   const endedWithoutAccess = paysTokens && teamReady && !hasAccess && (subscription !== null || trial?.state === 'used');
 
@@ -198,7 +201,13 @@ export function SubscriptionPage({
     reloadAll();
   };
 
-  const cancelConsequences = () => [afterEnd, tokens ? t('Billing.SUB_AFTER_BALANCE') : null].filter(Boolean);
+  // A failed renewal ends at once and the access may end with it, so no line refers to a date.
+  let afterCancel = afterEnd;
+  if (failed) {
+    if (subscription.kind === PURCHASE_KINDS.TEAM) afterCancel = t('Billing.SUB_NOW_TEAM');
+    else afterCancel = tokens ? t('Billing.SUB_NOW_SOLO') : null;
+  }
+  const cancelConsequences = () => [afterCancel, tokens ? t('Billing.SUB_AFTER_BALANCE') : null].filter(Boolean);
 
   const panel = showPanel ? (
     <AccessPanel
@@ -337,7 +346,8 @@ export function SubscriptionPage({
       {cancelling && subscription ? (
         <CancelDialog
           name={subscriptionName(t, subscription)}
-          date={formatDate(subscription.periodEnd, i18n.language)}
+          date={subscription.periodAhead ? formatDate(subscription.periodEnd, i18n.language) : ''}
+          immediate={failed}
           consequences={cancelConsequences()}
           onConfirm={confirmCancel}
           onClose={() => setCancelling(false)}

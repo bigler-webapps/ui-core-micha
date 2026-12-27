@@ -113,7 +113,8 @@ export function InvitationSection({
 
   // The team or the person, followed by the end of its running period where the core reports one.
   const sourceLine = ({ team_name: name, payer_name: payer, period_end: periodEnd }) => {
-    const date = formatDate(periodEnd, i18n.language);
+    // A period end that has passed is not announced.
+    const date = Date.parse(periodEnd) > Date.now() ? formatDate(periodEnd, i18n.language) : '';
     const until = date && t(teamProductName ? 'Billing.INVITE_PRODUCT_UNTIL' : 'Billing.INVITE_UNTIL', { product: teamProductName, date });
     const source = seats ? t('Billing.INVITE_SEAT', { payer }) : t('Billing.INVITE_TEAM', { team: name });
     return [source, until].filter(Boolean).join(' · ');

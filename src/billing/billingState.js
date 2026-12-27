@@ -43,17 +43,32 @@ export function priceOf(row, currency) {
   return Number.isFinite(price) ? price / 100 : null;
 }
 
-/** The purchase behind the subscription card; `purchases` arrive newest first. */
-export function subscriptionOf(me) {
+const isAhead = (iso, now) => typeof iso === 'string' && Date.parse(iso) > now.getTime();
+
+/**
+ * The purchase behind the subscription card; `purchases` arrive newest first.
+ * Only `renewal_failed_at` marks a failed renewal: a past `period_end` alone is a renewal that is still being collected.
+ * `periodAhead` and `accessAhead` say whether the date still lies ahead; `accessOver` is set once the access of a
+ * failed renewal has ended. A core without the two values yields no failed renewal.
+ */
+export function subscriptionOf(me, now = new Date()) {
   const subscriptions = subscriptionPurchases(me);
   const purchase = subscriptions.find((row) => RUNNING.includes(row.status))
     ?? subscriptions.find((row) => OVER.includes(row.status));
   if (!purchase) return null;
+  const renewalFailed = purchase.status === PURCHASE_STATUSES.ACTIVE && Boolean(purchase.renewal_failed_at);
+  const accessUntil = renewalFailed ? purchase.access_until ?? null : null;
+  const accessAhead = isAhead(accessUntil, now);
   return {
     id: purchase.id,
     kind: purchase.kind,
     status: purchase.status,
     periodEnd: purchase.period_end ?? null,
+    periodAhead: isAhead(purchase.period_end, now),
+    renewalFailed,
+    accessUntil,
+    accessAhead,
+    accessOver: renewalFailed && typeof accessUntil === 'string' && !accessAhead && Number.isFinite(Date.parse(accessUntil)),
     refundedAt: purchase.refunded_at ?? null,
     currency: purchase.currency ?? null,
     amountMinor: purchase.amount_minor ?? null,

@@ -1,5 +1,18 @@
 # Changelog
 
+## 5.21.0 - 2026-12-27
+
+The subscription page says that a renewal failed, until when the access lasts, and what to do.
+
+- A running subscription whose `me.purchases` entry has `renewal_failed_at` shows «Zahlung fehlgeschlagen» (warning) instead of «Aktiv», without a renewal date, with a row «Zugang bis» while `access_until` lies ahead, and one hint that the payment method is managed at Link (`https://link.com`, new tab). «Abo kündigen» stays. The same state shows in the team management of the payer; members see nothing about it.
+- No next credit and no new amount is announced for a failed renewal. Once `access_until` has passed the page treats the subscription as giving no access (read-only projects, resting balance); state, hint and cancellation stay.
+- The confirmation of a failed renewal says that the subscription ends immediately, without a date, and words the consequences without a date. The page then shows the state the server returned.
+- While the failed subscription is open the plans say that it has to be paid or cancelled first.
+- Also without a failed renewal, a renewal, next credit, start of another subscription or expiry is no longer announced for a date that has passed; the state stays «Aktiv».
+- Without `renewal_failed_at` and `access_until` in `me/` the page behaves as before, except for the past dates. New texts in `de`, `de_informal`, `en`, `fr`, `sw`.
+
+For consuming apps: no new export; each app adopts this with its own pin bump. The new state appears once the core delivers both values (DCM-BILL-46).
+
 ## 5.20.1 - 2026-12-27
 
 A lost connection no longer blanks the answers of a chat on the screen.

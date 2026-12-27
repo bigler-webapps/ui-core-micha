@@ -64,6 +64,17 @@ const SCENES = {
   aboplatz: { present: [SEATS, PACKS], absent: [PLANS], texts: ['2 Plätze frei'] },
   aboeinzel: { present: [PANEL, OTHER, PACKS], absent: [SEATS, PLANS], texts: ['Wählbar, wenn das laufende Abo beendet ist'] },
   abokuendigen: { present: [SEATS, PACKS], absent: [PLANS], texts: [] },
+  abozahlung: {
+    present: [PANEL, PLANS, PACKS],
+    absent: [SEATS, OTHER],
+    texts: ['Zahlung fehlgeschlagen', 'Zugang bis2. Januar 2027', 'Das Abo muss zuerst bezahlt oder gekündigt werden'],
+  },
+  abozahlungende: {
+    present: [PANEL, PLANS, PACKS],
+    absent: [SEATS, OTHER],
+    texts: ['Zahlung fehlgeschlagen', 'Das Guthaben ruht, bis Sie wieder ein Abo haben.'],
+  },
+  abozahlungkuendigen: { present: [PANEL, PLANS, PACKS], absent: [SEATS, OTHER], texts: ['Zahlung fehlgeschlagen'] },
   abogekuendigt: {
     present: [SEATS, OTHER, PACKS],
     absent: [PLANS],

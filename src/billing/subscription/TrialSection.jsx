@@ -14,6 +14,7 @@ export function TrialSection({ trial, offer, starting = false, onColour = false,
   const active = trial.state === 'active';
   const used = trial.state === 'used';
   const endedOn = used && Date.parse(trial.endsAt) < Date.now() ? formatDate(trial.endsAt, i18n.language) : '';
+  const activeUntil = active && Date.parse(trial.endsAt) > Date.now() ? formatDate(trial.endsAt, i18n.language) : '';
   let status = null;
   if (active) status = <PanelStatus onColour={onColour} tone="success" label={t('Billing.STATUS_ACTIVE')} />;
   if (used) status = <PanelStatus onColour={onColour} label={t('Billing.STATUS_ENDED')} />;
@@ -33,7 +34,7 @@ export function TrialSection({ trial, offer, starting = false, onColour = false,
       ) : null}
       {active ? (
         <PanelFacts>
-          <PanelFact label={t('Billing.TRIAL_ACTIVE_UNTIL')} value={formatDate(trial.endsAt, i18n.language)} />
+          {activeUntil ? <PanelFact label={t('Billing.TRIAL_ACTIVE_UNTIL')} value={activeUntil} /> : null}
           <PanelFact label={t('Billing.TRIAL_REMAINING')} value={t('Billing.TEAM_TOKENS', { tokens: count(trial.tokensRemaining) })} />
           <PanelFact label={t('Billing.TRIAL_NEXT')} />
         </PanelFacts>

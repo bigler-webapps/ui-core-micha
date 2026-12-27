@@ -147,6 +147,12 @@ wissen" and in the purchase; `notice` replaces the kit's sentence on the notice 
 `navigate(url)` (default `window.location.assign`) and `sx`. The token prices are one table: a row per model with
 input and output per million tokens, then a row per speech route with the price of 30 minutes; `tokenPriceLabels` names
 the rows of both. The former `featureLabels` is ignored: offers list no features any more.
+Each entry of `me.purchases` may carry `renewal_failed_at` and `access_until` (ISO timestamps or null). With
+`renewal_failed_at` on a running subscription the page shows "Zahlung fehlgeschlagen" instead of "Aktiv", no renewal
+date or next credit, "Zugang bis" while `access_until` lies ahead, a hint to manage the payment method at Link, and the
+cancellation, which ends the subscription at once; after `access_until` the subscription counts as giving no access.
+A past `period_end` alone is never announced and does not mean a failed renewal. Without the two values the page
+behaves as before.
 The purchase opens as a side panel from the right from 600 px and as a compact window in the middle below, with the
 same content: the price with "inkl. MWST" (the currency stands once, in the price), the facts as label and value
 (Token, Plätze or Mitglieder, Kündigung, Verkäuferin; for a package Token, Gutschrift auf and Verkäuferin), the note on access, the
