@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "wo": "UCM-BILL-26",
+  "criteria": [
+    {
+      "id": "UCM-BILL-26-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingState.test.js",
+        "tests/billingSubscriptionStates.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-BILL-26-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingSubscriptionPage.test.jsx",
+        "tests/billingTeamManagement.test.jsx",
+        "tests/billingSeats.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-BILL-26-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/billingTranslationKeys.test.js",
+        "tests/billingTranslations.test.js",
+        "tests/billingInformal.test.js"
+      ]
+    }
+  ]
+}
