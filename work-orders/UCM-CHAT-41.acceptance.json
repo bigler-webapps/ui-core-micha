@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "wo": "UCM-CHAT-41",
+  "criteria": [
+    {"id": "UCM-CHAT-41-T1", "type": "T", "scope": "frontend", "select": ["tests/chatProtectedDisplay.test.jsx"]}
+  ]
+}
