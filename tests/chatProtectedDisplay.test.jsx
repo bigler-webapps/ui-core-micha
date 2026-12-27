@@ -212,7 +212,7 @@ it('invalidates old socket callbacks and older displays on reconnect', async () 
   fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
   const oldCallback = socket.onmessage;
   act(() => socket.close(1006));
-  expect(screen.queryByText('Older restored')).toBeNull();
+  expect(screen.getByText('Older restored')).toBeTruthy();
   await waitFor(() => expect(Socket.instances.length).toBe(2), { timeout: 2500 });
   act(() => { Socket.instances[1].open(); Socket.instances[1].push({ type: 'history', turns: [protectedTurn(2, '[FRESH]'), turn(3, 'Stored interrupted')] }); oldCallback({ data: JSON.stringify({ type: 'history', turns: [protectedTurn(1, 'Stale socket')] }) }); });
   await act(async () => reconnect.resolve({ results: [protectedTurn(2, '[CURRENT]'), protectedTurn(1, '[OLDER]')], next: null }));
@@ -268,6 +268,117 @@ it('clears protected content and rejects late pages on access loss', async () =>
   await act(async () => refresh.resolve({ results: [protectedTurn(1, 'Late')], next: null }));
   expect(screen.queryByText('Late')).toBeNull();
   expect(screen.getByText('Chat.accessLost')).toBeTruthy();
+});
+
+const twoPages = () => vi.fn()
+  .mockResolvedValueOnce({ results: [protectedTurn(2, 'Recent visible')], next: 'older' })
+  .mockResolvedValueOnce({ results: [protectedTurn(1, 'Older visible')], next: null });
+async function loadBothPages(list) {
+  const started = await start(apiFor(list));
+  await screen.findByText('Recent visible');
+  fireEvent.click(screen.getByRole('button', { name: 'Chat.loadOlder' }));
+  await screen.findByText('Older visible');
+  return started;
+}
+const expectBothVisible = () => { expect(screen.getByText('Recent visible')).toBeTruthy(); expect(screen.getByText('Older visible')).toBeTruthy(); };
+
+it('keeps the answers of both loaded pages during the retries and after the last attempt', async () => {
+  const { socket } = await loadBothPages(twoPages());
+  vi.useFakeTimers();
+  try {
+    act(() => socket.close(1006));
+    expectBothVisible();
+    for (const delay of [1000, 2000, 4000]) {
+      const count = Socket.instances.length;
+      await act(async () => { await vi.advanceTimersByTimeAsync(delay); });
+      expect(Socket.instances.length).toBe(count + 1);
+      act(() => Socket.instances[count].close(1006));
+      expectBothVisible();
+    }
+    await act(async () => { await vi.advanceTimersByTimeAsync(60000); });
+    expect(Socket.instances.length).toBe(4);
+    expectBothVisible();
+    expect(screen.getByText('Chat.connectionLost')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Chat.reconnect' })).toBeTruthy();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Offline' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
+    expect(Socket.instances.every((instance) => instance.sent.length === 0)).toBe(true);
+  } finally { vi.useRealTimers(); }
+});
+
+it('removes an answer that is still being written when the connection is lost', async () => {
+  const { socket } = await loadBothPages(twoPages());
+  fireEvent.change(screen.getByRole('textbox', { name: 'Chat.message' }), { target: { value: 'Question' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Chat.send' }));
+  act(() => socket.push({ type: 'delta', text: 'Streaming' }));
+  expect(screen.getByText('Streaming')).toBeTruthy();
+  act(() => socket.close(1006));
+  expect(screen.queryByText('Streaming')).toBeNull();
+  expectBothVisible();
+});
+
+it('keeps the answers on a rate_limited close', async () => {
+  const { socket } = await loadBothPages(twoPages());
+  act(() => socket.close(4429));
+  expectBothVisible();
+});
+
+it('replaces the previous answers by a masked and an empty current version after the reconnection', async () => {
+  const reconnect = deferred();
+  const list = twoPages().mockReturnValueOnce(reconnect.promise).mockResolvedValueOnce({ results: [protectedTurn(1, '')], next: null });
+  const { socket } = await loadBothPages(list);
+  act(() => socket.close(1006));
+  await waitFor(() => expect(Socket.instances.length).toBe(2), { timeout: 2500 });
+  act(() => Socket.instances[1].open());
+  expectBothVisible();
+  await act(async () => reconnect.resolve({ results: [protectedTurn(2, 'Name: [MASKED]')], next: 'older' }));
+  await waitFor(() => expect(screen.queryByText('Recent visible')).toBeNull());
+  expect(screen.queryByText('Older visible')).toBeNull();
+  expect(list).toHaveBeenCalledTimes(4);
+  expect(list).toHaveBeenLastCalledWith(7, { cursor: 'older' });
+  expect(document.querySelector('mark')?.textContent).toBe('Chat.protectedMark');
+  expect(document.body.textContent).toContain('Name:');
+  expect(document.body.textContent).not.toContain('[MASKED]');
+});
+
+it('replaces a protected answer by the unprotected current version of the server after the reconnection', async () => {
+  const reconnect = deferred();
+  const list = twoPages().mockReturnValueOnce(reconnect.promise).mockResolvedValueOnce({ results: [turn(1, 'Older server version')], next: null });
+  const { socket } = await loadBothPages(list);
+  act(() => socket.close(1006));
+  await waitFor(() => expect(Socket.instances.length).toBe(2), { timeout: 2500 });
+  act(() => Socket.instances[1].open());
+  expectBothVisible();
+  await act(async () => reconnect.resolve({ results: [turn(2, 'Recent server version')], next: 'older' }));
+  expect(await screen.findByText('Recent server version')).toBeTruthy();
+  expect(screen.getByText('Older server version')).toBeTruthy();
+  expect(screen.queryByText('Recent visible')).toBeNull();
+  expect(screen.queryByText('Older visible')).toBeNull();
+});
+
+it.each([[4403, 'Chat.accessLost'], [4401, 'Chat.sessionEnded']])('removes the answers on close %i that follows a lost connection', async (code, notice) => {
+  const { socket } = await loadBothPages(twoPages());
+  act(() => socket.close(1006));
+  expectBothVisible();
+  await waitFor(() => expect(Socket.instances.length).toBe(2), { timeout: 2500 });
+  act(() => Socket.instances[1].close(code));
+  expect(screen.queryByText('Recent visible')).toBeNull();
+  expect(screen.queryByText('Older visible')).toBeNull();
+  expect(screen.getByText(notice)).toBeTruthy();
+});
+
+it('hides the answers after an authorization change while the connection is away', async () => {
+  const refresh = deferred();
+  const list = vi.fn().mockResolvedValueOnce({ results: [protectedTurn(2, 'Recent visible')], next: null }).mockReturnValueOnce(refresh.promise);
+  const api = apiFor(list);
+  const { view, socket } = await start(api);
+  await screen.findByText('Recent visible');
+  act(() => socket.close(1006));
+  expect(screen.getByText('Recent visible')).toBeTruthy();
+  view.rerender(<ChatWorkspace api={api} authorizationVersion={2} renderAnswerExtra={showFrames} />);
+  expect(screen.queryByText('Recent visible')).toBeNull();
+  await act(async () => refresh.resolve({ results: [protectedTurn(2, '[NEW]')], next: null }));
+  expect(await screen.findByText('[NEW]')).toBeTruthy();
 });
 
 it('accepts the first history after a pre-open transport error', async () => {

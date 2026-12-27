@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.20.1 - 2026-12-27
+
+A lost connection no longer blanks the answers of a chat on the screen.
+
+- The answers marked `protected_response` stay as they are when the socket closes with a lost connection, while the chat retries and after the last attempt, on every loaded page, however long it lasts. A close with `rate_limited` keeps them too. The notice about the lost connection with Reconnect, the blocked sending and an answer still being written behave as before.
+- When the connection is back, the server's current version replaces each answer, also when it is masked or empty. Until it has arrived the previous text stays, and a late frame of the old socket never brings an older version back.
+- Still removing the answers at once: `access_lost` and `session_ended` (also after a lost connection), and a change of `authorizationVersion`, which hides them until the server has answered, also while the connection is away.
+- Accepted by design: if somebody loses the right to see a name exactly while their connection is away, the text already read stays until the connection is back.
+
+For consuming apps: no new export, no server change; each app adopts this with its own pin bump.
+
 ## 5.20.0 - 2026-12-26
 
 A sign-out without a network ends the server session at the next contact, and nobody is signed in by it.

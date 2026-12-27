@@ -519,7 +519,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
           const old = existing.get(turn.id);
           if (hidden.has(turn.id)) return { ...turn, assistant_text: '', appFrames: old?.appFrames || [] };
           if ((socketTurnRevision.current.get(turn.id) || 0) > revision && old) return old;
-          if (allLoaded && old && !turn.protected_response) return old;
+          if (allLoaded && old && !turn.protected_response && !old.protected_response) return old;
           return { ...turn, appFrames: old?.appFrames || [] };
         });
         return chronological([...merged, ...current.filter((turn) => !incoming.has(turn.id))]);
@@ -681,16 +681,17 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     const wasOpen = connectedChatId.current != null;
     connectedChatId.current = null;
     freshSocketAfterClose.current = true;
-    if (wasOpen || reason === 'access_lost' || reason === 'session_ended') {
+    const accessGone = reason === 'access_lost' || reason === 'session_ended';
+    if (wasOpen || accessGone) {
       localTurnPending.current = false;
       historyEpoch.current += 1;
       socketSnapshots.current.clear(); restSnapshots.current.clear(); conflictingTurns.current.clear(); resolvedSocketSnapshots.current.clear(); conflictSocketText.current.clear();
       suppressProtectedSocket.current = true;
       setTurns((current) => current
         .filter((turn) => turn.id !== PENDING_ID)
-        .map((turn) => (turn.protected_response ? { ...turn, assistant_text: '' } : turn)));
+        .map((turn) => (accessGone && turn.protected_response ? { ...turn, assistant_text: '' } : turn)));
     }
-    if (reason === 'access_lost' || reason === 'session_ended') accessLost.current = true;
+    if (accessGone) accessLost.current = true;
     if (!retrying) setProblem(reason);
   }, []);
   const socket = useChatSocket(chat?.id, { wsUrl, onFrame, onOpen, onClose });
