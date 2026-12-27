@@ -3653,6 +3653,18 @@ export const authTranslations = {
     "en": "Only another administrator can delete your own account.",
     "sw": "Ni msimamizi mwingine tu anayeweza kufuta akaunti yako."
   },
+  "Auth.OWN_ACCOUNT_DEACTIVATION": {
+    "de": "Dein eigenes Konto kann nur eine andere Person aus der Verwaltung stilllegen.",
+    "fr": "Seule une autre personne de l’administration peut désactiver ton propre compte.",
+    "en": "Only another administrator can deactivate your own account.",
+    "sw": "Ni msimamizi mwingine tu anayeweza kuzima akaunti yako."
+  },
+  "Auth.OWN_RECOVERY_REQUEST": {
+    "de": "Über deine eigene Anfrage muss eine andere Person entscheiden.",
+    "fr": "Une autre personne doit décider de ta propre demande.",
+    "en": "Another person has to decide your own request.",
+    "sw": "Mtu mwingine lazima aamue ombi lako mwenyewe."
+  },
 
   // "Verwaltung" (UCM-AUTH-22): people and invitations, addressing the person with du / tu.
   "Auth.INVITE_LINK_FAILED": {

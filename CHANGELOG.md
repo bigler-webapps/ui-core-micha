@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.21.1 - 2026-12-27
+
+- UCM-AUTH-28 (texts for two new refusals of the server core). Added in `de`, `en`, `fr`, `sw`: `Auth.OWN_RECOVERY_REQUEST` (nobody decides the own recovery request, dcm 5.15.2) and `Auth.OWN_ACCOUNT_DEACTIVATION` (nobody sets the own account inactive, dcm 5.15.1). Until now the English detail of the server appeared. No new export, no changed behaviour.
+
 ## 5.21.0 - 2026-12-27
 
 The subscription page says that a renewal failed, until when the access lasts, and what to do.

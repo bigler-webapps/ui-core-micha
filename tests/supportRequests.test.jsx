@@ -101,6 +101,16 @@ it('shows another failure and keeps the panel open', async () => {
   expect(screen.getByRole('dialog')).toBeTruthy();
 });
 
+it('says why nobody decides the own request', async () => {
+  api.approveRecoveryRequest.mockRejectedValueOnce(Object.assign(new Error('refused'), {
+    response: { status: 403, data: { code: 'Auth.OWN_RECOVERY_REQUEST', detail: 'server detail' } },
+  }));
+  show();
+  const panel = within(await openMia());
+  fireEvent.click(panel.getByRole('button', { name: /Approve and send/i }));
+  expect(await panel.findByText('Another person has to decide your own request.')).toBeTruthy();
+});
+
 it('takes the rights of the signed-in user when the requests are placed on their own', async () => {
   const agent = { ...ADMIN, ui_permissions: {}, can_manage_support_agents: true };
   const view = renderPeople(<SupportRequests />, { i18n, user: agent });

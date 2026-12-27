@@ -56,6 +56,14 @@ describe('form of address in the sign-in and account texts', () => {
     }
   });
 
+  it('has the refusals on the own account in German, English, French and Swahili', () => {
+    for (const key of ['Auth.OWN_ACCOUNT_DEACTIVATION', 'Auth.OWN_RECOVERY_REQUEST']) {
+      for (const language of ['de', 'en', 'fr', 'sw']) {
+        expect(authTranslations[key]?.[language]?.trim(), `${key}.${language}`).toBeTruthy();
+      }
+    }
+  });
+
   it('has a text for each reason the server gives', () => {
     for (const key of [
       'Auth.SELF_SIGNUP_DISABLED',
