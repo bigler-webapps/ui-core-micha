@@ -5,16 +5,21 @@ import NotesIcon from '@mui/icons-material/Notes';
 import { useTranslation } from 'react-i18next';
 import MarkdownReply from './MarkdownReply';
 import TurnNote from './TurnNote';
+import ReadAloudControl, { ReadAloudFailure } from './ReadAloudControl';
+import { stopReading } from './readAloudPlayback';
 import ChatSourcesPanel from './ChatSourcesPanel';
 import { Drawer, useMediaQuery } from '@mui/material';
 
 // overflowAnchor: the thread keeps its own position (bottom, or the reader's place after older turns are prepended); the browser's scroll anchoring
 // would move it a second time whenever an off-screen turn takes its real height.
 export const CHAT_THREAD_SCROLL_SX = { minHeight: 0, flex: 1, overflowY: 'auto', px: 2, pt: 2.5, pb: 1.5, contain: 'strict', overflowAnchor: 'none' };
-export const CHAT_THREAD_TURN_SX = { mb: 3, contentVisibility: 'auto', containIntrinsicSize: 'auto 320px' };
+// mx/px: `contentVisibility` clips at the box, so it reaches 8px past the text on each side for the controls that stand out there.
+export const CHAT_THREAD_TURN_SX = { mb: 3, mx: -1, px: 1, contentVisibility: 'auto', containIntrinsicSize: 'auto 320px' };
 // The running status: what is happening now, in the thread (dots plus the tool or "typing" text).
 export const CHAT_THREAD_TOOL_CHIP_SX = { alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 1.25, color: 'text.secondary' };
 export const CHAT_THREAD_SOURCES_ACTION_SX = { alignSelf: 'flex-start', color: 'text.secondary', fontWeight: 400, '&:not(:disabled):hover': { color: 'primary.main', bgcolor: 'transparent' } };
+// The row below an answer: the speaker, the sources entry and the reading failure. Empty when none of them is there.
+export const CHAT_THREAD_ACTIONS_SX = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5, '&:empty': { display: 'none' }, '& > button': { alignSelf: 'center' } };
 const pulse = keyframes`0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; }`;
 const DOT_SX = (index) => ({ width: 6, height: 6, borderRadius: '50%', bgcolor: 'primary.main', animation: `${pulse} 1.2s infinite ${index * 0.2}s`, '@media (prefers-reduced-motion: reduce)': { animation: 'none' } });
 const USER_BUBBLE_SX = { maxWidth: '85%', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', bgcolor: (theme) => alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.2 : 0.09), borderRadius: '14px 14px 4px 14px', px: 1.75, py: 1.125 };
@@ -34,6 +39,7 @@ export const PROTECTED_HISTORY_REFUSAL = 'protected_history_unverified';
 
 function Answer({ turn, tool, onRetry, onAskInNewChat, chat, renderAnswerExtra, renderTurnError, onNavigate, onSources }) {
   const { t } = useTranslation();
+  const body = useRef(null);
   const generating = turn.state === 'generating';
   const refused = turn.refusal === PROTECTED_HISTORY_REFUSAL;
   const failed = ['failed', 'cancelled'].includes(turn.state) && (turn.error_code || refused);
@@ -43,10 +49,14 @@ function Answer({ turn, tool, onRetry, onAskInNewChat, chat, renderAnswerExtra, 
   const hasCustomTurnError = turnError !== null && turnError !== undefined && turnError !== false;
   return (
     <Stack spacing={1} aria-busy={generating}>
-      {turn.assistant_text ? <MarkdownReply text={turn.assistant_text} onNavigate={onNavigate} /> : null}
+      {turn.assistant_text ? <Box ref={body} sx={{ minWidth: 0 }}><MarkdownReply text={turn.assistant_text} onNavigate={onNavigate} /></Box> : null}
       {generating && !turn.assistant_text && !tool ? <RunningStatus label={t('Chat.typing')} /> : null}
       {generating && tool ? <RunningStatus label={tool.label} /> : null}
-      {!generating && (turn.sources?.length || turn.tool_steps?.length) ? <Button size="small" color="inherit" startIcon={<NotesIcon />} sx={CHAT_THREAD_SOURCES_ACTION_SX} onClick={() => onSources?.(turn)}>{[turn.sources?.length ? t(turn.sources.length === 1 ? 'Chat.sourceCountOne' : 'Chat.sourceCount', { count: turn.sources.length }) : null, turn.tool_steps?.length ? t(turn.tool_steps.length === 1 ? 'Chat.toolCountOne' : 'Chat.toolCount', { count: turn.tool_steps.length }) : null].filter(Boolean).join(' · ')}</Button> : null}
+      <Box sx={CHAT_THREAD_ACTIONS_SX}>
+        <ReadAloudControl id={`${chat?.id ?? ''}:${turn.id}`} markdown={turn.assistant_text} bodyRef={body} enabled={turn.state === 'completed' && Boolean(turn.assistant_text)} />
+        {!generating && (turn.sources?.length || turn.tool_steps?.length) ? <Button size="small" color="inherit" startIcon={<NotesIcon />} sx={CHAT_THREAD_SOURCES_ACTION_SX} onClick={() => onSources?.(turn)}>{[turn.sources?.length ? t(turn.sources.length === 1 ? 'Chat.sourceCountOne' : 'Chat.sourceCount', { count: turn.sources.length }) : null, turn.tool_steps?.length ? t(turn.tool_steps.length === 1 ? 'Chat.toolCountOne' : 'Chat.toolCount', { count: turn.tool_steps.length }) : null].filter(Boolean).join(' · ')}</Button> : null}
+        <ReadAloudFailure id={`${chat?.id ?? ''}:${turn.id}`} />
+      </Box>
       {renderAnswerExtra ? <React.Fragment key={chat?.id}>{renderAnswerExtra({ turn, chat, appFrames: turn.appFrames ?? [] })}</React.Fragment> : null}
       {turn.state === 'interrupted' ? (
         <Stack direction="row" alignItems="center" gap={1}>
@@ -72,6 +82,8 @@ export function ChatThread({ turns = [], tool = null, notice = null, hasOlder = 
   const localTurn = turns.find((turn) => turn.id === localTurnId && (turn.sources?.length || turn.tool_steps?.length));
   useEffect(() => { if (localTurnId !== null && !localTurn) setLocalTurnId(null); }, [localTurnId, localTurn]);
   useEffect(() => { setLocalTurnId(null); }, [chat?.id]);
+  // A change of chat and the end of the thread end the reading of an answer.
+  useEffect(() => stopReading, [chat?.id]);
   const end = useRef(null);
   const scroller = useRef(null);
   const heightBeforeOlder = useRef(null);

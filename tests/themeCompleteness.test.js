@@ -287,6 +287,10 @@ describe('kit sx disjointness', () => {
           surface: 'SoftChip.status.MuiChip.borderRadius',
           reason: 'The status variant is a pill, matching cockpit\'s existing lane-status pill shape, not the baseline Chip\'s default radius.',
         },
+        {
+          surface: 'ReadAloudControl.action.MuiButton.borderRadius',
+          reason: 'UCM-CHAT-42 prototype: the speaker is an icon control with a round hover and a pill "Stoppen", not a button of the baseline radius.',
+        },
       ],
     }).findings).toEqual([]);
   });

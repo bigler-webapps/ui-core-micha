@@ -6,6 +6,7 @@ import i18next from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { createUiCoreTranslations } from '../src/i18n/uiCoreTranslations';
 import ChatWorkspace from '../src/chat/ChatWorkspace';
+import { driveReadAloudFixture, installReadAloudSimulation, readAloudStateOf, readAloudTurnsOf } from './chatReadAloudFixtures';
 import { DICTATION_FIXTURE_APP_NAME, dictationStateOf, driveDictationFixture, installDictationSimulation } from './chatDictationFixtures';
 
 const translations = createUiCoreTranslations();
@@ -27,7 +28,12 @@ export default function ChatSurfaceEntry() {
   const dictation = dictationStateOf(fixture);
   // Installed during the first render, before the workspace opens its connection.
   const simulation = React.useMemo(() => (dictation ? installDictationSimulation(dictation) : null), [dictation]);
+  const readAloud = readAloudStateOf(fixture);
+  React.useMemo(() => { if (readAloud) installReadAloudSimulation(readAloud); }, [readAloud]);
   const root = useRef(null);
+  useEffect(() => {
+    if (readAloud) driveReadAloudFixture(root.current, readAloud).catch((error) => console.error(error));
+  }, [readAloud]);
   useEffect(() => {
     if (dictation) driveDictationFixture(root.current, dictation, simulation).catch((error) => console.error(error));
   }, [dictation, simulation]);
@@ -63,12 +69,12 @@ export default function ChatSurfaceEntry() {
       ? { entries: chatFixtureEntries, default: { entry: chatFixtureEntries[0].id, effort: 'medium' } }
       : { entries, default: { entry: 'demo', effort: 'medium' } }),
     listChats: async ({ archived } = {}) => ({ results: archived ? [{ ...chats[0], id: 5, title: 'Archived notes', archived_at: daysAgo(3) }] : drawn ? chatFixtureChats(drawn) : chats, next: null }),
-    listTurns: async () => ({ results: drawn ? drawn.turns : fixture === 'empty' ? [] : [dictation ? germanTurn : turn], next: null }),
+    listTurns: async () => ({ results: drawn ? drawn.turns : readAloud ? readAloudTurnsOf(readAloud) : fixture === 'empty' ? [] : [dictation ? germanTurn : turn], next: null }),
     getGroupGrants: async () => (drawn ? chatFixtureGrants(drawn) : grants),
     saveGroupGrants: async () => (drawn ? chatFixtureGrants(drawn) : grants),
     updateChat: async (id, patch) => ({ ...chats.find((item) => item.id === id), ...patch }),
     ...(simulation ? { getStatus: async () => simulation.status, transcribeDictation: (_id, blob, options) => simulation.transcribe(blob, options) } : {}),
-  }), [fixture, simulation, drawn]);
+  }), [fixture, simulation, drawn, readAloud]);
   // The settings window is drawn open in two fixtures.
   useEffect(() => {
     if (!drawn || !['einstellungen', 'auswahl'].includes(drawn.state)) return undefined;
@@ -102,5 +108,5 @@ export default function ChatSurfaceEntry() {
       </ChatFixtureFrame>
     </ThemeProvider></I18nextProvider>;
   }
-  return <I18nextProvider i18n={dictation ? germanLanguage : language}><Box ref={root} role="region" sx={{ height: '100vh', minWidth: 0 }}><ChatWorkspace api={api} activeChatId={1} appName={dictation ? DICTATION_FIXTURE_APP_NAME : undefined} sx={{ minHeight: 0 }} /></Box></I18nextProvider>;
+  return <I18nextProvider i18n={dictation || readAloud ? germanLanguage : language}><Box ref={root} role="region" sx={{ height: '100vh', minWidth: 0 }}><ChatWorkspace api={api} activeChatId={1} appName={dictation ? DICTATION_FIXTURE_APP_NAME : undefined} sx={{ minHeight: 0 }} /></Box></I18nextProvider>;
 }

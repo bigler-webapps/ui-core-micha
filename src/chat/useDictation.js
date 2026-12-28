@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../auth/AuthContext';
 import { onSessionChange } from '../offline/data/sessionHook';
 import { hasDictationNotice, rememberDictationNotice } from './dictationConsent';
+import { stopReading } from './readAloudPlayback';
 import { canRecordDictation, createDictationRecorder } from './dictationRecorder';
 import { DEFAULT_DICTATION_SECONDS, DICTATION_ENDING_SECONDS, conversionProblem, microphoneProblem, problemAllowsRetry } from './dictationRules';
 
@@ -84,6 +85,8 @@ export function useDictation({ config, onText }) {
   }, [focusOn, release, showProblem, toIdle]);
 
   const record = useCallback(() => {
+    // One voice at a time: a reading ends before the microphone opens.
+    stopReading();
     release();
     const id = attempt.current;
     const recorder = createDictationRecorder({ onFailure: () => { if (attempt.current === id) showProblem('failed'); } });
@@ -119,6 +122,7 @@ export function useDictation({ config, onText }) {
   const begin = useCallback(() => {
     const { config: active, accountId: account } = latest.current;
     if (!active?.ready || live.current) return;
+    stopReading();
     setProblem(null);
     setAnnouncement('');
     if (!hasDictationNotice(account, active.provider)) { setPhase('consent'); focusOn('start'); return; }
