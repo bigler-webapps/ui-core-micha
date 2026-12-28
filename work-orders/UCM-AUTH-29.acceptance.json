@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "wo": "UCM-AUTH-29",
+  "criteria": [
+    {
+      "id": "UCM-AUTH-29-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/AuthContext.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-AUTH-29-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/authBootstrap.test.jsx",
+        "tests/notificationsBootstrap.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-AUTH-29-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/LoginContent.continuation.test.jsx",
+        "tests/authPagesSignIn.test.jsx"
+      ]
+    }
+  ]
+}
