@@ -85,7 +85,13 @@ import { BROWSER_PUSH_FORM_CONTROL_LABEL_SX } from '../onboarding/steps/BrowserP
 import { ACCOUNT_PAGE_SECTION_PAPER_SX } from '../pages/AccountPage';
 import { PROFILE_STEP_CHECKBOX_SX, PROFILE_STEP_OPTION_SX } from '../components/ProfileStepContent';
 import { SETUP_WIZARD_CARD_SX } from '../onboarding/SetupWizardShell';
-import { REAUTH_MODAL_ALERT_SX, REAUTH_MODAL_TEXT_FIELD_SX } from '../auth/ReauthModal';
+import {
+  REAUTH_MODAL_ACTIONS_SX,
+  REAUTH_MODAL_CODE_SX,
+  REAUTH_MODAL_CONTENT_SX,
+  REAUTH_MODAL_PAPER_SX,
+  REAUTH_MODAL_WAYS_SX,
+} from '../auth/ReauthModal';
 import { PRIVACY_BANNER_CLOSE_SX, PRIVACY_BANNER_PAPER_SX } from '../privacy/PrivacyBanner';
 import {
   PUBLIC_FOOTER_COPYRIGHT_SX,
@@ -180,8 +186,11 @@ const SX_EXPORTS = {
   QR_SIGNUP_VALIDITY_ALERT_SX,
   QR_SIGNUP_VALIDITY_BUTTON_SX,
   QR_SIGNUP_VALIDITY_FIELD_SX,
-  REAUTH_MODAL_ALERT_SX,
-  REAUTH_MODAL_TEXT_FIELD_SX,
+  REAUTH_MODAL_ACTIONS_SX,
+  REAUTH_MODAL_CODE_SX,
+  REAUTH_MODAL_CONTENT_SX,
+  REAUTH_MODAL_PAPER_SX,
+  REAUTH_MODAL_WAYS_SX,
   REGISTRATION_METHODS_ALERT_SX,
   REGISTRATION_METHODS_INFO_SX,
   SECURITY_ALERT_SX,
@@ -317,8 +326,11 @@ export const KIT_COMPONENT_SX_REGISTRY = [
   entry('ProfileStepContent.option', 'MuiFormControlLabel', PROFILE_STEP_OPTION_SX),
   entry('ProfileStepContent.checkbox', 'MuiCheckbox', PROFILE_STEP_CHECKBOX_SX),
   entry('SetupWizardShell.card', 'MuiPaper', SETUP_WIZARD_CARD_SX),
-  entry('ReauthModal.alert', 'MuiAlert', REAUTH_MODAL_ALERT_SX),
-  entry('ReauthModal.field', 'MuiTextField', REAUTH_MODAL_TEXT_FIELD_SX),
+  entry('ReauthModal.paper', 'MuiDialog', REAUTH_MODAL_PAPER_SX, ['paper']),
+  entry('ReauthModal.content', 'MuiDialogContent', REAUTH_MODAL_CONTENT_SX),
+  entry('ReauthModal.actions', 'MuiDialogActions', REAUTH_MODAL_ACTIONS_SX),
+  entry('ReauthModal.code', 'MuiTextField', REAUTH_MODAL_CODE_SX),
+  entry('ReauthModal.ways', 'MuiBox', REAUTH_MODAL_WAYS_SX),
   entry('AccessEndedBanner.alert', 'MuiAlert', ACCESS_ENDED_BANNER_ALERT_SX),
   entry('TokenBalanceBadge.root', 'MuiChip', TOKEN_BALANCE_BADGE_SX),
   entry('OperatorOverview.alert', 'MuiAlert', OPERATOR_OVERVIEW_ALERT_SX),

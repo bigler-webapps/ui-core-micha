@@ -64,6 +64,27 @@ describe('form of address in the sign-in and account texts', () => {
     }
   });
 
+  // The two tests at the top read them for du and tu.
+  it('has the texts of the dialog "confirm it is you" and of an already decided request in four languages', () => {
+    const keys = [
+      ...Object.keys(authTranslations).filter((key) => key.startsWith('Auth.REAUTH_')),
+      'Auth.RECOVERY_REQUEST_ALREADY_DECIDED',
+    ];
+    expect(keys.length).toBeGreaterThanOrEqual(24);
+    for (const key of keys) {
+      for (const language of ['de', 'en', 'fr', 'sw']) {
+        expect(authTranslations[key]?.[language]?.trim(), `${key}.${language}`).toBeTruthy();
+      }
+    }
+    expect(authTranslations['Auth.REAUTH_TITLE'].de).toBe('Bestätige, dass du es bist');
+    // The code and the address are filled in where the sentence needs them.
+    for (const key of ['Auth.REAUTH_MAIL_HINT', 'Auth.REAUTH_CODE_SENT']) {
+      for (const language of ['de', 'en', 'fr', 'sw']) {
+        expect(authTranslations[key][language], `${key}.${language}`).toContain('{{email}}');
+      }
+    }
+  });
+
   it('has a text for each reason the server gives', () => {
     for (const key of [
       'Auth.SELF_SIGNUP_DISABLED',

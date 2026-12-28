@@ -37,7 +37,10 @@ export function PasswordChangeForm({
     }
 
     // Parent steuert Loading/Errors, hier nur Aufruf
-    await onSubmit(currentPassword, newPassword);
+    const outcome = await onSubmit(currentPassword, newPassword);
+
+    // The parent answers `false` after a cancelled confirmation: what was typed stays.
+    if (outcome === false) return;
 
     // Optional: Felder zurücksetzen bei Erfolg (macht dein Parent aktuell so)
     setCurrentPassword('');

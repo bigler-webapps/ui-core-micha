@@ -1,6 +1,8 @@
 import { extractErrorInfo } from './auth-errors';
 
 export function resolveErrorText(i18n, err, defaultKey) {
+  // Cancelling the dialog that asks to confirm again is no failure: no text, so no message appears.
+  if (err?.reauthCancelled === true) return '';
   // API helpers normally throw normalized errors. Keeping this small boundary
   // adapter also makes the resolver safe for callers that pass an Axios error
   // directly (for example, an app-level wrapper around a kit API call).

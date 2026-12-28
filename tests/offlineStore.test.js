@@ -570,6 +570,15 @@ describe('F07 refused session versus missing network', () => {
     expect(win.hook.isSessionRefusal(refusal({ code: 'not_authenticated', flows: [{ id: 'reauthenticate' }] }))).toBe(false);
   });
 
+  it('does not read a request to confirm by code or with a second step as a refused session', async () => {
+    const win = await loadWindow({ account: 'u1' });
+    const refusal = (flows) => ({ response: { status: 401, data: { code: 'not_authenticated', data: { flows } } } });
+    expect(win.hook.isSessionRefusal(refusal([{ id: 'reauthenticate_by_code', recipients: ['a@example.org'] }]))).toBe(false);
+    expect(win.hook.isSessionRefusal(refusal([{ id: 'mfa_reauthenticate', types: ['totp'] }]))).toBe(false);
+    // Control: the same body without a way to confirm is a refused session.
+    expect(win.hook.isSessionRefusal(refusal([]))).toBe(true);
+  });
+
   it('keeps everything when there is no answer at all', async () => {
     const win = await loadWindow({ account: 'u1' });
     setOnline(false);

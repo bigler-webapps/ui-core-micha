@@ -12,6 +12,7 @@ import { SocialLoginButtons } from './SocialLoginButtons';
 import { PasskeysComponent } from './PasskeysComponent';
 import { MFAComponent } from './MFAComponent';
 import { changePassword } from '../auth/authApi';
+import { confirmBeforeLeaving } from '../auth/reauthCheck';
 import { startSocialLogin } from '../utils/authService';
 import { AuthContext } from '../auth/AuthContext';
 import { resolveErrorText } from '../utils/resolveErrorText';
@@ -56,6 +57,8 @@ export function SecurityComponent({
     setMessageKey(null);
     setErrorKey(null);
     try {
+      // Confirming again comes before the page leaves; cancelling leaves the page as it was.
+      if (!(await confirmBeforeLeaving())) return;
       await startSocialLogin(provider, {
         process: 'connect',
         callbackUrl: `${window.location.origin}/account?tab=security`,
@@ -72,6 +75,8 @@ export function SecurityComponent({
       await changePassword(currentPassword, newPassword);
       setMessageKey('Auth.RESET_PASSWORD_SUCCESS');
     } catch (err) {
+      // Cancelled confirmation: nothing was changed, so no message and the form keeps its input.
+      if (err?.reauthCancelled === true) return false;
       setErrorKey(resolveErrorText(i18n, err, 'Auth.PASSWORD_CHANGE_FAILED'));
     }
   };

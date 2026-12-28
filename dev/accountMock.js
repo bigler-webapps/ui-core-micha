@@ -115,6 +115,21 @@ function deletionResponse(request, config) {
   return null;
 }
 
+// "Confirm it is you" (UCM-AUTH-30): the password the server refuses is the one of the deletion; codes are the same.
+const REAUTH = '/api/auth/browser/v1/auth';
+
+function reauthResponse(request, config) {
+  const { password, code } = JSON.parse(config.data || '{}');
+  if (request === `post ${REAUTH}/reauthenticate`) {
+    return password === DELETION_WRONG_PASSWORD ? refused(config, 400, 'incorrect_password') : { status: 200 };
+  }
+  if (request === `post ${REAUTH}/reauthenticate/code/request`) return { status: 200 };
+  if (request === `post ${REAUTH}/reauthenticate/code/confirm` || request === `post ${REAUTH}/2fa/reauthenticate`) {
+    return code === DELETION_CODE ? { status: 200 } : refused(config, 400, 'incorrect_code');
+  }
+  return null;
+}
+
 /** The body for a request of the account page, or `null` when the request is not one of them. */
 export function accountResponse(method, url, config) {
   if (!state) return null;
@@ -153,5 +168,5 @@ export function accountResponse(method, url, config) {
     state.user = { ...state.user, ...body() };
     return state.user;
   }
-  return deletionResponse(request, config);
+  return deletionResponse(request, config) ?? reauthResponse(request, config);
 }

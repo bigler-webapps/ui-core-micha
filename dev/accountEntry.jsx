@@ -1,7 +1,9 @@
 // "My account" (UCM-AUTH-21): the real page in informal German against the harness transport. Open
 // `?fixture=<scene>#account-self` with start, angaben, ohnepw, einrichten, codes, passkeys, verbunden or
 // datenschutz, or with a state of "Konto löschen" (UCM-AUTH-25): loeschen, loeschenoffen, loeschencode,
-// loeschenfalsch, loeschencodefalsch, loeschengesperrt, loeschenohnemail, loeschengoogle or loeschenbestaetigt.
+// loeschenfalsch, loeschencodefalsch, loeschengesperrt, loeschenohnemail, loeschengoogle or loeschenbestaetigt, or with
+// a state of the dialog "Bestätige, dass du es bist" (UCM-AUTH-30): bestaetigen, bestaetigenfalsch, bestaetigenmail,
+// bestaetigencode, bestaetigencodefalsch, bestaetigenapp or bestaetigenohne.
 import { useEffect, useMemo, useState } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -10,6 +12,8 @@ import { Avatar, Box, Button, FormControlLabel, Stack, Switch } from '@mui/mater
 
 import { MyAccountPage } from '../src/account/MyAccountPage';
 import { AuthContext } from '../src/auth/AuthContext';
+import { ReauthModal } from '../src/auth/ReauthModal';
+import { requestReauth } from '../src/auth/reauth';
 import { createUiCoreTranslations } from '../src/i18n/uiCoreTranslations';
 import { PrivacyProvider } from '../src/privacy/PrivacyProvider';
 import {
@@ -69,9 +73,11 @@ const DELETION_SCENES = {
 };
 // Both without a password.
 const GOOGLE_SCENES = ['loeschengoogle', 'loeschenbestaetigt'];
+// Confirming again by a code: the account has no password.
+const MAIL_CONFIRM_SCENES = ['bestaetigenmail', 'bestaetigencode', 'bestaetigencodefalsch'];
 
 function sceneUser(scene) {
-  if (scene === 'ohnepw' || GOOGLE_SCENES.includes(scene)) return { ...accountHarnessUser, has_password: false };
+  if (scene === 'ohnepw' || GOOGLE_SCENES.includes(scene) || MAIL_CONFIRM_SCENES.includes(scene)) return { ...accountHarnessUser, has_password: false };
   if (scene === 'loeschenohnemail') return { ...accountHarnessUser, email: '' };
   return accountHarnessUser;
 }
@@ -118,6 +124,59 @@ function useSceneSteps(scene) {
       }
       if (step === 'done') window.clearInterval(timer);
     }, 50);
+    return () => window.clearInterval(timer);
+  }, [scene]);
+}
+
+// "Confirm it is you" (UCM-AUTH-30): the ways the server names, and what a person does in the dialog to get there.
+// Each step returns true once it is done; the dialog is the real one, against the mock transport.
+const EMAIL = accountHarnessUser.email;
+const type = (selector, text) => (dialog) => {
+  const input = dialog.querySelector(selector);
+  if (!input || input.disabled) return false;
+  setInputValue(input, text);
+  return true;
+};
+const press = (match) => (dialog) => {
+  const button = [...dialog.querySelectorAll('button')].find((item) => match(item) && !item.disabled);
+  if (!button) return false;
+  button.click();
+  return true;
+};
+const submit = press((button) => button.type === 'submit');
+const withLabel = (label) => press((button) => button.textContent === label);
+const CONFIRM_SCENES = {
+  bestaetigen: { ways: { password: true, passkey: true }, steps: [] },
+  bestaetigenfalsch: {
+    ways: { password: true, passkey: true },
+    steps: [type('input[autocomplete="current-password"]', DELETION_WRONG_PASSWORD), submit],
+  },
+  bestaetigenmail: { ways: { recipients: [EMAIL] }, steps: [] },
+  bestaetigencode: { ways: { recipients: [EMAIL] }, steps: [submit] },
+  bestaetigencodefalsch: {
+    ways: { recipients: [EMAIL] },
+    steps: [submit, type('input[autocomplete="one-time-code"]', '482931'), submit],
+  },
+  bestaetigenapp: {
+    ways: { password: true, app: true, passkey: true },
+    steps: [withLabel(accountI18n.t('Auth.REAUTH_WITH_APP'))],
+  },
+  bestaetigenohne: { ways: {}, steps: [] },
+};
+
+function useConfirmScene(scene) {
+  useEffect(() => {
+    const config = CONFIRM_SCENES[scene];
+    if (!config) return undefined;
+    requestReauth({ password: false, recipients: [], app: false, passkey: false, ...config.ways }).catch(() => {});
+    let index = 0;
+    const timer = window.setInterval(() => {
+      const dialog = document.querySelector('[role="dialog"]');
+      if (!dialog) return;
+      if (index < config.steps.length && !config.steps[index](dialog)) return;
+      index += 1;
+      if (index > config.steps.length) window.clearInterval(timer);
+    }, 120);
     return () => window.clearInterval(timer);
   }, [scene]);
 }
@@ -175,6 +234,7 @@ export default function AccountSelfEntry() {
   }, [scene]);
   useSceneSteps(scene);
   useDeletionScene(scene);
+  useConfirmScene(scene);
 
   const auth = useMemo(() => ({
     user,
@@ -198,6 +258,7 @@ export default function AccountSelfEntry() {
               profileContent={PROFILE_CONTENT}
             />
           </Box>
+          <ReauthModal accountEmail={user?.email} />
         </PrivacyProvider>
       </AuthContext.Provider>
     </I18nextProvider>

@@ -2,6 +2,7 @@ import axios from "axios";
 import i18next from "i18next";
 import { CSRF_URL } from "./authConfig";
 import { requestReauth } from "./reauth";
+import { extractAuthSignal, isNotAuthenticatedSignal, readReauthWays } from "./reauthWays";
 import { reportOfflineAccountEnded } from "../offline/data/sessionHook";
 
 const apiClient = axios.create({
@@ -125,76 +126,30 @@ function redirectToLoginOnce() {
   }
 }
 
-function extractAuthSignal(data) {
-  if (!data) {
-    return { code: null, i18nKey: null };
-  }
-
-  if (typeof data === "string") {
-    try {
-      const parsed = JSON.parse(data);
-      return extractAuthSignal(parsed);
-    } catch {
-      return { code: null, i18nKey: null };
-    }
-  }
-
-  if (typeof data !== "object") {
-    return { code: null, i18nKey: null };
-  }
-
-  if (typeof data.code === "string" || typeof data.i18nKey === "string") {
-    return {
-      code: typeof data.code === "string" ? data.code : null,
-      i18nKey: typeof data.i18nKey === "string" ? data.i18nKey : null,
-    };
-  }
-
-  if (Array.isArray(data.errors) && data.errors.length > 0) {
-    const first = data.errors[0] || {};
-    return {
-      code: typeof first.code === "string" ? first.code : null,
-      i18nKey: typeof first.i18nKey === "string" ? first.i18nKey : null,
-    };
-  }
-
-  if (data.detail && typeof data.detail === "object") {
-    return {
-      code: typeof data.detail.code === "string" ? data.detail.code : null,
-      i18nKey: typeof data.detail.i18nKey === "string" ? data.detail.i18nKey : null,
-    };
-  }
-
-  return { code: null, i18nKey: null };
-}
-
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const status = error?.response?.status ?? null;
     const data = error?.response?.data ?? {};
-    const { code, i18nKey } = extractAuthSignal(data);
-
     const isAuthStatus = status === 401 || status === 403;
-    const isNotAuthenticated =
-      code === "not_authenticated" || i18nKey === "auth.not_authenticated";
+    const isNotAuthenticated = isNotAuthenticatedSignal(extractAuthSignal(data));
 
-    // Reauthentication gate: allauth returns 401 + flows[{id:"reauthenticate"}]
-    // when the session is stale before a sensitive operation (e.g. adding a passkey).
-    // Show the password-confirm modal, wait for it to complete, then retry once.
-    const flows = data?.data?.flows ?? data?.flows ?? [];
-    const needsReauth =
-      status === 401 &&
-      Array.isArray(flows) &&
-      flows.some((f) => f.id === "reauthenticate");
+    // Reauthentication gate: allauth returns 401 + flows naming the ways to confirm again when the session is stale
+    // before a sensitive operation (e.g. adding a passkey). Show the dialog with those ways, wait for it, then repeat
+    // the request once with the same content. The dialog's own calls opt out (`skipReauth`), or they would wait for
+    // themselves. `readReauthWays` holds the rule that tells a request to confirm from a signed-out session.
+    const ways = error.config?.skipReauth ? null : readReauthWays(status, data);
+    const needsReauth = ways !== null;
 
     if (needsReauth && !error.config?._reauthRetried) {
       try {
-        await requestReauth();
-        return apiClient({ ...error.config, _reauthRetried: true });
+        await requestReauth(ways);
       } catch {
+        // Cancelled: nothing was changed and the caller shows no error for it.
+        error.reauthCancelled = true;
         return Promise.reject(error);
       }
+      return apiClient({ ...error.config, _reauthRetried: true });
     }
 
     // Per-request opt-out: bootstrap probes (e.g. fetchCurrentUser on app start)
@@ -203,10 +158,10 @@ apiClient.interceptors.response.use(
     // (would otherwise trigger a CORS preflight on cross-origin requests).
     const skipRedirect = error?.config?.skipAuthRedirect === true;
 
-    if (isAuthStatus && isNotAuthenticated) {
+    if (isAuthStatus && isNotAuthenticated && !needsReauth) {
       // The server says the session is not authenticated: whatever is saved on the device for the account goes.
       // A network error, a timeout, a 5xx and a 403 without this signal (permission, CSRF) never get here.
-      if (!needsReauth) void reportOfflineAccountEnded();
+      void reportOfflineAccountEnded();
       if (!skipRedirect) redirectToLoginOnce();
     }
     return Promise.reject(error);

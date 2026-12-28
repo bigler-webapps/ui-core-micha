@@ -1837,23 +1837,168 @@ export const authTranslations = {
     "en": "Access code policy saved.",
     "sw": "Sera ya msimbo wa ufikiaji imehifadhiwa."
   },
+  // The dialog "confirm it is you" before a sensitive change (UCM-AUTH-30).
   "Auth.REAUTH_TITLE": {
-    "de": "Identität bestätigen",
-    "fr": "Confirmer ton identité",
-    "en": "Confirm your identity",
-    "sw": "Thibitisha utambulisho wako"
+    "de": "Bestätige, dass du es bist",
+    "fr": "Confirme que c’est bien toi",
+    "en": "Confirm it’s you",
+    "sw": "Thibitisha kuwa ni wewe"
   },
   "Auth.REAUTH_SUBTITLE": {
-    "de": "Bitte gib dein Passwort ein, um fortzufahren.",
+    "de": "Gib dein Passwort ein, um fortzufahren.",
     "fr": "Saisis ton mot de passe pour continuer.",
-    "en": "Please enter your password to continue.",
-    "sw": "Tafadhali ingiza nenosiri lako ili kuendelea."
+    "en": "Enter your password to continue.",
+    "sw": "Ingiza nenosiri lako ili kuendelea."
   },
   "Auth.REAUTH_FAILED": {
-    "de": "Das Passwort ist falsch.",
-    "fr": "Le mot de passe est incorrect.",
-    "en": "The password is incorrect.",
+    "de": "Das Passwort stimmt nicht.",
+    "fr": "Le mot de passe n’est pas correct.",
+    "en": "The password is not correct.",
     "sw": "Nenosiri si sahihi."
+  },
+  "Auth.REAUTH_ERROR": {
+    "de": "Das Bestätigen hat nicht geklappt. Versuche es noch einmal.",
+    "fr": "La confirmation a échoué. Réessaie.",
+    "en": "Confirming did not work. Try again.",
+    "sw": "Uthibitisho haukufaulu. Jaribu tena."
+  },
+  "Auth.REAUTH_MAIL_HINT": {
+    "de": "Wir schicken dir einen Code an {{email}}.",
+    "fr": "Nous t’envoyons un code à {{email}}.",
+    "en": "We send you a code at {{email}}.",
+    "sw": "Tunakutumia msimbo kwa {{email}}."
+  },
+  "Auth.REAUTH_CODE_SENT": {
+    "de": "Der Code an {{email}} ist unterwegs.",
+    "fr": "Le code envoyé à {{email}} est en route.",
+    "en": "The code to {{email}} is on its way.",
+    "sw": "Msimbo kwa {{email}} uko njiani."
+  },
+  "Auth.REAUTH_MAIL_CODE_LABEL": {
+    "de": "Code aus der E-Mail",
+    "fr": "Code reçu par e-mail",
+    "en": "Code from the email",
+    "sw": "Msimbo kutoka kwa barua pepe"
+  },
+  "Auth.REAUTH_APP_HINT": {
+    "de": "Gib den Code aus deiner Authenticator-App ein.",
+    "fr": "Saisis le code de ton application d’authentification.",
+    "en": "Enter the code from your authenticator app.",
+    "sw": "Ingiza msimbo kutoka kwenye programu yako ya uthibitishaji."
+  },
+  "Auth.REAUTH_APP_CODE_LABEL": {
+    "de": "Code aus der App",
+    "fr": "Code de l’application",
+    "en": "Code from the app",
+    "sw": "Msimbo wa programu"
+  },
+  "Auth.REAUTH_PASSKEY_HINT": {
+    "de": "Bestätige mit deinem Passkey, um fortzufahren.",
+    "fr": "Confirme avec ton passkey pour continuer.",
+    "en": "Confirm with your passkey to continue.",
+    "sw": "Thibitisha kwa passkey yako ili kuendelea."
+  },
+  "Auth.REAUTH_CODE_WRONG": {
+    "de": "Der Code stimmt nicht.",
+    "fr": "Le code n’est pas correct.",
+    "en": "The code is not correct.",
+    "sw": "Msimbo si sahihi."
+  },
+  "Auth.REAUTH_CODE_EXPIRED": {
+    "de": "Der Code gilt nicht mehr. Sende dir mit «Neuen Code senden» einen neuen.",
+    "fr": "Le code n’est plus valable. Demande-en un nouveau avec « Envoyer un nouveau code ».",
+    "en": "The code is no longer valid. Use “Send new code” to get a new one.",
+    "sw": "Msimbo hauna uhalali tena. Tumia “Tuma msimbo mpya” kupata mpya."
+  },
+  "Auth.REAUTH_TOO_MANY": {
+    "de": "Zu viele Versuche. Versuche es später noch einmal.",
+    "fr": "Trop de tentatives. Réessaie plus tard.",
+    "en": "Too many attempts. Try again later.",
+    "sw": "Majaribio mengi mno. Jaribu tena baadaye."
+  },
+  "Auth.REAUTH_SEND_FAILED": {
+    "de": "Der Code konnte nicht gesendet werden. Versuche es später noch einmal.",
+    "fr": "Le code n’a pas pu être envoyé. Réessaie plus tard.",
+    "en": "The code could not be sent. Try again later.",
+    "sw": "Msimbo haukuweza kutumwa. Jaribu tena baadaye."
+  },
+  "Auth.REAUTH_CONTINUE": {
+    "de": "Weiter",
+    "fr": "Continuer",
+    "en": "Continue",
+    "sw": "Endelea"
+  },
+  "Auth.REAUTH_SEND_CODE": {
+    "de": "Code senden",
+    "fr": "Envoyer le code",
+    "en": "Send code",
+    "sw": "Tuma msimbo"
+  },
+  "Auth.REAUTH_NEW_CODE": {
+    "de": "Neuen Code senden",
+    "fr": "Envoyer un nouveau code",
+    "en": "Send new code",
+    "sw": "Tuma msimbo mpya"
+  },
+  "Auth.REAUTH_WITH_PASSWORD": {
+    "de": "Mit Passwort bestätigen",
+    "fr": "Confirmer avec le mot de passe",
+    "en": "Confirm with password",
+    "sw": "Thibitisha kwa nenosiri"
+  },
+  "Auth.REAUTH_WITH_MAIL": {
+    "de": "Mit Code per E-Mail bestätigen",
+    "fr": "Confirmer avec un code par e-mail",
+    "en": "Confirm with a code by email",
+    "sw": "Thibitisha kwa msimbo wa barua pepe"
+  },
+  "Auth.REAUTH_WITH_APP": {
+    "de": "Mit Authenticator-App bestätigen",
+    "fr": "Confirmer avec l’application d’authentification",
+    "en": "Confirm with authenticator app",
+    "sw": "Thibitisha kwa programu ya uthibitishaji"
+  },
+  "Auth.REAUTH_WITH_PASSKEY": {
+    "de": "Mit Passkey bestätigen",
+    "fr": "Confirmer avec un passkey",
+    "en": "Confirm with passkey",
+    "sw": "Thibitisha kwa passkey"
+  },
+  "Auth.REAUTH_WITH_RECOVERY": {
+    "de": "Mit Wiederherstellungscode bestätigen",
+    "fr": "Confirmer avec un code de récupération",
+    "en": "Confirm with recovery code",
+    "sw": "Thibitisha kwa msimbo wa urejesho"
+  },
+  "Auth.REAUTH_RECOVERY_HINT": {
+    "de": "Gib einen deiner Wiederherstellungscodes ein.",
+    "fr": "Saisis l’un de tes codes de récupération.",
+    "en": "Enter one of your recovery codes.",
+    "sw": "Ingiza mmoja wa misimbo yako ya urejesho."
+  },
+  "Auth.REAUTH_RECOVERY_CODE_LABEL": {
+    "de": "Wiederherstellungscode",
+    "fr": "Code de récupération",
+    "en": "Recovery code",
+    "sw": "Msimbo wa urejesho"
+  },
+  "Auth.REAUTH_NONE_TITLE": {
+    "de": "Bestätigen nicht möglich",
+    "fr": "Confirmation impossible",
+    "en": "Confirming is not possible",
+    "sw": "Kuthibitisha hakuwezekani"
+  },
+  "Auth.REAUTH_NONE_TEXT": {
+    "de": "Dein Konto hat weder ein Passwort noch eine bestätigte E-Mail-Adresse. Bitte die Verwaltung der App um Hilfe.",
+    "fr": "Ton compte n’a ni mot de passe ni adresse e-mail confirmée. Demande de l’aide à l’administration de l’application.",
+    "en": "Your account has neither a password nor a confirmed email address. Ask the administration of the app for help.",
+    "sw": "Akaunti yako haina nenosiri wala anwani ya barua pepe iliyothibitishwa. Omba msaada kwa usimamizi wa programu."
+  },
+  "Auth.REAUTH_CLOSE": {
+    "de": "Schliessen",
+    "fr": "Fermer",
+    "en": "Close",
+    "sw": "Funga"
   },
 
   "UserList.DELETE_CONFIRM": {
@@ -3664,6 +3809,12 @@ export const authTranslations = {
     "fr": "Une autre personne doit décider de ta propre demande.",
     "en": "Another person has to decide your own request.",
     "sw": "Mtu mwingine lazima aamue ombi lako mwenyewe."
+  },
+  "Auth.RECOVERY_REQUEST_ALREADY_DECIDED": {
+    "de": "Über diese Anfrage wurde schon entschieden.",
+    "fr": "Cette demande a déjà fait l’objet d’une décision.",
+    "en": "This request has already been decided.",
+    "sw": "Ombi hili tayari limeamuliwa."
   },
 
   // "Verwaltung" (UCM-AUTH-22): people and invitations, addressing the person with du / tu.

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AuthContext } from '../auth/AuthContext';
 import { disconnectAccount, fetchConnectedAccounts } from '../auth/authApi';
+import { confirmBeforeLeaving } from '../auth/reauthCheck';
 import { startSocialLogin } from '../utils/authService';
 import { AccountConfirmDialog } from './AccountConfirmDialog';
 import { accountErrorText } from './accountErrorText';
@@ -54,6 +55,11 @@ function Connections({ providers }) {
     setConnectFailed(false);
     setError(null);
     try {
+      // The page is about to leave: confirming again happens first, and cancelling leaves the page as it was.
+      if (!(await confirmBeforeLeaving())) {
+        setBusy(false);
+        return;
+      }
       await startSocialLogin(provider, { process: 'connect', callbackUrl: connectCallbackUrl() });
     } catch (err) {
       setError(accountErrorText(i18n, err, 'MyAccount.CONNECT_FAILED', 'Auth.SOCIAL_LOGIN_FAILED'));

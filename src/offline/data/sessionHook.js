@@ -6,6 +6,12 @@
 // loaded in this window, the hook loads it only if something is saved on the device, and falls back to deleting the
 // database itself when that module cannot be loaded (for example a stale chunk after a new version).
 
+/**
+ * The flows of the server that ask to confirm again. Any other flow belongs to a signed-out session. Kept here because
+ * this module has no imports; `auth/reauthWays.js` reads the list from here.
+ */
+export const REAUTH_FLOW_IDS = ['reauthenticate', 'reauthenticate_by_code', 'mfa_reauthenticate'];
+
 /** The one IndexedDB database of the offline part. */
 export const OFFLINE_DB_NAME = 'ucm-offline';
 /** The channel the windows of one origin use to tell each other about a removal and queue changes. */
@@ -186,7 +192,9 @@ export function isSessionRefusal(error) {
     }
   }
   const flows = body?.data?.flows ?? body?.flows ?? [];
-  if (status === 401 && Array.isArray(flows) && flows.some((flow) => flow?.id === 'reauthenticate')) return false;
+  // A request to confirm again (any of its ways) is not a signed-out session.
+  const asksToConfirm = (flow) => REAUTH_FLOW_IDS.includes(flow?.id);
+  if (status === 401 && Array.isArray(flows) && flows.some(asksToConfirm)) return false;
   const { code, i18nKey } = authSignalOf(body);
   return code === 'not_authenticated' || i18nKey === 'auth.not_authenticated';
 }

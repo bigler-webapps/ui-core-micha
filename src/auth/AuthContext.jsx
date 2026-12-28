@@ -349,7 +349,7 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
       }}
     >
       {children}
-      <ReauthModal />
+      <ReauthModal accountEmail={user?.email} />
     </AuthContext.Provider>
   );
 };

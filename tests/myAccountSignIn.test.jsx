@@ -35,9 +35,12 @@ import {
   generateRecoveryCodes,
   requestTotpKey,
 } from '../src/auth/authApi';
+import apiClient from '../src/auth/apiClient';
+import { ReauthModal } from '../src/auth/ReauthModal';
 import { authTranslations } from '../src/i18n/authTranslations';
 import { registerPasskey, startSocialLogin } from '../src/utils/authService';
 import { AUTH_METHODS, USER, makeAccountI18n, renderAccount, row } from './myAccountTestUtils';
+import { askToConfirm, closeDialog, PASSWORD_FLOW } from './reauthTestUtils';
 
 const SECRET = 'JBSWY3DPEHPK3PXP';
 const CODES = ['4f7a-91kd', 'm2xq-77pt', 'c8rn-30ve'];
@@ -59,6 +62,8 @@ beforeEach(() => {
   vi.resetAllMocks();
   factors = [];
   window.PublicKeyCredential = function PublicKeyCredential() {};
+  // Connecting first asks the server whether confirming again is needed; here it is not.
+  vi.spyOn(apiClient, 'get').mockResolvedValue({ status: 204, data: '' });
   fetchAuthenticators.mockImplementation(async () => factors);
   fetchPasskeys.mockResolvedValue([PASSKEY]);
   fetchConnectedAccounts.mockResolvedValue([GOOGLE]);
@@ -69,6 +74,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  closeDialog();
   cleanup();
   delete window.PublicKeyCredential;
   vi.restoreAllMocks();
@@ -218,6 +224,64 @@ describe('connected providers', () => {
     } finally {
       window.history.pushState({}, '', '/');
     }
+  });
+});
+
+describe('connecting asks to confirm first', () => {
+  const ASKED = '/api/users/reauthentication/';
+  const connectMicrosoft = async () => {
+    renderAccount(<><MyAccountPage /><ReauthModal accountEmail={USER.email} /></>, { i18n, route: '/account?row=connections' });
+    const button = await screen.findByRole('button', { name: 'Connect: Microsoft' });
+    fireEvent.click(button);
+    return button;
+  };
+  const answer = (status, data = {}) => apiClient.get.mockRejectedValue({ response: { status, data } });
+
+  it('asks the server before the page leaves, and goes on at once on 204', async () => {
+    await connectMicrosoft();
+    await waitFor(() => expect(startSocialLogin).toHaveBeenCalledTimes(1));
+    expect(apiClient.get.mock.calls.some(([url]) => url === ASKED)).toBe(true);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it.each([
+    ['404 of an older server', () => answer(404)],
+    ['a failed connection', () => apiClient.get.mockRejectedValue(new Error('Network Error'))],
+    ['a 401 of a signed-out session', () => answer(401, { data: { flows: [{ id: 'login' }] } })],
+    ['a 500', () => answer(500)],
+  ])('lets the page go on as before after %s', async (_label, arrange) => {
+    arrange();
+    await connectMicrosoft();
+    await waitFor(() => expect(startSocialLogin).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('shows the dialog first on a 401 with ways, and leaves after confirming', async () => {
+    answer(401, askToConfirm(PASSWORD_FLOW).data);
+    vi.spyOn(apiClient, 'post').mockResolvedValue({ status: 200, data: {} });
+    await connectMicrosoft();
+
+    const confirm = await screen.findByRole('dialog');
+    expect(startSocialLogin).not.toHaveBeenCalled();
+    fireEvent.change(within(confirm).getByLabelText('Password'), { target: { value: 'my-secret' } });
+    fireEvent.click(within(confirm).getByRole('button', { name: authTranslations['Auth.REAUTH_CONTINUE'].en }));
+
+    await waitFor(() => expect(startSocialLogin).toHaveBeenCalledTimes(1));
+    expect(startSocialLogin.mock.calls[0][0]).toBe('microsoft');
+  });
+
+  it.each([
+    ['with ways', askToConfirm(PASSWORD_FLOW).data, 'Cancel'],
+    ['without any way', askToConfirm().data, authTranslations['Auth.REAUTH_CLOSE'].en],
+  ])('stays on the page when the dialog is left (%s)', async (_label, data, leave) => {
+    answer(401, data);
+    const button = await connectMicrosoft();
+
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: leave }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(startSocialLogin).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await waitFor(() => expect(button.disabled).toBe(false));
   });
 });
 

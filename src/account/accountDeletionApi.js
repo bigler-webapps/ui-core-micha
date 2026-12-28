@@ -49,7 +49,8 @@ export async function confirmAccountDeletionWithPasskey() {
   } catch (error) {
     throw normaliseApiError(error, 'Auth.PASSKEY_NOT_SUPPORTED');
   }
-  const answer = await call(() => apiClient.get(PASSKEY_URL), failed);
+  // `skipReauth`: this is itself a way to confirm again and must not open the dialog.
+  const answer = await call(() => apiClient.get(PASSKEY_URL, { skipReauth: true }), failed);
   const data = answer?.data || answer;
   const options = data?.request_options || data;
   let assertion;
@@ -59,5 +60,5 @@ export async function confirmAccountDeletionWithPasskey() {
   } catch (error) {
     throw normaliseApiError(error, error?.name === 'NotAllowedError' ? 'Auth.PASSKEY_CANCELLED' : failed);
   }
-  await call(() => apiClient.post(PASSKEY_URL, { credential: serializeCredential(assertion) }), failed);
+  await call(() => apiClient.post(PASSKEY_URL, { credential: serializeCredential(assertion) }, { skipReauth: true }), failed);
 }

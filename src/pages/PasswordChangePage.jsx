@@ -23,6 +23,8 @@ export function PasswordChangePage() {
       await changePassword(oldPassword, newPassword);
       setSuccessKey('Auth.RESET_PASSWORD_SUCCESS');
     } catch (err) {
+      // Cancelled confirmation: nothing was changed, so no message and the form keeps its input.
+      if (err?.reauthCancelled === true) return false;
       setErrorKey(resolveErrorText(i18n, err, 'Auth.PASSWORD_CHANGE_FAILED'));
     } finally {
       setSubmitting(false);

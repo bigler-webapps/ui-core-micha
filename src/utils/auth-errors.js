@@ -72,5 +72,7 @@ export function normaliseApiError(error, defaultCode = 'Auth.GENERIC_ERROR') {
   err.backendMessage = info.message;
   err.status = info.status;
   err.raw = info.raw;
+  // The person cancelled the dialog that asks to confirm again: nothing failed, nothing is shown.
+  err.reauthCancelled = error?.reauthCancelled === true;
   return err;
 }
