@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "wo": "UCM-AUTH-30",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": {
+    "user": {}
+  },
+  "criteria": [
+    {
+      "id": "UCM-AUTH-30-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/reauthDialog.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-30-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/reauthRetry.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-30-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/myAccountSignIn.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-30-T4",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/authFormOfAddress.test.js"
+    },
+    {
+      "id": "ACC-C01",
+      "type": "V",
+      "actor": "user",
+      "state": "password asked",
+      "criterion": "A dialog titled \"Bestätige, dass du es bist\" with the sentence \"Gib dein Passwort ein, um fortzufahren.\", one field for the password, the text button \"Mit Passkey bestätigen\", the text button \"Abbrechen\" and the filled button \"Weiter\".",
+      "route": "/?fixture=bestaetigen#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/bestaetigen/jg"
+    },
+    {
+      "id": "ACC-C02",
+      "type": "V",
+      "actor": "user",
+      "state": "wrong password",
+      "criterion": "In the dialog an error message says \"Das Passwort stimmt nicht.\" above the field. The field for the password is marked as wrong and empty. \"Abbrechen\" and \"Weiter\" are there.",
+      "route": "/?fixture=bestaetigenfalsch#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/bestaetigenfalsch/jg"
+    },
+    {
+      "id": "ACC-C03",
+      "type": "V",
+      "actor": "user",
+      "state": "account without a password",
+      "criterion": "A dialog titled \"Bestätige, dass du es bist\" says that a code is sent to the shown e-mail address. The dialog holds no field. Its buttons are \"Abbrechen\" and the filled button \"Code senden\".",
+      "route": "/?fixture=bestaetigenmail#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/bestaetigenmail/jg"
+    },
+    {
+      "id": "ACC-C04",
+      "type": "V",
+      "actor": "user",
+      "state": "code sent",
+      "criterion": "In the dialog a success message says that the code to the shown e-mail address is on its way. Below it stand one field labelled \"Code aus der E-Mail\", the text button \"Neuen Code senden\", \"Abbrechen\" and the filled button \"Weiter\".",
+      "route": "/?fixture=bestaetigencode#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/bestaetigencode/jg"
+    },
+    {
+      "id": "ACC-C05",
+      "type": "V",
+      "actor": "user",
+      "state": "wrong code",
+      "criterion": "In the dialog an error message says \"Der Code stimmt nicht.\" above the field. The field for the code is marked as wrong and still holds the code. \"Neuen Code senden\", \"Abbrechen\" and \"Weiter\" are there.",
+      "route": "/?fixture=bestaetigencodefalsch#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/bestaetigencodefalsch/jg"
+    },
+    {
+      "id": "ACC-C06",
+      "type": "V",
+      "actor": "user",
+      "state": "authenticator app chosen",
+      "criterion": "In the dialog a sentence asks for the code from the authenticator app. Below it stand one field labelled \"Code aus der App\", the text buttons \"Mit Passwort bestätigen\" and \"Mit Passkey bestätigen\", \"Abbrechen\" and the filled button \"Weiter\".",
+      "route": "/?fixture=bestaetigenapp#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/bestaetigenapp/jg"
+    },
+    {
+      "id": "ACC-C07",
+      "type": "V",
+      "actor": "user",
+      "state": "no way to confirm",
+      "criterion": "A dialog titled \"Bestätigen nicht möglich\" says that the account has neither a password nor a confirmed e-mail address and that the administration of the app helps. The dialog holds no field and one button, \"Schliessen\".",
+      "route": "/?fixture=bestaetigenohne#account-self",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "account-prototype.html?capture#konto/bestaetigenohne/jg"
+    }
+  ]
+}
