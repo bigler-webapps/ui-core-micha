@@ -282,6 +282,9 @@ select.inp { appearance: none; padding-right: 32px; background-image: linear-gra
 .dialog.n { width: min(600px, calc(100% - 32px)); }
 .app .back.ask { z-index: 33; }
 .app .dialog.ask { z-index: 34; width: max-content; max-width: min(600px, calc(100% - 64px)); padding: 16px 24px 12px; display: grid; gap: 16px; overflow-wrap: anywhere; }
+.app .dialog.conf { width: min(444px, calc(100% - 64px)); max-width: none; }
+.app.m .dialog.conf { width: calc(100% - 32px); }
+.conf .cways { margin: -8px 0 -8px -8px; display: grid; justify-items: start; }
 .btn.red { background: var(--error); }
 .btn.red:hover { background: #9d211a; }
 .msearch { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 16px; }
@@ -440,6 +443,17 @@ select.inp { appearance: none; padding-right: 32px; background-image: linear-gra
 <li><b>ACC-D06</b> <code>konto/loeschenbestaetigt</code>: back from Google the same row is open, says Mit Google bestätigt and that the code is on its way, with a field for the code, the red button Konto löschen and Neuen Code senden. No field for a password. Nothing is deleted before the red button is pressed.</li>
 <li><b>ACC-D05</b> <code>auth/geloescht</code>: signed out, the sign-in page with the notice that the account is deleted and that a confirmation comes by e-mail.</li>
 </ul>
+<h2>Confirming again (UCM-AUTH-30)</h2>
+<p>One dialog over the page, before an address, a first password or a connection with Google or Microsoft is changed. The page behind it is context.</p>
+<ul>
+<li><b>ACC-C01</b> <code>konto/bestaetigen</code>: the title «Bestätige, dass du es bist», one sentence, a field for the password, «Mit Passkey bestätigen» as a text button, «Abbrechen» and the filled button «Weiter».</li>
+<li><b>ACC-C02</b> <code>konto/bestaetigenfalsch</code>: a message that the password is not correct above the marked, empty field.</li>
+<li><b>ACC-C03</b> <code>konto/bestaetigenmail</code>: an account without a password: the address the code goes to and the filled button «Code senden»; no field.</li>
+<li><b>ACC-C04</b> <code>konto/bestaetigencode</code>: the code is on its way: a message with the address, a field for the code, «Neuen Code senden», «Abbrechen», «Weiter».</li>
+<li><b>ACC-C05</b> <code>konto/bestaetigencodefalsch</code>: a message that the code is not correct above the marked field, «Neuen Code senden» still there.</li>
+<li><b>ACC-C06</b> <code>konto/bestaetigenapp</code>: a field for the code from the authenticator app, the other ways as text buttons.</li>
+<li><b>ACC-C07</b> <code>konto/bestaetigenohne</code>: no way to confirm: why, who helps, and only «Schliessen».</li>
+</ul>
 <h2>People and invitations (UCM-AUTH-22)</h2>
 <ul>
 <li><b>ACC-P01</b> <code>admin/personen</code>: search, filter and «Einladen» in one line, one row per person with role and last sign-in, «Eingeladen» for people who never signed in.</li>
@@ -490,11 +504,11 @@ const CODES = ['4f7a-91kd', 'm2xq-77pt', 'c8rn-30ve', 'h5wj-64zs', 'b9ty-18fu', 
 const AREAS = { auth: 'Anmeldung', konto: 'Mein Konto', admin: 'Verwaltung', jgorg: 'Einladen in der JG' };
 const SCENES = {
   auth: { login: ['Anmelden'], fehler: ['Falsches Passwort'], google: ['Google klappt nicht'], googlekein: ['Google: kein Konto'], googleeingeladen: ['Google: erst eingeladen'], microsoft: ['Microsoft: nicht verbunden'], code: ['Zweiter Schritt'], hilfe: ['Hilfe beim Anmelden'], vergessen: ['Passwort vergessen'], gesendet: ['Link gesendet'], neu: ['Neues Passwort'], gespeichert: ['Passwort gespeichert'], geloescht: ['Konto gelöscht'], bereit: ['Konto bereit'], abgelaufen: ['Link abgelaufen'], einladung: ['Einladung annehmen'], registrieren: ['Konto eröffnen'], mitgoogle: ['Mit Google eröffnen'], mitlink: ['Mit Link oder QR-Code', { mode: 'link' }], linkalt: ['Link oder QR-Code abgelaufen', { mode: 'link' }], endung: ['Mit E-Mail-Endung', { mode: 'domain' }], endungfalsch: ['Falsche E-Mail-Endung', { mode: 'domain', val: { mail: 'lina.exempel@example.net' } }], registriert: ['Adresse bestätigen'] },
-  konto: { start: ['Mein Konto', {}], angaben: ['Name und Bild', { row: 'me' }], passwort: ['Passwort ändern', { row: 'pw' }], ohnepw: ['Noch kein Passwort', { row: 'pw', nopw: true }], faktor: ['Zwei Schritte: aus', { row: 'fa' }], einrichten: ['Zwei Schritte: einrichten', { row: 'fa', fa: 'scan' }], codes: ['Zwei Schritte: Codes', { row: 'fa', fa: 'codes' }], faktoran: ['Zwei Schritte: an', { row: 'fa', fa: 'on' }], passkeys: ['Passkeys', { row: 'pk' }], verbunden: ['Google und Microsoft', { row: 'so' }], meldungen: ['Benachrichtigungen', { row: 'nt' }], datenschutz: ['Datenschutz', { row: 'ds' }], dsoffen: ['Datenschutz: nicht gewählt', { row: 'ds', ds: 'none' }], dsteil: ['Datenschutz: nur Karten', { row: 'ds', ds: 'part' }], app: ['App-Eigenes', { row: 'app' }], menue: ['Benutzermenü', { menu: true }], loeschen: ['Konto löschen', { row: 'rm' }], loeschenoffen: ['Konto löschen: noch etwas offen', { row: 'rm', del: 'block' }], loeschencode: ['Konto löschen: Code gesendet', { row: 'rm', del: 'sent' }], loeschenfalsch: ['Konto löschen: falsches Passwort', { row: 'rm', del: 'bad', val: { dcode: '482913' } }], loeschencodefalsch: ['Konto löschen: falscher Code', { row: 'rm', del: 'badcode', val: { opw: 'beispiel12', dcode: '482931' } }], loeschengesperrt: ['Konto löschen: Adresse neu', { row: 'rm', del: 'wait' }], loeschenohnemail: ['Konto löschen: ohne Adresse', { row: 'rm', del: 'nomail' }], loeschengoogle: ['Konto löschen: ohne Passwort', { row: 'rm', nopw: true }], loeschenbestaetigt: ['Konto löschen: mit Google bestätigt', { row: 'rm', nopw: true, del: 'ok' }] },
+  konto: { start: ['Mein Konto', {}], angaben: ['Name und Bild', { row: 'me' }], passwort: ['Passwort ändern', { row: 'pw' }], ohnepw: ['Noch kein Passwort', { row: 'pw', nopw: true }], faktor: ['Zwei Schritte: aus', { row: 'fa' }], einrichten: ['Zwei Schritte: einrichten', { row: 'fa', fa: 'scan' }], codes: ['Zwei Schritte: Codes', { row: 'fa', fa: 'codes' }], faktoran: ['Zwei Schritte: an', { row: 'fa', fa: 'on' }], passkeys: ['Passkeys', { row: 'pk' }], verbunden: ['Google und Microsoft', { row: 'so' }], meldungen: ['Benachrichtigungen', { row: 'nt' }], datenschutz: ['Datenschutz', { row: 'ds' }], dsoffen: ['Datenschutz: nicht gewählt', { row: 'ds', ds: 'none' }], dsteil: ['Datenschutz: nur Karten', { row: 'ds', ds: 'part' }], app: ['App-Eigenes', { row: 'app' }], menue: ['Benutzermenü', { menu: true }], bestaetigen: ['Bestätigen: Passwort', { row: 'so', conf: 'pw' }], bestaetigenfalsch: ['Bestätigen: falsches Passwort', { row: 'so', conf: 'pwbad' }], bestaetigenmail: ['Bestätigen: ohne Passwort', { row: 'pw', nopw: true, pks: [], conf: 'mail' }], bestaetigencode: ['Bestätigen: Code gesendet', { row: 'pw', nopw: true, pks: [], conf: 'sent' }], bestaetigencodefalsch: ['Bestätigen: falscher Code', { row: 'pw', nopw: true, pks: [], conf: 'bad', val: { ccode: '482931' } }], bestaetigenapp: ['Bestätigen: Authenticator-App', { row: 'so', fa: 'on', conf: 'totp' }], bestaetigenohne: ['Bestätigen: nicht möglich', { row: 'pw', nopw: true, pks: [], conf: 'none' }], loeschen: ['Konto löschen', { row: 'rm' }], loeschenoffen: ['Konto löschen: noch etwas offen', { row: 'rm', del: 'block' }], loeschencode: ['Konto löschen: Code gesendet', { row: 'rm', del: 'sent' }], loeschenfalsch: ['Konto löschen: falsches Passwort', { row: 'rm', del: 'bad', val: { dcode: '482913' } }], loeschencodefalsch: ['Konto löschen: falscher Code', { row: 'rm', del: 'badcode', val: { opw: 'beispiel12', dcode: '482931' } }], loeschengesperrt: ['Konto löschen: Adresse neu', { row: 'rm', del: 'wait' }], loeschenohnemail: ['Konto löschen: ohne Adresse', { row: 'rm', del: 'nomail' }], loeschengoogle: ['Konto löschen: ohne Passwort', { row: 'rm', nopw: true }], loeschenbestaetigt: ['Konto löschen: mit Google bestätigt', { row: 'rm', nopw: true, del: 'ok' }] },
   admin: { personen: ['Personen', { tab: 'personen' }], viele: ['Personen: viele', { tab: 'personen', many: true }], person: ['Person bearbeiten', { tab: 'personen', ov: 'person', arg: 'Jonas Muster' }], eingeladen: ['Eingeladene Person', { tab: 'personen', ov: 'person', arg: 'Levin Vorlage' }], einladen: ['Per E-Mail einladen', { tab: 'personen', ov: 'einladen' }], code: ['Mit Zugangscode einladen', { tab: 'personen', ov: 'einladen', way: 'code' }], qr: ['Mit QR-Code einladen', { tab: 'personen', ov: 'einladen', way: 'qr' }], regeln: ['Anmelderegeln', { tab: 'regeln' }], codes: ['Zugangscodes', { tab: 'regeln', ov: 'codes' }], support: ['Support', { tab: 'support' }], anfrage: ['Anfrage prüfen', { tab: 'support', ov: 'anfrage' }] },
   jgorg: { mitglieder: ['Mitglieder', {}], hinzufuegen: ['Person hinzufügen', { ov: 'jgadd' }], suchen: ['Person suchen', { ov: 'jgadd', val: { jq: 'eli' } }], neu: ['Neue Adresse', { ov: 'jgadd', val: { jq: 'nora.neu@example.org' } }], einladen: ['Per E-Mail einladen', { ov: 'jgadd', pick: 'nora.neu@example.org' }], eingeladen: ['Nach dem Einladen', { invited: ['nora.neu@example.org'] }], links: ['Registrierungslinks', { ov: 'links' }], bearbeiten: ['Eingeladene Person', { invited: ['nora.neu@example.org'], ov: 'jgedit', arg: 'nora.neu@example.org' }] },
 };
-const base = () => ({ row: '', del: '', sec: '', fa: 'off', menu: false, tab: '', ov: '', arg: '', way: 'mail', ask: '', toast: '', eye: {}, key: false, val: {}, sent: [], invited: [], pick: '', done: false, regcode: false, mode: '', filter: '', sort: 'name', desc: false, pg: 0, size: 25, many: false, nopw: false, sup: 'offen', supDone: '', pks: [['iPhone', 'Zuletzt benutzt am 20.12.2026']], codes: ['FRUEHLING27', 'TEAM-4821'], gone: [], useRec: false, helpers: ['Sam Muster'], rules: S && S.rulesOf === S.app ? S.rules : { invite: true, code: false, once: true, qr: false, domain: false, open: false, force: false, ...APPS[S ? S.app : 'jg'].rules }, rulesOf: S ? S.app : 'jg', social: S ? S.social : { google: true, microsoft: false }, nt: S ? S.nt : { a: true, b: false, c: false }, ds: S && ['min', 'all'].includes(S.ds) ? S.ds : 'min', lm: false, lang: S ? S.lang : 'de', pic: false });
+const base = () => ({ conf: '', next: '', row: '', del: '', sec: '', fa: 'off', menu: false, tab: '', ov: '', arg: '', way: 'mail', ask: '', toast: '', eye: {}, key: false, val: {}, sent: [], invited: [], pick: '', done: false, regcode: false, mode: '', filter: '', sort: 'name', desc: false, pg: 0, size: 25, many: false, nopw: false, sup: 'offen', supDone: '', pks: [['iPhone', 'Zuletzt benutzt am 20.12.2026']], codes: ['FRUEHLING27', 'TEAM-4821'], gone: [], useRec: false, helpers: ['Sam Muster'], rules: S && S.rulesOf === S.app ? S.rules : { invite: true, code: false, once: true, qr: false, domain: false, open: false, force: false, ...APPS[S ? S.app : 'jg'].rules }, rulesOf: S ? S.app : 'jg', social: S ? S.social : { google: true, microsoft: false }, nt: S ? S.nt : { a: true, b: false, c: false }, ds: S && ['min', 'all'].includes(S.ds) ? S.ds : 'min', lm: false, lang: S ? S.lang : 'de', pic: false });
 let S = null;
 S = { ...base(), area: 'auth', app: 'jg', scene: 'login' };
 const sceneList = () => Object.entries(SCENES[S.area]).filter(([k, [, p]]) => (S.area !== 'admin' || APPS[S.app].adminTabs.includes(p.tab)) && !(S.area === 'auth' && k === 'googlekein' && S.rules.open) && !(S.area === 'auth' && k === 'mitgoogle' && !S.rules.open) && !(S.area === 'admin' && ['code', 'codes'].includes(k) && !S.rules.code) && !(S.area === 'admin' && k === 'qr' && !S.rules.qr) && !(['datenschutz', 'dsoffen', 'dsteil'].includes(k) && !APPS[S.app].opt.length) && !(k === 'dsteil' && APPS[S.app].opt.length < 2) && !(k === 'meldungen' && !APPS[S.app].bell) && !(k === 'app' && !ownRows().some((r) => !r.page)));
@@ -539,6 +553,33 @@ const ASK = {
   code: ['Zugangscode löschen?', 'Mit diesem Code kann sich danach niemand mehr registrieren.', 'Löschen'],
 };
 const question = () => { if (!S.ask) return ''; const [k, x] = S.ask.split('|'); const [t, d, l] = ASK[k]; return `<div class="back ask" data-a="ask"></div><div class="dialog ask" role="dialog" aria-modal="true" aria-label="${t}"><h2 class="h6">${t}</h2><p class="t2">${d}</p><div class="row" style="justify-content:flex-end">${btn('Abbrechen', 't', 'ask')}${btn(l, `c ${k === 'newcodes' ? '' : 'red'}`, 'yes', `${k}|${x || ''}`)}</div></div>`; };
+
+/* Confirming again before the address, a first password or a connection is changed. */
+const confirming = () => {
+  const c = S.conf; if (!c) return '';
+  const to = `<b class="b5">${esc(ME.mail)}</b>`;
+  const err = (x) => alertBox(x, 'err', 'ErrorOutline');
+  const code = (label, bad) => field(label, 'ccode', { cls: `code ${bad ? 'bad' : ''}`, attr: `inputmode="numeric" autocomplete="one-time-code" maxlength="6" ${bad ? 'aria-invalid="true"' : ''}` });
+  const own = !S.nopw; const app = S.fa === 'on';
+  const other = [
+    c === 'totp' && own ? btn('Mit Passwort bestätigen', 't', 'conf', 'pw') : '',
+    ['pw', 'pwbad'].includes(c) && app ? btn('Mit Authenticator-App bestätigen', 't', 'conf', 'totp') : '',
+    ['sent', 'bad'].includes(c) ? btn('Neuen Code senden', 't', 'toast', 'Neuer Code gesendet') : '',
+    c !== 'none' && S.pks.length ? btn('Mit Passkey bestätigen', 't', 'confok') : '',
+  ].join('');
+  const body = {
+    pw: () => `<p class="t2">Gib dein Passwort ein, um fortzufahren.</p>${pw('Passwort', 'cpw')}`,
+    pwbad: () => `${err('Das Passwort stimmt nicht.')}${pw('Passwort', 'cpw', { bad: 1 })}`,
+    mail: () => `<p class="t2">Wir schicken dir einen Code an ${to}.</p>`,
+    sent: () => `${alertBox(`Der Code an ${to} ist unterwegs.`, 'ok', 'CheckCircleOutline')}${code('Code aus der E-Mail')}`,
+    bad: () => `${err('Der Code stimmt nicht.')}${code('Code aus der E-Mail', 1)}`,
+    totp: () => `<p class="t2">Gib den Code aus deiner Authenticator-App ein.</p>${code('Code aus der App')}`,
+    none: () => '<p class="t2">Dein Konto hat weder ein Passwort noch eine bestätigte E-Mail-Adresse. Bitte die Verwaltung der App um Hilfe.</p>',
+  }[c]();
+  const title = c === 'none' ? 'Bestätigen nicht möglich' : 'Bestätige, dass du es bist';
+  const foot = c === 'none' ? btn('Schliessen', 't', 'conf') : `${btn('Abbrechen', 't', 'conf')}${c === 'mail' ? btn('Code senden', 'c', 'conf', 'sent') : btn('Weiter', 'c', 'confok')}`;
+  return `<div class="back ask" data-a="conf"></div><div class="dialog ask conf" role="dialog" aria-modal="true" aria-label="${title}"><h2 class="h6">${title}</h2>${body}${other ? `<div class="cways">${other}</div>` : ''}<div class="row" style="justify-content:flex-end">${foot}</div></div>`;
+};
 
 /* ===== Sign-in ===== */
 const BRAND = {
@@ -723,7 +764,7 @@ function frame(m) {
   M = m; const signed = S.area !== 'auth';
   const page = { auth: authPage, konto: kontoA, admin: adminPage, jgorg: jgPage }[S.area]();
   const bare = CAP && S.area !== 'jgorg';
-  const inner = `${bare ? '' : header(signed)}${page}${bare ? '' : footer() + bottom(signed)}${menu()}${S.ov ? OV[S.ov]() : ''}${question()}${S.toast ? `<div class="snack" role="status">${S.toast}</div>` : ''}`;
+  const inner = `${bare ? '' : header(signed)}${page}${bare ? '' : footer() + bottom(signed)}${menu()}${S.ov ? OV[S.ov]() : ''}${question()}${confirming()}${S.toast ? `<div class="snack" role="status">${S.toast}</div>` : ''}`;
   const side = S.app === 'spesix' && signed && !m && !bare ? `<div class="sx"><aside><b><img src="${LOGO.spesix}" alt="">Spesix</b>${['Übersicht', 'Spesen', 'Neue Spese', 'Abrechnungen', 'Genehmigungen', 'Budgets', 'Exporte', 'Organisationen'].map((t) => `<span>${t}</span>`).join('')}<span class="on" style="margin-top:12px">${S.area === 'admin' ? 'Verwaltung' : 'Konto'}</span></aside><div>${inner}</div></div>` : inner;
   return `<div class="frame ${m ? 'm' : 'd'}"><b>${m ? 'Handy' : 'Desktop'}</b><div class="device"><div class="scroll"><div class="app ${m ? 'm' : 'd'} ${S.app}">${side}</div></div></div></div>`;
 }
@@ -740,7 +781,7 @@ function render() {
   bar(); document.getElementById('stage').innerHTML = CAP ? frame(innerWidth <= 760) : frame(true) + frame(false);
   document.querySelectorAll('.scroll').forEach((x, i) => { x.scrollTop = tops[i] || 0; });
   const root = inBar ? document.getElementById('bar') : fr ? document.querySelector(fr.classList.contains('m') ? '.frame.m' : '.frame.d') : null;
-  if (root) { const dlg = root.querySelector('.dialog.ask') || root.querySelector('.drawer'); const t = (sig && (dlg || root).querySelector(sig)) || (dlg && (dlg.querySelector('.dbody input, .dbody textarea') || dlg.querySelector('button'))) || root.querySelector('h1'); if (t) { if (t.tagName === 'H1') t.tabIndex = -1; t.focus({ preventScroll: true }); } }
+  if (root) { const dlg = root.querySelector('.dialog.ask') || root.querySelector('.drawer'); const t = (sig && (dlg || root).querySelector(sig)) || (dlg && (dlg.querySelector('.dbody input, .dbody textarea, .conf input') || dlg.querySelector('button'))) || root.querySelector('h1'); if (t) { if (t.tagName === 'H1') t.tabIndex = -1; t.focus({ preventScroll: true }); } }
   history.replaceState(null, '', `#${S.area}/${S.scene}/${S.app}`);
 }
 let tt; const toast = (t) => { S.toast = t; clearTimeout(tt); tt = setTimeout(() => { S.toast = ''; document.querySelectorAll('.snack').forEach((x) => x.remove()); }, 2600); };
@@ -751,7 +792,7 @@ const A = {
   rmok: () => { S.del = 'ok'; }, rmcode: () => { S.del = 'sent'; },
   gone: () => { show('auth', 'geloescht'); S.val.mail = ''; },
   fa: (v) => { S.fa = v; S.key = false; }, key: () => { S.key = true; }, addpk: () => { S.pks = [...S.pks, ['Dieses Gerät', 'Hinzugefügt am 22.12.2026']]; toast('Passkey hinzugefügt'); }, nt: (k) => { S.nt = { ...S.nt, [k]: !S.nt[k] }; toast('Gespeichert'); }, ds: (v) => { S.ds = v; toast('Gespeichert'); },
-  sort: (k) => { S.desc = S.sort === k ? !S.desc : false; S.sort = k; S.pg = 0; }, page: (v) => { S.pg = Math.max(0, +v); }, menu: () => { S.menu = !S.menu; }, langs: () => { S.lm = !S.lm; }, lang: (v) => { S.lang = v; }, connect: (k) => { S.social = { ...S.social, [k]: true }; toast(`Mit ${BRAND[k][0]} verbunden`); }, tab: (v) => { S.tab = v; S.scene = v; }, person: (n) => { S.ov = 'person'; S.arg = n; }, jgedit: (n) => { S.ov = 'jgedit'; S.arg = n; }, ov: (v) => { S.ov = v; S.pick = ''; S.val.jq = ''; }, links: () => show('jgorg', 'links'), close: () => { S.ov = ''; S.pick = ''; }, way: (v) => { S.way = v; }, saved: (t) => { S.ov = ''; toast(t); },
+  sort: (k) => { S.desc = S.sort === k ? !S.desc : false; S.sort = k; S.pg = 0; }, page: (v) => { S.pg = Math.max(0, +v); }, menu: () => { S.menu = !S.menu; }, langs: () => { S.lm = !S.lm; }, lang: (v) => { S.lang = v; }, connect: (k) => { S.next = k; S.conf = S.nopw ? 'mail' : 'pw'; }, conf: (v) => { S.conf = v || ''; S.val.ccode = S.val.cpw = ''; }, confok: () => { const k = S.next; S.conf = S.next = S.val.ccode = S.val.cpw = ''; if (BRAND[k]) { S.social = { ...S.social, [k]: true }; toast(`Mit ${BRAND[k][0]} verbunden`); } else toast('Bestätigt'); }, tab: (v) => { S.tab = v; S.scene = v; }, person: (n) => { S.ov = 'person'; S.arg = n; }, jgedit: (n) => { S.ov = 'jgedit'; S.arg = n; }, ov: (v) => { S.ov = v; S.pick = ''; S.val.jq = ''; }, links: () => show('jgorg', 'links'), close: () => { S.ov = ''; S.pick = ''; }, way: (v) => { S.way = v; }, saved: (t) => { S.ov = ''; toast(t); },
   invite: () => { const n = addresses(); if (!n.length) { toast('Bitte eine E-Mail-Adresse eingeben'); return; } S.sent = [...n, ...S.sent]; S.ov = ''; S.val.invites = ''; toast(n.length > 1 ? `${n.length} Einladungen gesendet` : 'Einladung gesendet'); }, csv: () => { S.val.invites = 'nora.neu@example.org\nluca.neu@example.org\njana.neu@example.org'; toast('3 Adressen geladen'); },
   addcode: () => { S.codes = [(S.val.mycode || 'K7QX-29MT').toUpperCase(), ...S.codes]; S.val.mycode = ''; toast('Code angelegt'); }, rule: (k) => { S.rules = { ...S.rules, [k]: !S.rules[k] }; toast('Gespeichert'); }, force: (v) => { S.rules = { ...S.rules, force: v === 'force' }; toast('Gespeichert'); },
   sup: (v) => { S.sup = v; }, support: (v) => { S.supDone = v; S.ov = ''; toast(v === 'Angenommen' ? 'Link gesendet' : 'Anfrage abgelehnt'); }, unhelp: (n) => { S.helpers = S.helpers.filter((x) => x !== n); toast('Gespeichert'); }, pick: (v) => { S.pick = v; }, jgdone: () => { S.invited = [S.pick, ...S.invited]; toast(S.pick.includes('@') ? 'Einladung gesendet' : 'Hinzugefügt'); S.ov = ''; S.pick = ''; },
@@ -765,7 +806,7 @@ document.addEventListener('input', (e) => {
   const live = { pq: ['people', personRows], invites: ['invite', inviteLabel], jq: ['jg', jgResults] }[k];
   if (live) document.querySelectorAll(`[data-live="${live[0]}"]`).forEach((x) => { M = !!x.closest('.frame.m'); x.innerHTML = live[1](); });
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (S.ask) S.ask = ''; else if (S.menu) S.menu = false; else if (S.lm) S.lm = false; else if (S.ov) S.ov = ''; else return; render(); } if (e.key === 'Enter' && e.target.dataset.m && e.target.tagName === 'INPUT') { const b = e.target.closest('.aucard, .kb, .drawer'); const go = b && b.querySelector('.btn.c'); if (go) go.click(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (S.conf) S.conf = ''; else if (S.ask) S.ask = ''; else if (S.menu) S.menu = false; else if (S.lm) S.lm = false; else if (S.ov) S.ov = ''; else return; render(); } if (e.key === 'Enter' && e.target.dataset.m && e.target.tagName === 'INPUT') { const b = e.target.closest('.conf, .aucard, .kb, .drawer'); const go = b && b.querySelector('.btn.c'); if (go) go.click(); } });
 function fromHash() { const [a, s, p] = location.hash.slice(1).split('/'); if (AREAS[a]) show(a, s, APPS[p] ? p : 'jg'); else show('auth', 'login'); render(); }
 addEventListener('hashchange', fromHash); fromHash();
 </script></body></html>
