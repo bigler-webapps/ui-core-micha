@@ -96,4 +96,6 @@ Per `AGENTS.md` → Finalize. The completion report names the published version.
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-28 (message in the Expertenchat "Spracheingabe für AI-Chats": "Übergeben und starten").
+
 ## Completion
