@@ -258,7 +258,8 @@ describe('what is right today does not move', () => {
     filled.unmount();
 
     const standard = field(<TextField label="Name" variant="standard" />);
-    expect(labelTransform(labelOf(standard.container))).toBe('translate(0, 20px) scale(1)');
+    // jsdom 31 serialises the zero offset with its unit.
+    expect(labelTransform(labelOf(standard.container))).toBe('translate(0px, 20px) scale(1)');
   });
 });
 
