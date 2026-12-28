@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "wo": "UCM-CHAT-42",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": {
+    "user": {}
+  },
+  "criteria": [
+    {
+      "id": "UCM-CHAT-42-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/chatReadAloudVoice.test.js"
+    },
+    {
+      "id": "UCM-CHAT-42-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/chatReadAloud.test.jsx"
+    },
+    {
+      "id": "UCM-CHAT-42-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/chatThread.test.jsx",
+        "tests/chatSourcesPanel.test.jsx",
+        "tests/chatProtectedDisplay.test.jsx",
+        "tests/chatTurnError.test.jsx",
+        "tests/chatWorkspace.test.jsx",
+        "tests/chatDictation.test.jsx",
+        "tests/chatDictationRecorder.test.jsx",
+        "tests/chatExports.test.js",
+        "tests/chatTranslations.test.js"
+      ]
+    },
+    {
+      "id": "READ-V1",
+      "type": "V",
+      "actor": "user",
+      "state": "finished answer at rest",
+      "criterion": "Below the German answer stands a speaker icon without text, in one row with the entry \"3 Quellen\" to its right.",
+      "route": "/?fixture=read-aloud-idle#chat-surface",
+      "widths": [375, 1280],
+      "prototype": "chat-read-aloud-prototype.html?view=single&state=idle"
+    },
+    {
+      "id": "READ-V2",
+      "type": "V",
+      "actor": "user",
+      "state": "first answer is being read",
+      "criterion": "Below the first answer stands a control with a filled stop sign and the word \"Stoppen\" in the accent colour on a pale ground, beside \"3 Quellen\". Below the second answer stands the speaker icon.",
+      "route": "/?fixture=read-aloud-reading#chat-surface",
+      "widths": [375, 1280],
+      "prototype": "chat-read-aloud-prototype.html?view=single&state=reading"
+    },
+    {
+      "id": "READ-V3",
+      "type": "V",
+      "actor": "user",
+      "state": "no voice for the language of the answer",
+      "criterion": "Below the Swahili answer stands only the entry \"1 Quelle\". There is no speaker icon and no message about a missing voice.",
+      "route": "/?fixture=read-aloud-no-voice#chat-surface",
+      "widths": [375, 1280],
+      "prototype": "chat-read-aloud-prototype.html?view=single&state=no-voice"
+    },
+    {
+      "id": "READ-V4",
+      "type": "V",
+      "actor": "user",
+      "state": "reading failed",
+      "criterion": "In the row below the first answer stand the speaker icon, \"3 Quellen\" and the red text \"Vorlesen hat nicht geklappt.\"",
+      "route": "/?fixture=read-aloud-failed#chat-surface",
+      "widths": [375, 1280],
+      "prototype": "chat-read-aloud-prototype.html?view=single&state=failed"
+    }
+  ]
+}
