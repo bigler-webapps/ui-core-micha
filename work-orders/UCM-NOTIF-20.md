@@ -93,4 +93,6 @@ Row UCM-NOTIF-20. The push to `main` publishes the next minor version (normal fl
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-28 (chat "AUTH-Aufgaben koordinieren", answer "Freigeben und starten" to the question "UCM-NOTIF-20 freigeben und starten?"; text as of 9f1473e).
+
 ## Completion
