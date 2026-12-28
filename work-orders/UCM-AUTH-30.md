@@ -102,4 +102,6 @@ Row UCM-AUTH-30. The push to `main` publishes the next minor version (normal flo
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-28 (chat "AUTH-Aufgaben koordinieren", answer "Freigeben und starten" to the question about the drawing and the three orders DCM-SEC-16, UCM-AUTH-30, DCM-AUTH-20; text as of ui-core-micha e784e95, drawing d50cde9).
+
 ## Completion
