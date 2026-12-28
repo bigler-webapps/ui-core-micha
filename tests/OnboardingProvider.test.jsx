@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const onboardingApi = vi.hoisted(() => ({
   getOnboardingStepConfig: vi.fn(),
@@ -15,6 +15,7 @@ vi.mock('../src/notifications/api', () => notificationsApi);
 
 import { AuthContext } from '../src/auth/AuthContext';
 import { OnboardingProvider, useOnboarding } from '../src/onboarding/OnboardingProvider';
+import { notifyPushDeviceChange } from '../src/notifications/pushDevice';
 
 function Probe() {
   const onboarding = useOnboarding();
@@ -264,6 +265,25 @@ describe('OnboardingProvider browser_push configuration', () => {
 
     await waitFor(() => expect(screen.getByTestId('push-subscribed').textContent).toBe('true'));
     expect(screen.getByTestId('active-steps').textContent).not.toContain('browser_push');
+  });
+
+  it('reads the device again on a change without a click, and an older slow read does not win', async () => {
+    let answerFirst;
+    const getSubscription = vi.fn()
+      .mockImplementationOnce(() => new Promise((resolve) => { answerFirst = resolve; }))
+      .mockResolvedValue({});
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: { ready: Promise.resolve({ pushManager: { getSubscription } }) },
+    });
+    renderProvider({ children: <ActiveStepsProbe /> });
+    await waitFor(() => expect(getSubscription).toHaveBeenCalledOnce());
+
+    await act(async () => { notifyPushDeviceChange(); });
+    await waitFor(() => expect(screen.getByTestId('push-subscribed').textContent).toBe('true'));
+    await act(async () => { answerFirst(null); });
+
+    expect(screen.getByTestId('push-subscribed').textContent).toBe('true');
   });
 
   it('persists showOnce for the next provider session without hiding the current session step', async () => {

@@ -101,6 +101,43 @@ describe('BrowserPushStep', () => {
     expect(onComplete).toHaveBeenCalledOnce();
   });
 
+  it('drops the old subscription after a 409 and subscribes again with a new one', async () => {
+    const registration = installPushEnvironment();
+    const old = { toJSON: () => ({ endpoint: 'old' }), unsubscribe: vi.fn().mockResolvedValue(true) };
+    const onComplete = vi.fn();
+    registration.pushManager.subscribe
+      .mockResolvedValueOnce(old)
+      .mockResolvedValueOnce({ toJSON: () => ({ endpoint: 'new' }) });
+    notificationsApi.savePushSubscription.mockRejectedValueOnce({ response: { status: 409 } }).mockResolvedValueOnce({});
+    vi.stubGlobal('Notification', { requestPermission: vi.fn().mockResolvedValue('granted') });
+
+    renderStep({ emailOptedIn: false, pushState: { supported: true, subscribed: false } }, { onComplete });
+    fireEvent.click(screen.getByRole('button', { name: 'NotificationSettings.PUSH_ENABLE' }));
+
+    await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
+    expect(old.unsubscribe).toHaveBeenCalledOnce();
+    expect(notificationsApi.savePushSubscription).toHaveBeenLastCalledWith({ endpoint: 'new' }, 'Unit Test Browser');
+    expect(notificationsApi.patchNotificationPreferences).toHaveBeenCalledWith({ push_opt_in: true });
+  });
+
+  it('shows the conflict message when the second save is refused too', async () => {
+    const registration = installPushEnvironment();
+    const onComplete = vi.fn();
+    registration.pushManager.subscribe.mockResolvedValue({
+      toJSON: () => ({ endpoint: 'again' }),
+      unsubscribe: vi.fn().mockResolvedValue(true),
+    });
+    notificationsApi.savePushSubscription.mockRejectedValue({ response: { status: 409 } });
+    vi.stubGlobal('Notification', { requestPermission: vi.fn().mockResolvedValue('granted') });
+
+    renderStep({ emailOptedIn: false, pushState: { supported: true, subscribed: false } }, { onComplete });
+    fireEvent.click(screen.getByRole('button', { name: 'NotificationSettings.PUSH_ENABLE' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe('NotificationSettings.PUSH_CONFLICT');
+    expect(notificationsApi.savePushSubscription).toHaveBeenCalledTimes(2);
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
   it('shows an enabled state instead of a redundant push enable action', () => {
     renderStep({ emailOptedIn: false, pushState: { supported: true, subscribed: true } });
 

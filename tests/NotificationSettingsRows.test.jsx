@@ -21,6 +21,7 @@ const stableT = (key) => key;
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: stableT }) }));
 
 import { NotificationSettings } from '../src/notifications/NotificationSettings';
+import { notifyPushDeviceChange } from '../src/notifications/pushDevice';
 
 const groups = [
   { rows: [
@@ -87,6 +88,20 @@ afterEach(() => {
 });
 
 describe('short notification settings', () => {
+  it('reads the device again on a change without a click, and an older slow read does not win', async () => {
+    let answerFirst;
+    api.getNotificationPreferences.mockResolvedValue({ push_opt_in: true });
+    const registration = environment({ subscription: { endpoint: 'e' }, permission: 'granted' });
+    registration.pushManager.getSubscription.mockImplementationOnce(() => new Promise((resolve) => { answerFirst = resolve; }));
+
+    await open(pushGroups);
+    await act(async () => { notifyPushDeviceChange(); });
+    await pushOn();
+    await act(async () => { answerFirst(null); });
+
+    expect(control('Push here').checked).toBe(true);
+  });
+
   it('shows only the named rows, with the effective state, and stores an own choice', async () => {
     server[0].effective_enabled = true;
     await open();
@@ -227,6 +242,41 @@ describe('short notification settings', () => {
     expect(await screen.findByText('NotificationSettings.PUSH_CONFLICT')).toBeTruthy();
     expect(control('Push here').checked).toBe(false);
     expect(api.patchNotificationPreferences).not.toHaveBeenCalled();
+  });
+
+  it('shows the conflict message when the save is refused with a 409 twice', async () => {
+    api.getNotificationPreferences.mockResolvedValue({ push_opt_in: true });
+    const registration = environment();
+    const first = { toJSON: () => ({ endpoint: 'first' }), unsubscribe: vi.fn().mockResolvedValue(true) };
+    registration.pushManager.subscribe
+      .mockResolvedValueOnce(first)
+      .mockResolvedValueOnce({ toJSON: () => ({ endpoint: 'second' }), unsubscribe: vi.fn().mockResolvedValue(true) });
+    api.savePushSubscription.mockRejectedValue({ response: { status: 409 } });
+    await open();
+    fireEvent.click(control('Push here'));
+
+    expect(await screen.findByText('NotificationSettings.PUSH_CONFLICT')).toBeTruthy();
+    expect(api.savePushSubscription).toHaveBeenCalledTimes(2);
+    expect(first.unsubscribe).toHaveBeenCalledOnce();
+    expect(control('Push here').checked).toBe(false);
+    expect(api.patchNotificationPreferences).not.toHaveBeenCalled();
+  });
+
+  it('drops the old subscription after a 409 and switches on with a new one', async () => {
+    api.getNotificationPreferences.mockResolvedValue({ push_opt_in: true });
+    api.patchNotificationPreferences.mockResolvedValue({ push_opt_in: true });
+    const registration = environment();
+    const old = { toJSON: () => ({ endpoint: 'old' }), unsubscribe: vi.fn().mockResolvedValue(true) };
+    registration.pushManager.subscribe
+      .mockResolvedValueOnce(old)
+      .mockResolvedValueOnce({ toJSON: () => ({ endpoint: 'new' }) });
+    api.savePushSubscription.mockRejectedValueOnce({ response: { status: 409 } }).mockResolvedValueOnce({});
+    await open();
+    fireEvent.click(control('Push here'));
+    await waitFor(() => expect(control('Push here').checked).toBe(true));
+    expect(old.unsubscribe).toHaveBeenCalledOnce();
+    expect(api.savePushSubscription).toHaveBeenLastCalledWith({ endpoint: 'new' }, 'Test');
+    expect(screen.queryByText('NotificationSettings.PUSH_CONFLICT')).toBeNull();
   });
 
   it('hints that push is off for a push value and switches it on, keeping the focus', async () => {

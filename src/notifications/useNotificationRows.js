@@ -14,6 +14,7 @@ import {
   getIosInstallState,
   getPushSupport,
   isDeviceSubscribedForAccount,
+  onPushDeviceChange,
 } from './pushDevice';
 
 export const PUSH_LOCK = 'push';
@@ -77,13 +78,24 @@ export function useNotificationRows() {
     alive.current = true;
     reloadMatrix();
     loadPreferences();
-    if (supported) {
+    let deviceReads = 0;
+    const checkDevice = () => {
       const seen = pushChanges.current;
+      deviceReads += 1;
+      const mine = deviceReads;
       isDeviceSubscribedForAccount()
         .catch(() => false)
-        .then((value) => { if (alive.current && seen === pushChanges.current) setSubscribed(value); });
+        .then((value) => {
+          if (alive.current && seen === pushChanges.current && mine === deviceReads) setSubscribed(value);
+        });
+    };
+    let stopListening = () => {};
+    if (supported) {
+      checkDevice();
+      // A foreign subscription dropped (or push switched on again) after sign-in must show at once.
+      stopListening = onPushDeviceChange(checkDevice);
     }
-    return () => { alive.current = false; };
+    return () => { alive.current = false; stopListening(); };
   }, []);
 
   const note = (id, value) => setNotes((current) => ({ ...current, [id]: value }));

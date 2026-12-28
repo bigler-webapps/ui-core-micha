@@ -184,7 +184,7 @@ function DeletionSteps({ onSetPassword }) {
     leaveAccountDeletedNotice();
     resetComposerDrafts();
     // Nothing kept on the device and nothing on screen may outlive the account.
-    await Promise.allSettled([reportOfflineAccountEnded(), logout?.()]);
+    await Promise.allSettled([reportOfflineAccountEnded(), logout?.({ accountDeleted: true })]);
     // A page the browser kept from before and restores with its back button is loaded anew.
     window.addEventListener('pageshow', (event) => {
       if (event.persisted) window.location.reload();

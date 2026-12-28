@@ -28,6 +28,7 @@ import {
   getDeviceSubscription,
   getIosInstallState,
   getPushSupport,
+  onPushDeviceChange,
 } from './pushDevice';
 
 export const NOTIFICATION_SETTINGS_ALERT_SX = { mb: 2 };
@@ -157,15 +158,24 @@ function AccountNotificationSettings() {
     let cancelled = false;
     if (!pushSupported) return undefined;
 
-    getDeviceSubscription()
-      .then((subscription) => {
-        if (!cancelled) setPushSubscribed(Boolean(subscription));
-      })
-      .catch(() => {
-        if (!cancelled) setPushSubscribed(false);
-      });
+    // Only the latest read writes: an older, slower one must not undo a newer state.
+    let reads = 0;
+    const readDevice = () => {
+      reads += 1;
+      const mine = reads;
+      getDeviceSubscription()
+        .then((subscription) => {
+          if (!cancelled && mine === reads) setPushSubscribed(Boolean(subscription));
+        })
+        .catch(() => {
+          if (!cancelled && mine === reads) setPushSubscribed(false);
+        });
+    };
+    readDevice();
+    // A foreign subscription dropped (or push switched on again) after sign-in must show at once.
+    const stopListening = onPushDeviceChange(readDevice);
 
-    return () => { cancelled = true; };
+    return () => { cancelled = true; stopListening(); };
   }, [pushSupported]);
 
   const handleEmailToggle = async (event) => {

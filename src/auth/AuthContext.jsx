@@ -20,9 +20,11 @@ import {
   logoutSession,
 } from './authApi';
 import { ReauthModal } from './ReauthModal';
+import { endPushOnSignOut, reconcilePushOnSignIn } from '../notifications/pushSession';
 import {
   clearPendingSignOut,
   hasPendingSignOut,
+  isPendingSignOut,
   markPendingSignOut,
   sendPendingSignOut,
 } from './pendingSignOut';
@@ -58,10 +60,14 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
   const [loading, setLoading] = useState(true);
   const [notificationSeed, setNotificationSeed] = useState(null);
   const [bootstrapExtensions, setBootstrapExtensions] = useState({});
+  // Counts the sign-ins of this window, so that signing in again as the same person looks at push again.
+  const [signIns, setSignIns] = useState(0);
 
   // Counts the sign-ins and sign-outs of this window. An answer about the current user that was requested under
   // an older count is outdated: a later sign-in or sign-out is the newer state and the answer must not undo it.
   const sessionEpoch = useRef(0);
+  // Counts the `login` calls of this window, so a sign-out can tell that a sign-in happened while it ran.
+  const loginCount = useRef(0);
 
   const consumeBootstrapNotificationSeed = useCallback(() => {
     setNotificationSeed(null);
@@ -216,6 +222,13 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
     return () => { isMounted = false; };
   }, [bootstrap]);
 
+  // Whoever is signed in owns push on this device: a subscription of somebody else is dropped and the person who had
+  // push on at the last sign-out gets it back. A user that merely disappears (expired session) changes nothing.
+  const signedInId = user?.id ?? null;
+  useEffect(() => {
+    if (signedInId !== null) reconcilePushOnSignIn(signedInId);
+  }, [signedInId, signIns]);
+
   // Lets the offline queue ask the server who is signed in before it sends. It only touches `user` to sign the
   // window out while a sign-out is pending.
   useEffect(() => {
@@ -275,7 +288,9 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
   const login = (userData) => {
     // A new sign-in must never be ended by an older, still pending sign-out.
     clearPendingSignOut();
+    loginCount.current += 1;
     sessionEpoch.current += 1;
+    setSignIns((count) => count + 1);
     const mapped = mapUserFromApi(userData);
     if (user && mapped.id !== user.id) clearBootstrapData();
     // Another person signing in removes what the previous one left on the device.
@@ -310,26 +325,44 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
     }
   };
 
-  const logout = async () => {
+  // `accountDeleted`: the account is gone, so nothing is kept on the device for it and no device is removed.
+  const logout = async (options) => {
+    const accountDeleted = options?.accountDeleted === true;
+    const accountId = user?.id;
     sessionEpoch.current += 1;
     // Starts at once and needs no network; the sign-out request runs beside it.
     const dataRemoved = reportOfflineAccountEnded();
     // The mark is set before the request so that closing the browser meanwhile cannot lose the sign-out.
     const markId = markPendingSignOut();
+    const loginsAtStart = loginCount.current;
     try {
-      // Only "not reached" (no answer, server error) keeps the mark, so the next contact sends it again;
-      // with any other answer the sign-out is over, as before.
-      if ((await logoutSession()) !== 'not_reached') clearPendingSignOut(markId);
+      // Push ends while the session still exists. It never fails and takes at most 1.5 seconds; a sign-in meanwhile
+      // (which removes the mark) stops the steps that have not begun.
+      await endPushOnSignOut({
+        accountId,
+        accountDeleted,
+        isCurrent: () => isPendingSignOut(markId),
+      });
+      // A mark that is gone was removed by a newer sign-in (never end that session); a mark that is no longer ours
+      // belongs to a newer sign-out, which sends the request itself.
+      if (isPendingSignOut(markId)) {
+        // Only "not reached" (no answer, server error) keeps the mark, so the next contact sends it again;
+        // with any other answer the sign-out is over, as before.
+        if ((await logoutSession()) !== 'not_reached') clearPendingSignOut(markId);
+      }
     } catch (error) {
       // `logoutSession` always resolves; should it ever throw, the mark stays and the person is signed out.
       // eslint-disable-next-line no-console
       console.error('Error during logout:', error);
     } finally {
       await dataRemoved;
-      // Requests sent while the sign-out ran are outdated too.
-      sessionEpoch.current += 1;
-      clearBootstrapData();
-      setUser(null);
+      // A sign-in in this window since this sign-out began is the newer state: it stays.
+      if (loginCount.current === loginsAtStart) {
+        // Requests sent while the sign-out ran are outdated too.
+        sessionEpoch.current += 1;
+        clearBootstrapData();
+        setUser(null);
+      }
     }
   };
 

@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { AuthContext } from '../auth/AuthContext';
 import { getNotificationPreferences } from '../notifications/api';
+import { onPushDeviceChange } from '../notifications/pushDevice';
 import { getOnboardingStepConfig } from './api';
 import { selectActiveSteps } from './stepSelection';
 import CookieConsentStep from './steps/CookieConsentStep';
@@ -201,16 +202,25 @@ export function OnboardingProvider({
       return undefined;
     }
 
-    navigator.serviceWorker.ready
-      .then((registration) => registration.pushManager.getSubscription())
-      .then((subscription) => {
-        if (!cancelled) setPushState({ supported: true, subscribed: Boolean(subscription) });
-      })
-      .catch(() => {
-        if (!cancelled) setPushState({ supported: true, subscribed: false });
-      });
+    // Only the latest read writes: an older, slower one must not undo a newer state.
+    let reads = 0;
+    const readDevice = () => {
+      reads += 1;
+      const mine = reads;
+      navigator.serviceWorker.ready
+        .then((registration) => registration.pushManager.getSubscription())
+        .then((subscription) => {
+          if (!cancelled && mine === reads) setPushState({ supported: true, subscribed: Boolean(subscription) });
+        })
+        .catch(() => {
+          if (!cancelled && mine === reads) setPushState({ supported: true, subscribed: false });
+        });
+    };
+    readDevice();
+    // A foreign subscription dropped (or push switched on again) after sign-in must show at once.
+    const stopListening = onPushDeviceChange(readDevice);
 
-    return () => { cancelled = true; };
+    return () => { cancelled = true; stopListening(); };
   }, []);
 
   // Capture beforeinstallprompt as early as possible (at provider mount, not

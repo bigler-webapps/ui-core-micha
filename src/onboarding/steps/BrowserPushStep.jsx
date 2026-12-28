@@ -9,12 +9,8 @@ import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import NotificationsIcon from '@mui/icons-material/Notifications';
-import {
-  getVapidPublicKey,
-  patchNotificationPreferences,
-  savePushSubscription,
-  urlBase64ToUint8Array,
-} from '../../notifications/api';
+import { patchNotificationPreferences } from '../../notifications/api';
+import { enablePushOnDevice } from '../../notifications/pushDevice';
 
 export const BROWSER_PUSH_FORM_CONTROL_LABEL_SX = { alignItems: 'flex-start', ml: 0 };
 
@@ -59,19 +55,11 @@ export function BrowserPushStep({ onComplete, onDismiss, ctx }) {
         setError(t('NotificationSettings.PUSH_ERROR'));
         return;
       }
-      const permission = await Notification.requestPermission();
+      const { permission } = await enablePushOnDevice();
       if (permission !== 'granted') {
         setError(t('NotificationSettings.PUSH_DENIED'));
         return;
       }
-      const vapidPublicKey = await getVapidPublicKey();
-      const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
-      });
-      await savePushSubscription(subscription.toJSON(), navigator.userAgent);
-      await patchNotificationPreferences({ push_opt_in: true });
       setPushSubscribed(true);
       onComplete();
     } catch (requestError) {

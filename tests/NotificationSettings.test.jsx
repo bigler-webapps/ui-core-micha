@@ -25,6 +25,8 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: stableT }) }));
 
 import { NotificationSettings } from '../src/notifications/NotificationSettings';
 import { AuthContext } from '../src/auth/AuthContext';
+import { notifyPushDeviceChange } from '../src/notifications/pushDevice';
+import { PUSH_RESUME_KEY } from '../src/notifications/pushResume';
 
 function installPushEnvironment(subscription) {
   const registration = {
@@ -62,10 +64,14 @@ describe('NotificationSettings push toggle', () => {
     registration.pushManager.subscribe.mockResolvedValue(subscription);
     vi.stubGlobal('Notification', { requestPermission: vi.fn().mockResolvedValue('granted') });
 
+    localStorage.setItem(PUSH_RESUME_KEY, '1');
+
     render(<NotificationSettings />);
     fireEvent.click(await screen.findByRole('switch', { name: /PUSH_LABEL/ }));
 
     await waitFor(() => expect(notificationsApi.patchNotificationPreferences).toHaveBeenCalledWith({ push_opt_in: true }));
+    // Switched on by a click: nothing is kept for switching it on after a sign-in.
+    await waitFor(() => expect(localStorage.getItem(PUSH_RESUME_KEY)).toBeNull());
     expect(Notification.requestPermission).toHaveBeenCalledOnce();
     expect(registration.pushManager.subscribe).toHaveBeenCalledWith({
       userVisibleOnly: true,
@@ -79,12 +85,48 @@ describe('NotificationSettings push toggle', () => {
       .toBeLessThan(notificationsApi.patchNotificationPreferences.mock.invocationCallOrder[0]);
   });
 
+  it('drops the old subscription after a 409 and saves a new one', async () => {
+    const registration = installPushEnvironment(null);
+    const old = { toJSON: () => ({ endpoint: 'old' }), unsubscribe: vi.fn().mockResolvedValue(true) };
+    registration.pushManager.subscribe
+      .mockResolvedValueOnce(old)
+      .mockResolvedValueOnce({ toJSON: () => ({ endpoint: 'new' }) });
+    notificationsApi.savePushSubscription.mockRejectedValueOnce({ response: { status: 409 } }).mockResolvedValueOnce({});
+    vi.stubGlobal('Notification', { requestPermission: vi.fn().mockResolvedValue('granted') });
+
+    render(<NotificationSettings />);
+    fireEvent.click(await screen.findByRole('switch', { name: /PUSH_LABEL/ }));
+
+    await waitFor(() => expect(notificationsApi.patchNotificationPreferences).toHaveBeenCalledWith({ push_opt_in: true }));
+    expect(old.unsubscribe).toHaveBeenCalledOnce();
+    expect(notificationsApi.savePushSubscription).toHaveBeenLastCalledWith({ endpoint: 'new' }, 'Unit Test Browser');
+    expect(screen.queryByText('NotificationSettings.PUSH_CONFLICT')).toBeNull();
+  });
+
+  it('shows the conflict message when the second save is refused too', async () => {
+    const registration = installPushEnvironment(null);
+    registration.pushManager.subscribe.mockResolvedValue({
+      toJSON: () => ({ endpoint: 'again' }),
+      unsubscribe: vi.fn().mockResolvedValue(true),
+    });
+    notificationsApi.savePushSubscription.mockRejectedValue({ response: { status: 409 } });
+    vi.stubGlobal('Notification', { requestPermission: vi.fn().mockResolvedValue('granted') });
+
+    render(<NotificationSettings />);
+    fireEvent.click(await screen.findByRole('switch', { name: /PUSH_LABEL/ }));
+
+    expect(await screen.findByText('NotificationSettings.PUSH_CONFLICT')).toBeTruthy();
+    expect(notificationsApi.savePushSubscription).toHaveBeenCalledTimes(2);
+    expect(notificationsApi.patchNotificationPreferences).not.toHaveBeenCalled();
+  });
+
   it('unsubscribes and removes only this device without changing push_opt_in', async () => {
     const subscription = {
       endpoint: 'https://updates.push.services.mozilla.com/example',
       unsubscribe: vi.fn().mockResolvedValue(true),
     };
     installPushEnvironment(subscription);
+    localStorage.setItem(PUSH_RESUME_KEY, '1');
 
     render(<NotificationSettings />);
     fireEvent.click(await screen.findByRole('switch', { name: /PUSH_LABEL/ }));
@@ -92,6 +134,41 @@ describe('NotificationSettings push toggle', () => {
     await waitFor(() => expect(subscription.unsubscribe).toHaveBeenCalledOnce());
     expect(notificationsApi.removePushSubscription).toHaveBeenCalledWith({ endpoint: subscription.endpoint });
     expect(notificationsApi.patchNotificationPreferences).not.toHaveBeenCalled();
+    // Switched off on purpose: the next start must not switch it on again.
+    expect(localStorage.getItem(PUSH_RESUME_KEY)).toBeNull();
+  });
+
+  it('keeps the subscription and does not try again when the save fails for another reason', async () => {
+    const registration = installPushEnvironment(null);
+    const subscription = { toJSON: () => ({ endpoint: 'new' }), unsubscribe: vi.fn().mockResolvedValue(true) };
+    registration.pushManager.subscribe.mockResolvedValue(subscription);
+    notificationsApi.savePushSubscription.mockRejectedValue({ response: { status: 500 } });
+    vi.stubGlobal('Notification', { requestPermission: vi.fn().mockResolvedValue('granted') });
+
+    render(<NotificationSettings />);
+    fireEvent.click(await screen.findByRole('switch', { name: /PUSH_LABEL/ }));
+
+    await waitFor(() => expect(notificationsApi.savePushSubscription).toHaveBeenCalledOnce());
+    await act(async () => {});
+    expect(subscription.unsubscribe).not.toHaveBeenCalled();
+    expect(registration.pushManager.subscribe).toHaveBeenCalledOnce();
+    expect(notificationsApi.patchNotificationPreferences).not.toHaveBeenCalled();
+  });
+
+  it('reads the device again on a change without a click, and an older slow read does not win', async () => {
+    let answerFirst;
+    const registration = installPushEnvironment({ endpoint: 'e' });
+    registration.pushManager.getSubscription.mockImplementationOnce(() => new Promise((resolve) => { answerFirst = resolve; }));
+    notificationsApi.getNotificationPreferences.mockResolvedValue({ push_opt_in: true });
+
+    render(<NotificationSettings />);
+    const toggle = await screen.findByRole('switch', { name: /PUSH_LABEL/ });
+    await waitFor(() => expect(registration.pushManager.getSubscription).toHaveBeenCalledOnce());
+    await act(async () => { notifyPushDeviceChange(); });
+    await waitFor(() => expect(toggle.checked).toBe(true));
+    await act(async () => { answerFirst(null); });
+
+    expect(toggle.checked).toBe(true);
   });
 });
 

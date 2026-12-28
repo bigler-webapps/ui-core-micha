@@ -29,6 +29,29 @@ app over is in `CHANGELOG.md` under 5.3.0. The harness shows it at `?fixture=sta
 `showProfileStatements` (default `true`) shows the privacy and cookie statement texts, collapsed, in the opened
 profile of an app without a `PrivacyProvider`. `false` hides them and makes no request.
 
+## Push on this device (since 5.24.0)
+
+A device shows push messages only of the account that uses it; apps need no code for it, `AuthProvider` does it.
+
+- **Sign-out** (`logout` of the context): the account no longer lists the device, the browser drops its push
+  subscription and the messages of the app still shown on the device are closed. This runs before the request that
+  ends the session, which starts at most two seconds after the sign-out. It never fails the sign-out and shows no
+  message; it needs no network for the browser part and no service worker (an app without one is left alone).
+- **Same person signs in again**: push comes back without a question if it was on for this account at the sign-out and
+  the browser still allows it. It never opens a permission question and never changes a choice of the account: if push
+  was switched off meanwhile it stays off. Without a network the next start tries again; if the browser refuses
+  (Safari may without a click) push stays off and is switched on in the settings.
+- **Another person signs in** on a device that still holds a subscription of somebody else (for example after a
+  session that only expired): that subscription ends at once, shown messages are closed and the person can switch push
+  on for the own account. This is decided only by a successful list of the server, never by a failed request.
+- **An expired session without a sign-out** changes nothing: messages keep arriving until another person signs in.
+
+What the browser keeps: in `localStorage` the key `ucm-push-resume-account` holds the internal number (id) of the
+account, only if push was on for it at the sign-out. It is removed when push is on again or is switched off on this
+device, when another account signs in, when the browser refuses or push was switched off for the account, and when the
+account is deleted (`logout({ accountDeleted: true })`, which `AccountDeletionSettings` calls); nothing
+is kept at the deletion of an account. Name it in the privacy statement of the app.
+
 ## Account profile statements
 
 `AccountPage` defaults `showProfileStatements` to `true`. Pass `false` when the consumer does not

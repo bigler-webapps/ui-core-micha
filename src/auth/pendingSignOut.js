@@ -57,6 +57,11 @@ export function clearPendingSignOut(markId) {
   }
 }
 
+/** Whether this very sign-out is still the latest mark: a new sign-in, in any window, removes it. */
+export function isPendingSignOut(markId) {
+  return currentMark() === markId;
+}
+
 export function hasPendingSignOut() {
   return currentMark() !== null;
 }
