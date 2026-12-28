@@ -147,6 +147,7 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-26 | UCM-CHAT-40 | dev/chatSurfaceFixtures.jsx | The answering state of the drawn fixtures shows the generic status line, not the tool line of the drawing: the harness has no socket that can send the tool frame. | nit |
 | 2026-12-27 | UCM-BILL-26 | src/billing/subscription/GoodToKnow.jsx | With a failed renewal the general note still says that a cancelled subscription runs to the end of the billing month; the confirmation says that it ends immediately. Say the exception or drop the sentence while the renewal is failed. | nit |
 | 2026-12-28 | UCM-AUTH-29 | src/auth/AuthContext.jsx | The separate start-up path has no pending-sign-out check after the current-user answer: a request sent while logout() is still in flight and answered before it finishes briefly shows and reports the person; nobody is signed in once logout finishes (unchanged behaviour). | defect |
+| 2026-12-28 | UCM-DEPS-1 | tests/setupBlobUrl.js | Temporary test-only answer to the jsdom Blob error of Vitest 5.1.2 (vitest-dev/vitest#12288). Delete the file and its setupFiles entry once a Vitest release carries the fix. | nit |
 
 ## Resolved
 
@@ -185,4 +186,3 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-26 | UCM-PWA-2 | src/auth/pendingSignOut.js | With a mark held in memory after a failed storage write, clearing it also removes a different stored mark written by another tab. | defect |
 | 2026-12-26 | UCM-PWA-2 | tests/AuthContext.test.jsx | No test for a refused answer to the pending retry, nor for the pending send in loginWithRecoveryPassword and loginWithPasskey. | defect |
 | 2026-12-26 | UCM-PWA-2 | src/auth/AuthContext.jsx | A sign-in that happens on the server through an email link while a mark stands is ended by the pending sign-out on the first app start; opening the link again works. | defect |
-| 2026-12-28 | UCM-DEPS-1 | tests/setupBlobUrl.js | Temporary test-only answer to the jsdom Blob error of Vitest 5.1.2 (vitest-dev/vitest#12288). Delete the file and its setupFiles entry once a Vitest release carries the fix. | nit |
