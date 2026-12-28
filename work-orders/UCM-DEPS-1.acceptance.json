@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "wo": "UCM-DEPS-1",
+  "environment": {"mode": "local-stack", "base_url": "http://127.0.0.1:8000", "scope": "frontend"},
+  "actors": {},
+  "criteria": [
+    {"id": "UCM-DEPS-1-T1", "type": "T", "scope": "frontend", "select": [
+      "tests/AccountPage.test.jsx",
+      "tests/BarChart.test.jsx",
+      "tests/ChartFrame.test.jsx",
+      "tests/LineChart.test.jsx",
+      "tests/MobileBottomNav.test.jsx",
+      "tests/ScatterChart.test.jsx",
+      "tests/SectionNav.test.jsx",
+      "tests/SoftChip.test.jsx",
+      "tests/StatTile.test.jsx",
+      "tests/activityOverview.test.jsx",
+      "tests/chatCompactComposer.test.jsx",
+      "tests/chatEmptyChats.test.jsx",
+      "tests/chatPlainWindow.test.jsx",
+      "tests/chatWorkspace.test.jsx",
+      "tests/createAppThemeTypography.test.js",
+      "tests/exportChart.test.js",
+      "tests/messagingMsg6i.test.jsx",
+      "tests/messagingReadTicksTooltip.test.jsx",
+      "tests/receiptsReviewParity.test.jsx"
+    ]}
+  ]
+}

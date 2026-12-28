@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.21.3 - 2026-12-28
+
+- UCM-DEPS-1 (dependency updates). The runtime dependency `@fontsource/dm-sans` now accepts 5 or 6 (`^5.3.0 || ^6.0.0`); 6 ships WOFF2 only, no `.woff`, and `400.css` has an additional `extra` font face; the imported `400/500/600.css` entry points stay. Peer ranges unchanged. Tooling updates: `@mui/x-charts` 8.29.7, `@vitejs/plugin-react` 6.4.0, `i18next` 27.2.16, `react-i18next` 18.0.4, `typescript` 7.1.2, `vite` 8.4.6, `jsdom` 31.3.0; CI and publish use Node 26.15.1 and pnpm 12.31.0. No new export, no changed component behaviour.
+
 ## 5.21.2 - 2026-12-28
 
 - UCM-AUTH-29 (a late start-up answer must not undo a sign-in or a sign-out). `AuthProvider` now counts the sign-ins and sign-outs of the window. An answer about the current user that was requested before a later sign-in or sign-out (separate start-up requests, combined `bootstrap` request, `refreshUser`; a user, nobody, a 401/403 or a failed request) no longer changes who is signed in, reports nothing to the offline part, and applies no notification seed or bootstrap extensions. The sign-in methods of a combined answer are still applied and `loading` ends as before. A failed combined request still falls back to the separate requests, which count as current when sent after the sign-in. No new export, no changed context value.

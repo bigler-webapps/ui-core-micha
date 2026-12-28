@@ -71,7 +71,8 @@ describe('exportChartSvg (UCM-CHART-17)', () => {
 
     const blob = exportChartSvg(container);
     const text = await blob.text();
-    expect(text).toContain('font-family: &quot;DM Sans&quot;');
+    // jsdom 31 serialises the family name without quotes.
+    expect(text).toContain('font-family: DM Sans;');
     expect(text).toContain('fill: rgb(10, 20, 30)');
     expect(text).toContain('stroke: rgb(200, 200, 200)');
   });

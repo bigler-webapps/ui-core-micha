@@ -28,7 +28,8 @@ it('anchors the reading and review overlays to the displayed image', async () =>
     const wrapper = image.parentElement;
     const style = getComputedStyle(wrapper);
     expect(style.position).toBe('relative');
-    expect(style.display).toBe('inline-block');
+    // A flex item: jsdom 31 computes `inline-block` to `block` here, as browsers do.
+    expect(style.display).toBe('block');
     expect(style.maxWidth).toBe('100%');
     expect(style.alignSelf).toBe('flex-start');
     expect(image.style.maxWidth).toBe('100%');

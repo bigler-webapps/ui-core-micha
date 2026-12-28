@@ -284,7 +284,7 @@ describe('SectionNav', () => {
 
     expect(desktopRoot).toBeTruthy();
     expect(getComputedStyle(desktopRoot).display).toBe('grid');
-    expect(getComputedStyle(desktopRoot).gridTemplateColumns).toBe('312px minmax(0, 1fr)');
+    expect(getComputedStyle(desktopRoot).gridTemplateColumns).toBe('312px minmax(0px, 1fr)');
     expect(container.querySelector('nav')).toBeTruthy();
     expect(screen.getByTestId('section-content')).toBeTruthy();
 

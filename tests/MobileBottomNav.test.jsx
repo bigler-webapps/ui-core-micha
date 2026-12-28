@@ -275,7 +275,8 @@ describe('MobileBottomNav', () => {
     expect(actionStyle.gap).toBe('2px');
     expect(labelStyle.fontSize).toBe('12px');
     expect(labelStyle.fontWeight).toBe('500');
-    expect(labelStyle.lineHeight).toBe('1.2');
+    // jsdom 31 resolves a unitless line-height to pixels, as browsers do (1.2 x 12px).
+    expect(labelStyle.lineHeight).toBe('14.4px');
   });
 
   it('renders nothing at and above hideAbove', () => {

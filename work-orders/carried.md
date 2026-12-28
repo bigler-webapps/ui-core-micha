@@ -185,3 +185,4 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-26 | UCM-PWA-2 | src/auth/pendingSignOut.js | With a mark held in memory after a failed storage write, clearing it also removes a different stored mark written by another tab. | defect |
 | 2026-12-26 | UCM-PWA-2 | tests/AuthContext.test.jsx | No test for a refused answer to the pending retry, nor for the pending send in loginWithRecoveryPassword and loginWithPasskey. | defect |
 | 2026-12-26 | UCM-PWA-2 | src/auth/AuthContext.jsx | A sign-in that happens on the server through an email link while a mark stands is ended by the pending sign-out on the first app start; opening the link again works. | defect |
+| 2026-12-28 | UCM-DEPS-1 | tests/setupBlobUrl.js | Temporary test-only answer to the jsdom Blob error of Vitest 5.1.2 (vitest-dev/vitest#12288). Delete the file and its setupFiles entry once a Vitest release carries the fix. | nit |
