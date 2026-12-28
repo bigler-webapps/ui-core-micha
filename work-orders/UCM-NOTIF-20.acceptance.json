@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "wo": "UCM-NOTIF-20",
+  "criteria": [
+    {
+      "id": "UCM-NOTIF-20-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/pushSignOut.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-NOTIF-20-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/pushSignIn.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-NOTIF-20-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/BrowserPushStep.test.jsx",
+        "tests/NotificationSettings.test.jsx",
+        "tests/NotificationSettingsRows.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-NOTIF-20-T4",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/AuthContext.test.jsx",
+        "tests/authBootstrap.test.jsx",
+        "tests/myAccountDeletion.test.jsx",
+        "tests/offlineStore.test.js"
+      ]
+    }
+  ]
+}
