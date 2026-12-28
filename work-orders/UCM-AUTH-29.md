@@ -84,4 +84,6 @@ Row UCM-AUTH-29. The push to `main` publishes the next free patch version (5.21.
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-28 (chat answer "Freigeben, starten" to the question whether UCM-AUTH-29 is released and the Orchestrator started). The approval covers publishing the next free patch version, as named before the question.
+
 ## Completion
