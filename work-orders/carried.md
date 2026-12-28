@@ -148,6 +148,7 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-27 | UCM-BILL-26 | src/billing/subscription/GoodToKnow.jsx | With a failed renewal the general note still says that a cancelled subscription runs to the end of the billing month; the confirmation says that it ends immediately. Say the exception or drop the sentence while the renewal is failed. | nit |
 | 2026-12-28 | UCM-AUTH-29 | src/auth/AuthContext.jsx | The separate start-up path has no pending-sign-out check after the current-user answer: a request sent while logout() is still in flight and answered before it finishes briefly shows and reports the person; nobody is signed in once logout finishes (unchanged behaviour). | defect |
 | 2026-12-28 | UCM-DEPS-1 | tests/setupBlobUrl.js | Temporary test-only answer to the jsdom Blob error of Vitest 5.1.2 (vitest-dev/vitest#12288). Delete the file and its setupFiles entry once a Vitest release carries the fix. | nit |
+| 2026-12-28 | UCM-AUTH-29 | src/auth/AuthContext.jsx | The offline session probe reports its current-user answer without the order check: an answer requested before a later sign-in can still name an earlier person, or as a 401/403 end the saved data of the person who just signed in (read from the code, not reproduced; probe rules were outside the order). | defect |
 
 ## Resolved
 
