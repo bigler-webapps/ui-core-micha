@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.21.2 - 2026-12-28
+
+- UCM-AUTH-29 (a late start-up answer must not undo a sign-in or a sign-out). `AuthProvider` now counts the sign-ins and sign-outs of the window. An answer about the current user that was requested before a later sign-in or sign-out (separate start-up requests, combined `bootstrap` request, `refreshUser`; a user, nobody, a 401/403 or a failed request) no longer changes who is signed in, reports nothing to the offline part, and applies no notification seed or bootstrap extensions. The sign-in methods of a combined answer are still applied and `loading` ends as before. A failed combined request still falls back to the separate requests, which count as current when sent after the sign-in. No new export, no changed context value.
+
 ## 5.21.1 - 2026-12-27
 
 - UCM-AUTH-28 (texts for two new refusals of the server core). Added in `de`, `en`, `fr`, `sw`: `Auth.OWN_RECOVERY_REQUEST` (nobody decides the own recovery request, dcm 5.15.2) and `Auth.OWN_ACCOUNT_DEACTIVATION` (nobody sets the own account inactive, dcm 5.15.1). Until now the English detail of the server appeared. No new export, no changed behaviour.

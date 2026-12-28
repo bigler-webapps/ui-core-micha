@@ -4,6 +4,7 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
 } from 'react';
 import { ensureCsrfToken } from './apiClient'; // <--- IMPORT ADDED
 import {
@@ -57,6 +58,10 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
   const [loading, setLoading] = useState(true);
   const [notificationSeed, setNotificationSeed] = useState(null);
   const [bootstrapExtensions, setBootstrapExtensions] = useState({});
+
+  // Counts the sign-ins and sign-outs of this window. An answer about the current user that was requested under
+  // an older count is outdated: a later sign-in or sign-out is the newer state and the answer must not undo it.
+  const sessionEpoch = useRef(0);
 
   const consumeBootstrapNotificationSeed = useCallback(() => {
     setNotificationSeed(null);
@@ -114,6 +119,7 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
 
         // 2) Both calls depend on CSRF, but not on each other. Await both settlements
         // so loading stays true until the complete auth bootstrap has finished.
+        const requestedAt = sessionEpoch.current;
         const [methodsResult, userResult] = await Promise.allSettled([
           fetchAuthMethods(),
           fetchCurrentUser(),
@@ -126,6 +132,9 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
             setAuthMethods((prev) => ({ ...prev, ...methods }));
           }
         }
+
+        // A sign-in or sign-out happened while the request ran: its answer is outdated, of any kind.
+        if (requestedAt !== sessionEpoch.current) return;
 
         // Preserve the previous unauthenticated/error handling for current-user.
         if (userResult.status === 'rejected') {
@@ -169,6 +178,7 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
         return;
       }
 
+      const requestedAt = sessionEpoch.current;
       try {
         const data = await fetchBootstrap(bootstrap === true ? '/api/bootstrap/' : bootstrap);
         if (!isMounted) return;
@@ -176,6 +186,11 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
         const methods = data?.auth_methods;
         if (methods && typeof methods === 'object') {
           setAuthMethods((prev) => ({ ...prev, ...methods }));
+        }
+        // Outdated by a sign-in or sign-out: the methods above do not depend on the person, the rest does.
+        if (requestedAt !== sessionEpoch.current) {
+          setLoading(false);
+          return;
         }
         setUser(mappedUser);
         // An answer without a user is the server saying that nobody is signed in.
@@ -210,6 +225,8 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
         if (hasPendingSignOut()) {
           await reportOfflineAccountEnded();
           const result = await sendPendingSignOut();
+          // A completed sign-out counts like any other: older answers must not restore the person.
+          if (result !== 'none') sessionEpoch.current += 1;
           if (result !== 'none' && isMounted) {
             clearBootstrapData();
             setUser(null);
@@ -241,7 +258,10 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
       await reportOfflineAccountEnded();
       const result = await sendPendingSignOut();
       // "none": a new sign-in removed the mark meanwhile; that session stays.
-      if (result === 'none' || !isMounted) return;
+      if (result === 'none') return;
+      // A completed sign-out counts like any other: older answers must not restore the person.
+      sessionEpoch.current += 1;
+      if (!isMounted) return;
       clearBootstrapData();
       setUser(null);
     };
@@ -255,6 +275,7 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
   const login = (userData) => {
     // A new sign-in must never be ended by an older, still pending sign-out.
     clearPendingSignOut();
+    sessionEpoch.current += 1;
     const mapped = mapUserFromApi(userData);
     if (user && mapped.id !== user.id) clearBootstrapData();
     // Another person signing in removes what the previous one left on the device.
@@ -270,14 +291,19 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
       await reportOfflineAccountEnded();
       // "none": a new sign-in removed the mark meanwhile; that session is read below.
       if ((await sendPendingSignOut()) !== 'none') {
+        // A completed sign-out counts like any other: older answers must not restore the person.
+        sessionEpoch.current += 1;
         clearBootstrapData();
         setUser(null);
         return;
       }
     }
+    const requestedAt = sessionEpoch.current;
     const data = await fetchCurrentUser();
     // A sign-out may have become pending while the request ran: that person must not be restored.
     if (hasPendingSignOut()) return;
+    // A sign-in or sign-out happened while the request ran: the answer is outdated.
+    if (requestedAt !== sessionEpoch.current) return;
     if (data) {
       setUser(mapUserFromApi(data));
       if (data.id != null) reportOfflineAccount(data.id);
@@ -285,6 +311,7 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
   };
 
   const logout = async () => {
+    sessionEpoch.current += 1;
     // Starts at once and needs no network; the sign-out request runs beside it.
     const dataRemoved = reportOfflineAccountEnded();
     // The mark is set before the request so that closing the browser meanwhile cannot lose the sign-out.
@@ -299,6 +326,8 @@ export const AuthProvider = ({ children, bootstrap = false, logo = null }) => {
       console.error('Error during logout:', error);
     } finally {
       await dataRemoved;
+      // Requests sent while the sign-out ran are outdated too.
+      sessionEpoch.current += 1;
       clearBootstrapData();
       setUser(null);
     }

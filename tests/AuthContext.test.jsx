@@ -512,4 +512,210 @@ describe('AuthContext', () => {
       });
     });
   });
+
+  describe('answers that arrive after a sign-in or sign-out', () => {
+    function Actions() {
+      const { user, loading, logout, login, refreshUser } = useContext(AuthContext);
+      return (
+        <div>
+          <span data-testid="first-name">{user?.first_name || ''}</span>
+          <span data-testid="loading">{String(loading)}</span>
+          <button type="button" onClick={() => logout()}>logout</button>
+          <button type="button" onClick={() => login({ id: 2, first_name: 'Linus' })}>login</button>
+          <button type="button" onClick={() => refreshUser().catch(() => {})}>refresh</button>
+        </div>
+      );
+    }
+
+    const httpError = (status) => Object.assign(new Error(`HTTP ${status}`), { response: { status } });
+    const flush = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    const firstName = () => screen.getByTestId('first-name').textContent;
+    const loadingText = () => screen.getByTestId('loading').textContent;
+    function deferred() {
+      let resolve;
+      let reject;
+      const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+      return { promise, resolve, reject };
+    }
+
+    beforeEach(() => {
+      window.localStorage.clear();
+      apiClient.ensureCsrfToken.mockReset().mockResolvedValue(undefined);
+      authApi.fetchAuthMethods.mockReset().mockResolvedValue({});
+      authApi.fetchCurrentUser.mockReset().mockRejectedValue(new Error('Unauthenticated'));
+      authApi.fetchBootstrap.mockReset();
+      authApi.logoutSession.mockReset().mockResolvedValue('confirmed');
+      sessionHook.reportOfflineAccount.mockReset().mockResolvedValue(undefined);
+      sessionHook.reportOfflineAccountEnded.mockReset().mockResolvedValue(undefined);
+      sessionHook.registerOfflineSessionProbe.mockReset().mockImplementation(() => () => {});
+    });
+
+    async function startUpHeldBack() {
+      const request = deferred();
+      authApi.fetchCurrentUser.mockReturnValueOnce(request.promise);
+      render(<AuthProvider><Actions /></AuthProvider>);
+      await waitFor(() => expect(authApi.fetchCurrentUser).toHaveBeenCalledTimes(1));
+      return request;
+    }
+
+    it.each([
+      ['nobody', (request) => request.resolve(null)],
+      ['a 401', (request) => request.reject(httpError(401))],
+      ['a failed request', (request) => request.reject(new Error('network'))],
+    ])('keeps a sign-in that happened before the older start-up answer "%s"', async (_label, answer) => {
+      const request = await startUpHeldBack();
+
+      screen.getByRole('button', { name: 'login' }).click();
+      await waitFor(() => expect(firstName()).toBe('Linus'));
+      sessionHook.reportOfflineAccountEnded.mockClear();
+
+      answer(request);
+      await waitFor(() => expect(loadingText()).toBe('false'));
+      await flush();
+      expect(firstName()).toBe('Linus');
+      expect(sessionHook.reportOfflineAccountEnded).not.toHaveBeenCalled();
+    });
+
+    it('does not apply or report an older start-up answer that names another person', async () => {
+      const request = await startUpHeldBack();
+
+      screen.getByRole('button', { name: 'login' }).click();
+      await waitFor(() => expect(firstName()).toBe('Linus'));
+
+      request.resolve({ id: 9, first_name: 'Ada' });
+      await waitFor(() => expect(loadingText()).toBe('false'));
+      await flush();
+      expect(firstName()).toBe('Linus');
+      expect(sessionHook.reportOfflineAccount).not.toHaveBeenCalledWith(9);
+    });
+
+    it('does not restore a person who signed out when an older start-up answer names them', async () => {
+      const request = await startUpHeldBack();
+
+      screen.getByRole('button', { name: 'logout' }).click();
+      await waitFor(() => expect(authApi.logoutSession).toHaveBeenCalledTimes(1));
+      await flush();
+
+      request.resolve({ id: 1, first_name: 'Ada' });
+      await waitFor(() => expect(loadingText()).toBe('false'));
+      await flush();
+      expect(firstName()).toBe('');
+      expect(sessionHook.reportOfflineAccount).not.toHaveBeenCalledWith(1);
+    });
+
+    async function refreshHeldBack() {
+      authApi.fetchCurrentUser.mockResolvedValueOnce({ id: 1, first_name: 'Ada' });
+      render(<AuthProvider><Actions /></AuthProvider>);
+      await waitFor(() => expect(firstName()).toBe('Ada'));
+      const request = deferred();
+      authApi.fetchCurrentUser.mockReturnValueOnce(request.promise);
+      screen.getByRole('button', { name: 'refresh' }).click();
+      await waitFor(() => expect(authApi.fetchCurrentUser).toHaveBeenCalledTimes(2));
+      return request;
+    }
+
+    it('ignores an older refreshUser answer after a sign-in', async () => {
+      const request = await refreshHeldBack();
+
+      screen.getByRole('button', { name: 'login' }).click();
+      await waitFor(() => expect(firstName()).toBe('Linus'));
+
+      request.resolve({ id: 9, first_name: 'Grace' });
+      await flush();
+      expect(firstName()).toBe('Linus');
+      expect(sessionHook.reportOfflineAccount).not.toHaveBeenCalledWith(9);
+    });
+
+    it('does not restore a person who signed out when an older refreshUser answer names them', async () => {
+      const request = await refreshHeldBack();
+
+      screen.getByRole('button', { name: 'logout' }).click();
+      await waitFor(() => expect(firstName()).toBe(''));
+      sessionHook.reportOfflineAccount.mockClear();
+
+      request.resolve({ id: 1, first_name: 'Ada' });
+      await flush();
+      expect(firstName()).toBe('');
+      expect(sessionHook.reportOfflineAccount).not.toHaveBeenCalled();
+    });
+
+    it('does not restore a person named by a current-user request sent while the sign-out was in flight', async () => {
+      const csrf = deferred();
+      const signOut = deferred();
+      const answer = deferred();
+      apiClient.ensureCsrfToken.mockReturnValueOnce(csrf.promise);
+      authApi.logoutSession.mockReturnValueOnce(signOut.promise);
+      authApi.fetchCurrentUser.mockReturnValueOnce(answer.promise);
+      render(<AuthProvider><Actions /></AuthProvider>);
+      await waitFor(() => expect(apiClient.ensureCsrfToken).toHaveBeenCalledTimes(1));
+
+      screen.getByRole('button', { name: 'logout' }).click();
+      await waitFor(() => expect(authApi.logoutSession).toHaveBeenCalledTimes(1));
+
+      csrf.resolve();
+      await waitFor(() => expect(authApi.fetchCurrentUser).toHaveBeenCalledTimes(1));
+      signOut.resolve('confirmed');
+      await flush();
+
+      answer.resolve({ id: 1, first_name: 'Ada' });
+      await waitFor(() => expect(loadingText()).toBe('false'));
+      await flush();
+      expect(firstName()).toBe('');
+      expect(sessionHook.reportOfflineAccount).not.toHaveBeenCalledWith(1);
+    });
+
+    describe('sign-outs that complete a pending sign-out', () => {
+      const MARK_KEY = 'ucm-auth-signout-pending';
+
+      it('does not restore a person when the online handler signed out before an older start-up answer', async () => {
+        const request = await startUpHeldBack();
+        window.localStorage.setItem(MARK_KEY, 'other-window');
+
+        window.dispatchEvent(new Event('online'));
+        await waitFor(() => expect(window.localStorage.getItem(MARK_KEY)).toBeNull());
+        await flush();
+
+        request.resolve({ id: 1, first_name: 'Ada' });
+        await waitFor(() => expect(loadingText()).toBe('false'));
+        await flush();
+        expect(firstName()).toBe('');
+        expect(sessionHook.reportOfflineAccount).not.toHaveBeenCalledWith(1);
+      });
+
+      it('does not restore a person when the offline session probe signed out before an older start-up answer', async () => {
+        let probe;
+        sessionHook.registerOfflineSessionProbe.mockReset().mockImplementation((fn) => {
+          probe = fn;
+          return () => {};
+        });
+        const request = await startUpHeldBack();
+        window.localStorage.setItem(MARK_KEY, 'other-window');
+        authApi.fetchCurrentUser.mockRejectedValue(httpError(401));
+
+        await probe();
+        await flush();
+
+        request.resolve({ id: 1, first_name: 'Ada' });
+        await waitFor(() => expect(loadingText()).toBe('false'));
+        await flush();
+        expect(firstName()).toBe('');
+        expect(sessionHook.reportOfflineAccount).not.toHaveBeenCalledWith(1);
+      });
+
+      it('does not restore a person when refreshUser signed out before an older refreshUser answer', async () => {
+        const request = await refreshHeldBack();
+        window.localStorage.setItem(MARK_KEY, 'other-window');
+
+        screen.getByRole('button', { name: 'refresh' }).click();
+        await waitFor(() => expect(window.localStorage.getItem(MARK_KEY)).toBeNull());
+        await waitFor(() => expect(firstName()).toBe(''));
+        sessionHook.reportOfflineAccount.mockClear();
+
+        request.resolve({ id: 1, first_name: 'Grace' });
+        await flush();
+        expect(firstName()).toBe('');
+        expect(sessionHook.reportOfflineAccount).not.toHaveBeenCalled();
+      });
+    });
+  });
 });

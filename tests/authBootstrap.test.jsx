@@ -8,7 +8,14 @@ const authApi = vi.hoisted(() => ({
   fetchAuthMethods: vi.fn(), fetchCurrentUser: vi.fn(), fetchBootstrap: vi.fn(), logoutSession: vi.fn(),
 }));
 vi.mock('../src/auth/apiClient', () => apiClient);
+const sessionHook = vi.hoisted(() => ({
+  isSessionRefusal: vi.fn((err) => [401, 403].includes(err?.response?.status)),
+  registerOfflineSessionProbe: vi.fn(() => () => {}),
+  reportOfflineAccount: vi.fn(() => Promise.resolve()),
+  reportOfflineAccountEnded: vi.fn(() => Promise.resolve()),
+}));
 vi.mock('../src/auth/authApi', () => authApi);
+vi.mock('../src/offline/data/sessionHook', () => sessionHook);
 vi.mock('../src/auth/ReauthModal', () => ({ ReauthModal: () => null }));
 
 import { AuthContext, AuthProvider, useBootstrapExtension } from '../src/auth/AuthContext';
@@ -124,6 +131,85 @@ describe('AuthProvider bootstrap opt-in', () => {
 
     await waitFor(() => expect(screen.getByTestId('extension').textContent).toBe('undefined'));
     expect(screen.getByTestId('user').textContent).toBe('');
+  });
+
+  describe('answers that arrive after a sign-in', () => {
+    function deferred() {
+      let resolve;
+      let reject;
+      const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+      return { promise, resolve, reject };
+    }
+    function SeedProbe() {
+      const { login, logout, bootstrapNotificationSeed } = useContext(AuthContext);
+      return <>
+        <output data-testid="seed">{bootstrapNotificationSeed ? 'seed' : 'none'}</output>
+        <button type="button" onClick={() => login({ id: 2, first_name: 'Linus' })}>login</button>
+        <button type="button" onClick={() => logout()}>sign out</button>
+      </>;
+    }
+    async function heldBack() {
+      const request = deferred();
+      authApi.fetchBootstrap.mockReturnValueOnce(request.promise);
+      render(<AuthProvider bootstrap><Probe /><SeedProbe /></AuthProvider>);
+      await waitFor(() => expect(authApi.fetchBootstrap).toHaveBeenCalledOnce());
+      screen.getByText('login').click();
+      await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('Linus'));
+      return request;
+    }
+
+    it('applies only the sign-in methods of a combined answer that is older than a sign-in', async () => {
+      const request = await heldBack();
+
+      request.resolve(payload);
+      await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('false'));
+      expect(screen.getByTestId('methods').textContent).toBe('false');
+      expect(screen.getByTestId('user').textContent).toBe('Linus');
+      expect(screen.getByTestId('seed').textContent).toBe('none');
+      expect(screen.getByTestId('extension').textContent).toBe('undefined');
+      expect(sessionHook.reportOfflineAccount).not.toHaveBeenCalledWith(7);
+      expect(sessionHook.reportOfflineAccountEnded).not.toHaveBeenCalled();
+    });
+
+    it('keeps the person signed in when an older combined answer names nobody', async () => {
+      const request = await heldBack();
+
+      request.resolve({ user: null, auth_methods: {} });
+      await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('false'));
+      expect(screen.getByTestId('user').textContent).toBe('Linus');
+      expect(sessionHook.reportOfflineAccountEnded).not.toHaveBeenCalled();
+    });
+
+    it('applies only the sign-in methods of a combined answer that is older than a sign-out', async () => {
+      const request = deferred();
+      authApi.fetchBootstrap.mockReturnValueOnce(request.promise);
+      authApi.logoutSession.mockResolvedValue('confirmed');
+      render(<AuthProvider bootstrap><Probe /><SeedProbe /></AuthProvider>);
+      await waitFor(() => expect(authApi.fetchBootstrap).toHaveBeenCalledOnce());
+      screen.getByText('sign out').click();
+      await waitFor(() => expect(authApi.logoutSession).toHaveBeenCalledOnce());
+      await waitFor(() => expect(sessionHook.reportOfflineAccountEnded).toHaveBeenCalled());
+      sessionHook.reportOfflineAccountEnded.mockClear();
+
+      request.resolve(payload);
+      await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('false'));
+      expect(screen.getByTestId('user').textContent).toBe('');
+      expect(screen.getByTestId('seed').textContent).toBe('none');
+      expect(screen.getByTestId('extension').textContent).toBe('undefined');
+      expect(screen.getByTestId('methods').textContent).toBe('false');
+      expect(sessionHook.reportOfflineAccount).not.toHaveBeenCalled();
+      expect(sessionHook.reportOfflineAccountEnded).not.toHaveBeenCalled();
+    });
+
+    it('keeps the person signed in when the older combined request fails', async () => {
+      const request = await heldBack();
+      authApi.fetchCurrentUser.mockResolvedValue({ id: 2, first_name: 'Linus' });
+
+      request.reject(new Error('bootstrap failed'));
+      await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('false'));
+      expect(authApi.fetchCurrentUser).toHaveBeenCalledOnce();
+      expect(screen.getByTestId('user').textContent).toBe('Linus');
+    });
   });
 
   it('returns no extension when used without the provider', () => {

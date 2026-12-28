@@ -146,6 +146,7 @@ Accepted findings of a closing review pass that were deliberately not fixed. One
 | 2026-12-25 | UCM-CHAT-39 | src/chat/DictationControls.jsx | The order of the problem line below 480 px has no test (jsdom has no matchMedia); crossing 480 px while "Erneut aufnehmen" has the focus may drop the focus. | nit |
 | 2026-12-26 | UCM-CHAT-40 | dev/chatSurfaceFixtures.jsx | The answering state of the drawn fixtures shows the generic status line, not the tool line of the drawing: the harness has no socket that can send the tool frame. | nit |
 | 2026-12-27 | UCM-BILL-26 | src/billing/subscription/GoodToKnow.jsx | With a failed renewal the general note still says that a cancelled subscription runs to the end of the billing month; the confirmation says that it ends immediately. Say the exception or drop the sentence while the renewal is failed. | nit |
+| 2026-12-28 | UCM-AUTH-29 | src/auth/AuthContext.jsx | The separate start-up path has no pending-sign-out check after the current-user answer: a request sent while logout() is still in flight and answered before it finishes briefly shows and reports the person; nobody is signed in once logout finishes (unchanged behaviour). | defect |
 
 ## Resolved
 
