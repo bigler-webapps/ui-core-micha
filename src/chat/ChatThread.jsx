@@ -3,9 +3,9 @@ import { Alert, Box, Button, Chip, Stack, Typography, alpha } from '@mui/materia
 import { keyframes } from '@mui/material/styles';
 import NotesIcon from '@mui/icons-material/Notes';
 import { useTranslation } from 'react-i18next';
-import MarkdownReply from './MarkdownReply';
+import MarkdownReply, { MARKDOWN_LIMIT } from './MarkdownReply';
 import TurnNote from './TurnNote';
-import ReadAloudControl, { ReadAloudFailure } from './ReadAloudControl';
+import ReadAloudControl, { ReadAloudFailure, useReadAloudVoice } from './ReadAloudControl';
 import { stopReading } from './readAloudPlayback';
 import ChatSourcesPanel from './ChatSourcesPanel';
 import { Drawer, useMediaQuery } from '@mui/material';
@@ -13,12 +13,27 @@ import { Drawer, useMediaQuery } from '@mui/material';
 // overflowAnchor: the thread keeps its own position (bottom, or the reader's place after older turns are prepended); the browser's scroll anchoring
 // would move it a second time whenever an off-screen turn takes its real height.
 export const CHAT_THREAD_SCROLL_SX = { minHeight: 0, flex: 1, overflowY: 'auto', px: 2, pt: 2.5, pb: 1.5, contain: 'strict', overflowAnchor: 'none' };
-// mx/px: `contentVisibility` clips at the box, so it reaches 8px past the text on each side for the controls that stand out there.
-export const CHAT_THREAD_TURN_SX = { mb: 3, mx: -1, px: 1, contentVisibility: 'auto', containIntrinsicSize: 'auto 320px' };
+// mx/px: `contentVisibility` clips at the box, so it reaches 8px past the text on each side for the controls that stand out there,
+// and with pb below the speaker in the last line.
+export const CHAT_THREAD_TURN_SX = { mb: 2, pb: 1, mx: -1, px: 1, contentVisibility: 'auto', containIntrinsicSize: 'auto 320px' };
 // The running status: what is happening now, in the thread (dots plus the tool or "typing" text).
 export const CHAT_THREAD_TOOL_CHIP_SX = { alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 1.25, color: 'text.secondary' };
 export const CHAT_THREAD_SOURCES_ACTION_SX = { alignSelf: 'flex-start', color: 'text.secondary', fontWeight: 400, '&:not(:disabled):hover': { color: 'primary.main', bgcolor: 'transparent' } };
-// The row below an answer: the speaker, the sources entry and the reading failure. Empty when none of them is there.
+// The speaker of an answer without sources stands at the right end of its last line. The answer keeps 44px free there with an
+// invisible piece at the end of its last text; in a full line the last word wraps together with it. After a table, code or a quote it stands below.
+const LAST_LINE_SPACE = { content: '""', display: 'inline-block', width: 44, height: '1px' };
+export const CHAT_THREAD_ANSWER_SX = { minWidth: 0, '& > div > :last-child': { mb: 1 } };
+export const CHAT_THREAD_ANSWER_SPEAKER_SX = {
+  ...CHAT_THREAD_ANSWER_SX,
+  '& > div > :is(p, h1, h2, h3, h4, h5, h6):last-child::after': LAST_LINE_SPACE,
+  '& > div > :is(ul, ol):last-child > li:last-child:not(:has(> p:last-child))::after': LAST_LINE_SPACE,
+  '& > div > :is(ul, ol):last-child > li:last-child > p:last-child::after': LAST_LINE_SPACE,
+  '& > div > :is(ul, ol):last-child > li:last-child > p:last-child': { mb: 0 },
+  '& > div > :is(div, pre, blockquote, hr):last-child': { mb: 5 },
+};
+// As high as one line of text, 8px above the end of the answer like that line; the higher control is centred on it.
+export const CHAT_THREAD_SPEAKER_SX = { position: 'absolute', right: 0, bottom: 8, height: '1lh', minHeight: 20, display: 'flex', alignItems: 'center' };
+// The row below an answer: the sources entry, the reading failure and, at its right end, the speaker. Empty when none of them is there.
 export const CHAT_THREAD_ACTIONS_SX = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5, '&:empty': { display: 'none' }, '& > button': { alignSelf: 'center' } };
 const pulse = keyframes`0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; }`;
 const DOT_SX = (index) => ({ width: 6, height: 6, borderRadius: '50%', bgcolor: 'primary.main', animation: `${pulse} 1.2s infinite ${index * 0.2}s`, '@media (prefers-reduced-motion: reduce)': { animation: 'none' } });
@@ -46,16 +61,25 @@ function Answer({ turn, tool, onRetry, onAskInNewChat, chat, renderAnswerExtra, 
   const turnError = failed && renderTurnError
     ? renderTurnError({ turn, chat, retry: onRetry ? () => onRetry(turn) : undefined })
     : null;
+  const readingId = `${chat?.id ?? ''}:${turn.id}`;
+  const voice = useReadAloudVoice(turn.assistant_text, turn.state === 'completed' && Boolean(turn.assistant_text));
+  const hasSources = !generating && Boolean(turn.sources?.length || turn.tool_steps?.length);
+  const speaker = voice ? <ReadAloudControl id={readingId} bodyRef={body} voice={voice} /> : null;
+  // A text beyond the limit is shown as it is, without blocks that could keep a place free.
+  const inLastLine = speaker && !hasSources && turn.assistant_text.length <= MARKDOWN_LIMIT;
   const hasCustomTurnError = turnError !== null && turnError !== undefined && turnError !== false;
   return (
     <Stack spacing={1} aria-busy={generating}>
-      {turn.assistant_text ? <Box ref={body} sx={{ minWidth: 0 }}><MarkdownReply text={turn.assistant_text} onNavigate={onNavigate} /></Box> : null}
+      {turn.assistant_text ? <Box sx={{ position: 'relative', minWidth: 0 }}>
+        <Box ref={body} sx={inLastLine ? CHAT_THREAD_ANSWER_SPEAKER_SX : CHAT_THREAD_ANSWER_SX}><MarkdownReply text={turn.assistant_text} onNavigate={onNavigate} /></Box>
+        {inLastLine ? <Box sx={CHAT_THREAD_SPEAKER_SX}>{speaker}</Box> : null}
+      </Box> : null}
       {generating && !turn.assistant_text && !tool ? <RunningStatus label={t('Chat.typing')} /> : null}
       {generating && tool ? <RunningStatus label={tool.label} /> : null}
-      <Box sx={CHAT_THREAD_ACTIONS_SX}>
-        <ReadAloudControl id={`${chat?.id ?? ''}:${turn.id}`} markdown={turn.assistant_text} bodyRef={body} enabled={turn.state === 'completed' && Boolean(turn.assistant_text)} />
-        {!generating && (turn.sources?.length || turn.tool_steps?.length) ? <Button size="small" color="inherit" startIcon={<NotesIcon />} sx={CHAT_THREAD_SOURCES_ACTION_SX} onClick={() => onSources?.(turn)}>{[turn.sources?.length ? t(turn.sources.length === 1 ? 'Chat.sourceCountOne' : 'Chat.sourceCount', { count: turn.sources.length }) : null, turn.tool_steps?.length ? t(turn.tool_steps.length === 1 ? 'Chat.toolCountOne' : 'Chat.toolCount', { count: turn.tool_steps.length }) : null].filter(Boolean).join(' · ')}</Button> : null}
-        <ReadAloudFailure id={`${chat?.id ?? ''}:${turn.id}`} />
+      <Box sx={inLastLine ? { ...CHAT_THREAD_ACTIONS_SX, justifyContent: 'flex-end' } : CHAT_THREAD_ACTIONS_SX}>
+        {hasSources ? <Button size="small" color="inherit" startIcon={<NotesIcon />} sx={CHAT_THREAD_SOURCES_ACTION_SX} onClick={() => onSources?.(turn)}>{[turn.sources?.length ? t(turn.sources.length === 1 ? 'Chat.sourceCountOne' : 'Chat.sourceCount', { count: turn.sources.length }) : null, turn.tool_steps?.length ? t(turn.tool_steps.length === 1 ? 'Chat.toolCountOne' : 'Chat.toolCount', { count: turn.tool_steps.length }) : null].filter(Boolean).join(' · ')}</Button> : null}
+        <ReadAloudFailure id={readingId} />
+        {speaker && !inLastLine ? <Box sx={{ ml: 'auto', display: 'flex' }}>{speaker}</Box> : null}
       </Box>
       {renderAnswerExtra ? <React.Fragment key={chat?.id}>{renderAnswerExtra({ turn, chat, appFrames: turn.appFrames ?? [] })}</React.Fragment> : null}
       {turn.state === 'interrupted' ? (

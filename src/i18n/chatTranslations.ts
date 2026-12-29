@@ -6,7 +6,6 @@ export const chatTranslations = {
   'Chat.toolCountOne': { de: '{{count}} Werkzeug', en: '{{count}} tool', fr: '{{count}} outil', sw: 'Zana {{count}}' },
   'Chat.readAloud': { de: 'Antwort vorlesen', en: 'Read answer aloud', fr: 'Lire la réponse à voix haute', sw: 'Soma jibu kwa sauti' },
   'Chat.readAloudStop': { de: 'Vorlesen stoppen', en: 'Stop reading aloud', fr: 'Arrêter la lecture', sw: 'Acha kusoma kwa sauti' },
-  'Chat.readAloudStopLabel': { de: 'Stoppen', en: 'Stop', fr: 'Arrêter', sw: 'Acha' },
   'Chat.readAloudFailed': { de: 'Vorlesen hat nicht geklappt.', en: 'Reading aloud did not work.', fr: 'La lecture à voix haute a échoué.', sw: 'Kusoma kwa sauti hakukufaulu.' },
   'Chat.today': { de: 'Heute', en: 'Today', fr: 'Aujourd’hui', sw: 'Leo' },
   'Chat.yesterday': { de: 'Gestern', en: 'Yesterday', fr: 'Hier', sw: 'Jana' },

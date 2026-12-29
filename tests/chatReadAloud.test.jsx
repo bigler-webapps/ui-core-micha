@@ -37,19 +37,20 @@ beforeEach(() => { synth = installSpeech(VOICES); localStorage.clear(); });
 afterEach(() => { stopReading(); cleanup(); removeSpeech(); delete globalThis.MediaRecorder; delete navigator.mediaDevices; });
 
 describe('the speaker below an answer', () => {
-  it('stands in one row with the sources entry and reads nothing by itself', () => {
+  it('stands at the right end of the sources row and reads nothing by itself', () => {
     view([turn(1)]);
-    expect(speaker().parentElement).toBe(screen.getByRole('button', { name: '1 Quelle' }).parentElement);
+    const row = screen.getByRole('button', { name: '1 Quelle' }).parentElement;
+    expect(row.lastElementChild.contains(speaker())).toBe(true);
     expect(synth.speak).not.toHaveBeenCalled();
   });
 
-  it('reads on a click, shows "Stoppen", keeps the focus, ends on a click and starts again from the beginning', () => {
+  it('reads on a click, becomes the stop sign, keeps the focus, ends on a click and starts again from the beginning', () => {
     view([turn(1)]);
     const button = speaker();
     button.focus();
     fireEvent.click(button);
     expect(stopper()).toBe(button);
-    expect(button.textContent).toBe('Stoppen');
+    expect(button.textContent).toBe('');
     expect(document.activeElement).toBe(button);
     expect(synth.spoken.map((piece) => piece.text)).toEqual(['Der Weg zur Klinik dauert oft über eine Stunde.', 'Die Fahrt ist für viele sehr teuer.']);
     expect(synth.spoken[0].voice.name).toBe('Anna');
@@ -79,10 +80,13 @@ describe('the speaker below an answer', () => {
     expect(speakers()).toHaveLength(1);
   });
 
-  it('is the only change below an answer without sources', () => {
+  it('stands beside the text of an answer without sources, not in a row of its own, and is not read aloud', () => {
     view([turn(1, GERMAN, { sources: [] })]);
     expect(speakers()).toHaveLength(1);
     expect(screen.queryByText(/Quelle/)).toBeNull();
+    const answer = screen.getByText(GERMAN).parentElement.parentElement;
+    expect(answer.contains(speaker())).toBe(false);
+    expect(answer.parentElement.contains(speaker())).toBe(true);
   });
 });
 
@@ -226,7 +230,7 @@ describe('a failure', () => {
     act(() => synth.fail(synth.spoken[0]));
     const note = screen.getByRole('alert');
     expect(note.textContent).toBe('Vorlesen hat nicht geklappt.');
-    expect(note.parentElement).toBe(speaker().parentElement);
+    expect(note.parentElement.contains(speaker())).toBe(true);
     fireEvent.click(speaker());
     expect(screen.queryByRole('alert')).toBeNull();
     expect(stopper()).toBeTruthy();

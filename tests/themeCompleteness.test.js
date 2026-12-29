@@ -289,7 +289,7 @@ describe('kit sx disjointness', () => {
         },
         {
           surface: 'ReadAloudControl.action.MuiButton.borderRadius',
-          reason: 'UCM-CHAT-42 prototype: the speaker is an icon control with a round hover and a pill "Stoppen", not a button of the baseline radius.',
+          reason: 'UCM-CHAT-42 prototype: the speaker is an icon control with a round hover, not a button of the baseline radius.',
         },
       ],
     }).findings).toEqual([]);

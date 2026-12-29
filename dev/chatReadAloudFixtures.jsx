@@ -3,7 +3,7 @@
 // device, an online German voice that the chat must not take, and no Swahili voice. The states are reached by
 // clicking the real speaker: in `reading` the simulated voice starts and never ends, in `failed` it reports an error.
 
-export const READ_ALOUD_STATES = ['idle', 'reading', 'no-voice', 'failed'];
+export const READ_ALOUD_STATES = ['idle', 'reading', 'no-voice', 'failed', 'last-line', 'last-line-reading'];
 export const readAloudStateOf = (fixture) => {
   const state = typeof fixture === 'string' && fixture.startsWith('read-aloud-') ? fixture.slice('read-aloud-'.length) : null;
   return READ_ALOUD_STATES.includes(state) ? state : null;
@@ -35,7 +35,16 @@ const SWAHILI_TURN = {
   sources: [source('Interview 2')],
 };
 
-export const readAloudTurnsOf = (state) => (state === 'no-voice' ? [SWAHILI_TURN] : [GERMAN_TURN, ENGLISH_TURN]);
+// Answers without sources that end in different ways: a short line, a full line, a list, a table and code.
+const LAST_LINE_TURNS = [
+  'Die Anreise ist am Freitag um 18 Uhr. Bring bitte einen Schlafsack und gute Schuhe mit.',
+  'Am Samstag wandern wir zum See. Das Mittagessen nehmen wir mit, und am Abend grillieren wir alle zusammen beim Haus am Waldrand.',
+  'Das brauchst du:\n\n- Schlafsack\n- Regenjacke\n- Taschenlampe',
+  'So sieht der Samstag aus:\n\n| Zeit | Programm |\n| --- | --- |\n| 09:00 | Wanderung |\n| 18:00 | Grillieren |',
+  'Der Befehl dafür:\n\n```\nnpm run build\n```',
+].map((text, index) => ({ id: index + 1, seq: index + 1, user_text: ['Wann geht es los?', 'Und am Samstag?', 'Was nehme ich mit?', 'Gibt es ein Programm?', 'Und der Befehl?'][index], assistant_text: text, state: 'completed', sources: [] }));
+
+export const readAloudTurnsOf = (state) => (state?.startsWith('last-line') ? LAST_LINE_TURNS : state === 'no-voice' ? [SWAHILI_TURN] : [GERMAN_TURN, ENGLISH_TURN]);
 
 const voice = (name, lang, localService, isDefault = false) => ({ name, lang, localService, default: isDefault, voiceURI: name });
 const VOICES = [voice('Anna', 'de-DE', true, true), voice('Google Deutsch', 'de-DE', false), voice('Daniel', 'en-GB', true)];
@@ -69,7 +78,7 @@ let driven = false;
 
 /** Clicks the speaker below the first answer, so that `reading` and `failed` appear without a click of the viewer. */
 export async function driveReadAloudFixture(host, state) {
-  if (driven || !['reading', 'failed'].includes(state)) return;
+  if (driven || !['reading', 'failed', 'last-line-reading'].includes(state)) return;
   driven = true;
   const started = Date.now();
   for (;;) {
