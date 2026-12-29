@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "wo": "UCM-AUTH-32",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": {
+    "user": {}
+  },
+  "criteria": [
+    {
+      "id": "UCM-AUTH-32-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/AuthContext.test.jsx",
+        "tests/authBootstrap.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-AUTH-32-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/loginUnchecked.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-32-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/checkKitIntegration.test.jsx"
+    },
+    {
+      "id": "UCM-AUTH-32-T4",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/authPagesSignIn.test.jsx",
+        "tests/authPageWrappers.test.jsx",
+        "tests/authCard.test.jsx",
+        "tests/LoginContent.continuation.test.jsx",
+        "tests/loginPageErrorResolution.test.jsx",
+        "tests/authTranslations.test.js",
+        "tests/authFormOfAddress.test.js",
+        "tests/i18nGermanVariant.test.js",
+        "tests/packageEntries.test.js",
+        "tests/notificationsBootstrap.test.jsx",
+        "tests/pushSignIn.test.jsx",
+        "tests/pushSignOut.test.jsx",
+        "tests/offlineStore.test.js"
+      ]
+    },
+    {
+      "id": "ACC-S14",
+      "type": "V",
+      "actor": "user",
+      "state": "server gave no answer or an error",
+      "criterion": "The card holds the title \"Gerade nicht erreichbar\", the sentence \"Wir konnten nicht prüfen, ob du angemeldet bist.\" and one filled button \"Nochmals versuchen\". Below the card stands \"Nicht angemeldet?\" with the text button \"Anmelden\". The card holds no input field and no Google, Microsoft or Passkey button.",
+      "route": "/?fixture=ungeprueft#account-signin",
+      "widths": [375, 1280],
+      "prototype": "account-prototype.html?capture#auth/ungeprueft/maana"
+    },
+    {
+      "id": "ACC-S15",
+      "type": "V",
+      "actor": "user",
+      "state": "request limit used up",
+      "criterion": "The card holds the title \"Zu viele Anfragen\", the text \"Wir konnten nicht prüfen, ob du angemeldet bist. Versuche es später nochmals.\" and one filled button \"Nochmals versuchen\". Below the card stands \"Nicht angemeldet?\" with the text button \"Anmelden\". The card holds no input field.",
+      "route": "/?fixture=zuviel#account-signin",
+      "widths": [375, 1280],
+      "prototype": "account-prototype.html?capture#auth/zuviel/maana"
+    },
+    {
+      "id": "ACC-S16",
+      "type": "V",
+      "actor": "user",
+      "state": "new attempt is running",
+      "criterion": "The card holds the title \"Gerade nicht erreichbar\" and a greyed button \"Wird geprüft\" with a progress sign. Below the card \"Anmelden\" beside \"Nicht angemeldet?\" is greyed too. The card holds no input field.",
+      "route": "/?fixture=prueft#account-signin",
+      "setup": [
+        {"do": "expect", "kind": "visible", "text": "Wird geprüft"}
+      ],
+      "widths": [375, 1280],
+      "prototype": "account-prototype.html?capture#auth/prueft/maana"
+    }
+  ]
+}
