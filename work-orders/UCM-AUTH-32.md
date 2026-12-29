@@ -98,4 +98,6 @@ Row UCM-AUTH-32. The push to `main` publishes the next free minor version (5.25.
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-29 (chat answer "Ja, freigeben" in the Cockpit Expertenchat to the question whether UCM-AUTH-32 is released and the handover text printed). The approval covers publishing the next free minor version, as named before the question. The look was approved the same day ("Passt so").
+
 ## Completion
