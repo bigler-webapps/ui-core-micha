@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "wo": "UCM-CHAT-29",
+  "criteria": [
+    {
+      "id": "UCM-CHAT-29-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/chatGrantsReadOnly.test.jsx"
+    },
+    {
+      "id": "UCM-CHAT-29-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/chatGroupGrants.test.jsx",
+        "tests/chatHeaderActionAndSettingsSlots.test.jsx",
+        "tests/chatGrantLocaleRefresh.test.jsx",
+        "tests/chatObjectScope.test.jsx",
+        "tests/chatWorkspace.test.jsx",
+        "tests/grantsAccess.test.jsx",
+        "tests/chatExports.test.js",
+        "tests/packageEntries.test.js"
+      ]
+    }
+  ]
+}

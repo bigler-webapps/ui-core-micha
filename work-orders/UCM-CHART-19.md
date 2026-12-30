@@ -1,0 +1,72 @@
+# UCM-CHART-19 — A scatter chart with an empty series no longer blanks the page
+
+WO-Format: 2
+
+# A. Envelope — authored by the Expertenchat
+
+## Goal & expected outcome
+- Ziel: a scatter chart (points on two axes) shows what it has, also when a series has no points.
+- Expected outcome:
+  1. A series without points, with `data` missing or empty, causes no error. The other series are drawn as usual.
+  2. If no series has points, the chart shows its axes without points, at its normal height.
+  3. The colours of the other series do not change when one series becomes empty. The empty series is not listed in the legend.
+  4. When points arrive later, the series appears without a reload.
+  5. Clicks and tooltips refer to the right point also when an empty series stands before it.
+- Existing capabilities: none found; hram protects several of its charts itself.
+
+## Scope + non-goals
+- In scope: `ScatterChart`, tests, `CHANGELOG.md`, version bump (with the package).
+- Carried: none
+- Non-goals: other chart types, a text for empty charts, removing the protection in hram, a new version of the chart library.
+
+## Tier · precondition / gate
+- Tier: 2 (new logic in a shared component). Effort: 2/10.
+- Package: UCM-CHAT-29, UCM-CHART-19 and UCM-PRIM-3 are one package: one session, one release. The Tier 1 entries UCM-AUTH-31 and UCM-TEST-4 join it.
+
+## Risks
+- The colour of a series depends on its position; leaving out a series can shift the colours. Outcome 3 and T1 cover it.
+- Rollback: the previous version.
+
+## Required evidence
+- T1, extended file `tests/ScatterChart.test.jsx`, with the real chart library, because the error comes from there: one of two series empty, `data` missing, all empty, no series, points arriving later, colours and legend, marker of the right point behind an empty series.
+- No V row: the picture of a chart with points does not change.
+
+---
+
+# B. Implementation map — written by the Expertenchat — ADDRESSED TO THE IMPLEMENTER
+
+## B. Implementation map
+
+- **Place:** `src/components/charts/ScatterChart.jsx` (`ScatterChart`, `orderedSeries`, `orderedSeriesById`, `makeMarkerSlot`, `hideLegend`, `resolvedPalette`).
+- **Cause:** the chart library builds a spatial index per series and refuses zero entries ("Unexpected numItems value: 0"); found with `@mui/x-charts` 8.29.3, installed is 8.29.7 or later.
+- **Consumer with own protection (read only):** hram, HRAM-FIX-138.
+
+---
+
+# C. Orchestrator only — NOT ADDRESSED TO THE IMPLEMENTER
+
+> **If you are the implementer reading this work order as your own specification: STOP at this line.
+> Everything below describes what the Orchestrator does AFTER you finish. You do none of it — no
+> reviewers, no verification run, no register edit, no commit.** You ARE the implementation
+> instance described below; do NOT launch or dispatch another implementer.
+
+## Execution directive
+
+Follow `orchestrate-codex` and its `references/phase-dispatch.md`.
+
+## Review routing
+
+Tier 2 with frontend: requirements, engineering, tests and `ui_review`, one round over the diff of the whole package.
+
+## Verification
+
+Acceptance protocol `work-orders/UCM-CHART-19.acceptance.json`. No CI run of its own beyond the release run.
+
+## Register + commit
+
+Per `AGENTS.md` → Finalize. The completion report names the published version.
+
+## Gate record
+
+## Completion
+

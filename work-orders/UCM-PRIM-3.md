@@ -1,0 +1,68 @@
+# UCM-PRIM-3 — The bottom bar on phones no longer covers the buttons of side windows
+
+WO-Format: 2
+
+# A. Envelope — authored by the Expertenchat
+
+## Goal & expected outcome
+- Ziel: on a phone the buttons at the lower end of an open side window can be seen and pressed.
+- Expected outcome:
+  1. An open side window (drawer) and its dark background lie above the bottom bar.
+  2. The bottom bar still lies above the content of the page.
+  3. An app that sets its own layer keeps it.
+- Existing capabilities: hram and kerzenziehen already set the layer of the app bar themselves (`theme.zIndex.appBar`); this becomes the default.
+
+## Scope + non-goals
+- In scope: the default layer of `MobileBottomNav`, its test, `CHANGELOG.md`, version bump (with the package).
+- Carried: none
+- Non-goals: removing the setting in hram and kerzenziehen, `SectionNav`, the look of the bar.
+
+## Tier · precondition / gate
+- Tier: 2 (changed default of a shared component). Effort: 1/10.
+- Package: UCM-CHAT-29, UCM-CHART-19 and UCM-PRIM-3 are one package: one session, one release. The Tier 1 entries UCM-AUTH-31 and UCM-TEST-4 join it.
+
+## Risks
+- An app relies on the bar lying above an open side window. jg-ferien, Cinevia and cockpit use the default; each adopts the version with its own pin and check.
+- Rollback: the previous version, or the setting per app.
+
+## Required evidence
+- T1, extended file `tests/MobileBottomNav.test.jsx`: the default layer lies below the drawer layer of the theme and not below the app bar; an own value is kept.
+
+---
+
+# B. Implementation map — written by the Expertenchat — ADDRESSED TO THE IMPLEMENTER
+
+## B. Implementation map
+
+- **Place:** `src/components/MobileBottomNav.jsx:7` (`defaultZIndex`).
+- **Same pattern in the apps (read only):** `hram/frontend/src/components/UtilsComponents/PhoneAreaBar.jsx:45`, `kerzenziehen/frontend/src/components/Layout/Header.jsx:240`.
+
+---
+
+# C. Orchestrator only — NOT ADDRESSED TO THE IMPLEMENTER
+
+> **If you are the implementer reading this work order as your own specification: STOP at this line.
+> Everything below describes what the Orchestrator does AFTER you finish. You do none of it — no
+> reviewers, no verification run, no register edit, no commit.** You ARE the implementation
+> instance described below; do NOT launch or dispatch another implementer.
+
+## Execution directive
+
+Follow `orchestrate-codex` and its `references/phase-dispatch.md`.
+
+## Review routing
+
+Tier 2 with frontend: requirements, engineering, tests and `ui_review`, one round over the diff of the whole package.
+
+## Verification
+
+Acceptance protocol `work-orders/UCM-PRIM-3.acceptance.json`. No CI run of its own beyond the release run.
+
+## Register + commit
+
+Per `AGENTS.md` → Finalize. The completion report names the published version.
+
+## Gate record
+
+## Completion
+

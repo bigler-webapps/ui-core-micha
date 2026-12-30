@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "wo": "UCM-CHART-19",
+  "criteria": [
+    {
+      "id": "UCM-CHART-19-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/ScatterChart.test.jsx",
+        "tests/chart-api-census.test.js"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "wo": "UCM-PRIM-3",
+  "criteria": [
+    {
+      "id": "UCM-PRIM-3-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": "tests/MobileBottomNav.test.jsx"
+    }
+  ]
+}
