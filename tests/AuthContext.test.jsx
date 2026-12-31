@@ -513,6 +513,148 @@ describe('AuthContext', () => {
     });
   });
 
+  describe('when it could not be checked who is signed in', () => {
+    let auth;
+    function Capture() {
+      auth = useContext(AuthContext);
+      return null;
+    }
+
+    const failure = (status, data) => Object.assign(new Error(`HTTP ${status}`), {
+      response: status ? { status, data } : undefined,
+    });
+    const run = (work) => act(async () => { await work(); });
+
+    beforeEach(() => {
+      window.localStorage.clear();
+      auth = undefined;
+      apiClient.ensureCsrfToken.mockReset().mockResolvedValue(undefined);
+      authApi.fetchAuthMethods.mockReset().mockResolvedValue({});
+      authApi.fetchCurrentUser.mockReset().mockRejectedValue(failure(0));
+      authApi.logoutSession.mockReset().mockResolvedValue('confirmed');
+    });
+
+    async function started() {
+      render(<AuthProvider><Capture /></AuthProvider>);
+      await waitFor(() => expect(auth.loading).toBe(false));
+    }
+
+    it.each([
+      [401, { code: 'not_authenticated' }],
+      [401, undefined],
+      [403, { code: 'not_authenticated' }],
+      [403, { detail: 'no' }],
+    ])('counts %i with body %o as signed out', async (status, data) => {
+      authApi.fetchCurrentUser.mockRejectedValue(failure(status, data));
+      await started();
+      expect(auth.user).toBeNull();
+      expect(auth.sessionUnchecked).toBeNull();
+    });
+
+    it.each([
+      [0, 'unreachable'],
+      [429, 'rate_limited'],
+      [404, 'unreachable'],
+      [500, 'unreachable'],
+      [503, 'unreachable'],
+    ])('counts status %i as not known and reports no end of the saved data', async (status, reason) => {
+      authApi.fetchCurrentUser.mockRejectedValue(failure(status));
+      await started();
+      expect(auth.user).toBeNull();
+      expect(auth.sessionUnchecked).toBe(reason);
+      expect(sessionHook.reportOfflineAccountEnded).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a success', () => Promise.resolve({ id: 1, first_name: 'Ada' }), 'signed_in', null, 'Ada'],
+      ['a refusal', () => Promise.reject(failure(401)), 'signed_out', null, undefined],
+      ['a renewed failure', () => Promise.reject(failure(429)), 'unchecked', 'rate_limited', undefined],
+    ])('tries again once, with %s', async (_label, respond, outcome, reason, name) => {
+      await started();
+      authApi.fetchCurrentUser.mockReset().mockImplementation(respond);
+      authApi.fetchAuthMethods.mockResolvedValue({ password_login: false });
+      let outcomes;
+
+      await run(async () => { outcomes = await Promise.all([auth.recheckSession(), auth.recheckSession()]); });
+
+      expect(outcomes).toEqual([outcome, outcome]);
+      expect(authApi.fetchCurrentUser).toHaveBeenCalledOnce();
+      expect(auth.sessionUnchecked).toBe(reason);
+      expect(auth.user?.first_name).toBe(name);
+      expect(auth.authMethods.password_login).toBe(false);
+    });
+
+    it.each([
+      ['a sign-in', () => auth.login({ id: 2, first_name: 'Linus' })],
+      ['a sign-out', () => auth.logout()],
+      ['a successful refreshUser', () => {
+        authApi.fetchCurrentUser.mockResolvedValueOnce({ id: 1, first_name: 'Ada' });
+        return auth.refreshUser();
+      }],
+    ])('ends "not known" with %s', async (_label, next) => {
+      await started();
+      await run(next);
+      expect(auth.sessionUnchecked).toBeNull();
+    });
+
+    it.each([
+      ['sign-in', () => auth.login({ id: 2, first_name: 'Linus' }), 'Linus'],
+      ['sign-out', () => auth.logout(), undefined],
+    ])('changes nothing with an answer that arrives after a %s', async (_label, next, name) => {
+      await started();
+      let reject;
+      authApi.fetchCurrentUser.mockReturnValueOnce(new Promise((_resolve, rej) => { reject = rej; }));
+      let attempt;
+      await run(() => { attempt = auth.recheckSession(); });
+      await run(next);
+
+      let outcome;
+      await run(async () => {
+        reject(failure(500));
+        outcome = await attempt;
+      });
+
+      expect(outcome).toBe('outdated');
+      expect(auth.user?.first_name).toBe(name);
+      expect(auth.sessionUnchecked).toBeNull();
+    });
+
+    it('ends "not known" with a sign-out still waiting for the server', async () => {
+      await started();
+      expect(auth.sessionUnchecked).toBe('unreachable');
+      window.localStorage.setItem('ucm-auth-signout-pending', 'earlier');
+      authApi.logoutSession.mockResolvedValue('not_reached');
+
+      await run(() => auth.recheckSession());
+
+      expect(authApi.logoutSession).toHaveBeenCalledOnce();
+      expect(auth.sessionUnchecked).toBeNull();
+      expect(auth.user).toBeNull();
+      expect(auth.loading).toBe(false);
+    });
+
+    it('keeps a successful refreshUser when an older pending attempt then fails', async () => {
+      await started();
+      let reject;
+      authApi.fetchCurrentUser.mockReturnValueOnce(new Promise((_resolve, rej) => { reject = rej; }));
+      let attempt;
+      await run(() => { attempt = auth.recheckSession(); });
+      expect(authApi.fetchCurrentUser).toHaveBeenCalledTimes(2);
+      authApi.fetchCurrentUser.mockResolvedValueOnce({ id: 1, first_name: 'Ada' });
+      await run(() => auth.refreshUser());
+
+      let outcome;
+      await run(async () => {
+        reject(failure(500));
+        outcome = await attempt;
+      });
+
+      expect(outcome).toBe('outdated');
+      expect(auth.user?.first_name).toBe('Ada');
+      expect(auth.sessionUnchecked).toBeNull();
+    });
+  });
+
   describe('answers that arrive after a sign-in or sign-out', () => {
     function Actions() {
       const { user, loading, logout, login, refreshUser } = useContext(AuthContext);

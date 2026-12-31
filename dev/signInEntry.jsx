@@ -59,6 +59,10 @@ const signInWith = (password) => [address(), ['input[name="password"]', password
 
 const SCENES = {
   login: { path: '/login' },
+  // The server has not said who is signed in (UCM-AUTH-32); `prueft` presses the button and stays there.
+  ungeprueft: { path: '/login', unchecked: 'unreachable' },
+  zuviel: { path: '/login', unchecked: 'rate_limited' },
+  prueft: { path: '/login', unchecked: 'unreachable', steps: [['button.MuiButton-contained']] },
   // The page a person lands on after deleting their account (UCM-AUTH-25).
   geloescht: { path: '/login', accountDeleted: true },
   fehler: { path: '/login', steps: signInWith(WRONG_PASSWORD) },
@@ -124,6 +128,9 @@ export default function SignInPagesEntry() {
     loading: false,
     login: () => {},
     authMethods: scene.authMethods || SIGN_IN,
+    sessionUnchecked: scene.unchecked || null,
+    // Never answers, so the running state stays on screen.
+    recheckSession: () => new Promise(() => {}),
     logo: LOGO,
   }), [scene]);
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React, { useContext } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 
 const apiClient = vi.hoisted(() => ({ ensureCsrfToken: vi.fn().mockResolvedValue(undefined) }));
 const authApi = vi.hoisted(() => ({
@@ -131,6 +131,55 @@ describe('AuthProvider bootstrap opt-in', () => {
 
     await waitFor(() => expect(screen.getByTestId('extension').textContent).toBe('undefined'));
     expect(screen.getByTestId('user').textContent).toBe('');
+  });
+
+  it('loads person, methods, extensions and notifications when a new attempt succeeds', async () => {
+    const limited = Object.assign(new Error('limited'), { response: { status: 429 } });
+    authApi.fetchBootstrap.mockRejectedValueOnce(limited).mockResolvedValueOnce(payload);
+    authApi.fetchCurrentUser.mockRejectedValue(limited);
+    let auth;
+    function Capture() {
+      auth = useContext(AuthContext);
+      return null;
+    }
+    render(<AuthProvider bootstrap><Probe /><Capture /></AuthProvider>);
+    await waitFor(() => expect(auth.sessionUnchecked).toBe('rate_limited'));
+
+    await act(async () => { await auth.recheckSession(); });
+
+    expect(auth.sessionUnchecked).toBeNull();
+    expect(screen.getByTestId('user').textContent).toBe('Ada');
+    expect(screen.getByTestId('methods').textContent).toBe('false');
+    expect(screen.getByTestId('extension').textContent).toBe('{"apps":["x"]}');
+    expect(auth.bootstrapNotificationSeed?.userId).toBe(7);
+    expect(authApi.fetchCurrentUser).toHaveBeenCalledOnce();
+  });
+
+  it('starts no fallback request for a new attempt overtaken by a sign-in', async () => {
+    authApi.fetchBootstrap.mockResolvedValueOnce({ user: null, auth_methods: {} });
+    let auth;
+    function Capture() {
+      auth = useContext(AuthContext);
+      return null;
+    }
+    render(<AuthProvider bootstrap><Capture /></AuthProvider>);
+    await waitFor(() => expect(auth.loading).toBe(false));
+    let reject;
+    authApi.fetchBootstrap.mockReturnValueOnce(new Promise((_resolve, rej) => { reject = rej; }));
+    let attempt;
+    await act(async () => { attempt = auth.recheckSession(); });
+    expect(authApi.fetchBootstrap).toHaveBeenCalledTimes(2);
+    await act(async () => { auth.login({ id: 2, first_name: 'Linus' }); });
+
+    let outcome;
+    await act(async () => {
+      reject(new Error('bootstrap failed'));
+      outcome = await attempt;
+    });
+
+    expect(outcome).toBe('outdated');
+    expect(authApi.fetchCurrentUser).not.toHaveBeenCalled();
+    expect(auth.user?.first_name).toBe('Linus');
   });
 
   describe('answers that arrive after a sign-in', () => {

@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import i18next from 'i18next';
 
 import apiClient from '../auth/apiClient';
+import { USERS_BASE } from '../auth/authConfig';
 import { LoginPage } from '../pages/LoginPage';
 import { SignUpPage } from '../pages/SignUpPage';
 import { PasswordInvitePage } from '../pages/PasswordInvitePage';
@@ -11,6 +12,7 @@ import { uiCoreTranslations } from '../i18n/uiCoreTranslations';
 
 const KIT_LANGUAGES = ['de', 'en', 'fr', 'sw'];
 const LOGIN_PATH = '/api/auth/browser/v1/auth/login';
+const CURRENT_USER_PATH = `${USERS_BASE}/current/`;
 const RAW_CODE = /^[a-z][a-z0-9_]*$/;
 
 function pageName(Page) {
@@ -92,6 +94,12 @@ async function renderPage(Page, wrapper, initialEntries = ['/']) {
 
 function transportFailure(config) {
   return Promise.reject(new Error(`checkKitIntegration blocked request: ${config?.url || 'unknown'}`));
+}
+
+// The question "who is signed in" is answered, not blocked: nobody. Without an answer a real `AuthProvider` would
+// show that it could not check, in place of the sign-in form the checks expect.
+function nobodySignedIn(config) {
+  return Promise.reject({ config, response: { status: 401, data: {} } });
 }
 
 function loginFailure() {
@@ -217,6 +225,7 @@ export async function checkKitIntegration({
     if (config?.url === LOGIN_PATH || String(config?.url || '').endsWith(LOGIN_PATH)) {
       return loginFailure();
     }
+    if (String(config?.url || '').endsWith(CURRENT_USER_PATH)) return nobodySignedIn(config);
     return transportFailure(config);
   };
 

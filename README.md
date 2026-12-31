@@ -18,6 +18,22 @@ Opening an account with Google needs django-core-micha 5.9.0 or newer; with an o
 registration is open and Google is on, but opens no account.
 The harness shows the pages at `?fixture=login#account-signin`.
 
+### When it could not be checked who is signed in (since 5.25.0)
+
+A 401 or 403 to the question "who is signed in" means that nobody is. Any other failure (no answer, 429, another
+status) means that it is not known: `user` is `null`, so protected pages stay closed, and `LoginPage` shows a message
+with a way to try again instead of the form (`?fixture=ungeprueft`, `zuviel`, `prueft`). "Anmelden" below it always
+leads to the form. After a successful new attempt the person goes to `?next=`, otherwise to the router state `from`
+(a location or a path) that the app handed over, otherwise to `/`. Embedded `LoginContent` and public pages do not
+change.
+
+An app with a sign-in page of its own reads two values of `AuthContext`:
+
+- `sessionUnchecked`: `null`, `'rate_limited'` (429) or `'unreachable'` (every other failure). It ends with a sign-in,
+  a sign-out, a successful `refreshUser` or a new attempt that gets an answer.
+- `recheckSession()`: asks once, never by itself, and resolves with `'signed_in'`, `'signed_out'`, `'unchecked'` (it
+  failed again) or `'outdated'` (a newer sign-in or sign-out happened meanwhile).
+
 ## My account (opt-in)
 
 `MyAccountPage` shows everything a person sets for themself: name, password, two-step confirmation, passkeys,

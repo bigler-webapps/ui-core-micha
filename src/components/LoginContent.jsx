@@ -16,6 +16,7 @@ import { loginWithPasskey, startSocialLogin } from '../utils/authService';
 import { GoogleSignUp } from './GoogleSignUp';
 import { LoginForm } from './LoginForm';
 import { MfaLoginComponent } from './MfaLoginComponent';
+import { SessionUnchecked } from './SessionUnchecked';
 import { resolveErrorText } from '../utils/resolveErrorText';
 import {
   RECOVERY_SECURITY_TARGET,
@@ -50,7 +51,9 @@ export function LoginFlow({
 }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, loading, login, authMethods } = useContext(AuthContext) || {};
+  const {
+    user, loading, login, authMethods, sessionUnchecked, recheckSession,
+  } = useContext(AuthContext) || {};
   const { t, i18n } = useTranslation();
   const errorId = useId();
   const Frame = pageMode ? AuthCard : AuthSection;
@@ -72,6 +75,11 @@ export function LoginFlow({
   // Embedded mode reports a signed-in person to the host once per identity, so a
   // later refresh of the same user does not re-run the host's continuation.
   const handledIdentity = useRef(undefined);
+  // Page mode, while it is not known who is signed in: once somebody uses the form, or asks for it, it stays.
+  const [formKept, setFormKept] = useState(false);
+  const arrivedWithResult = useRef(false);
+  // Set while a new attempt may sign the person in: only then does the page handed over in `from` count.
+  const returnToFrom = useRef(false);
 
   const params = new URLSearchParams(location.search);
   const hashParams = new URLSearchParams(
@@ -86,14 +94,28 @@ export function LoginFlow({
     : '';
   // Backward-compatible fallback for legacy links using query parameters.
   const recoveryEmail = pageMode ? hashParams.get('email') || params.get('email') || '' : '';
-  const requestedNext = pageMode ? params.get('next') : continuation;
+  // Apps hand over the router location of the page they refused, or its path.
+  const from = location.state?.from;
+  const fromPath = typeof from === 'string' || !from?.pathname
+    ? from
+    : `${from.pathname}${from.search || ''}${from.hash || ''}`;
+  const requestedNext = pageMode
+    ? params.get('next') ?? (returnToFrom.current ? fromPath : null)
+    : continuation;
+  const savedKey = PASSWORD_SAVED_KEYS[location.state?.passwordSaved];
+  // A recovery link, a provider return, a saved password or a deleted account: the page has something to say.
+  if (recoveryStatus || params.has('error') || params.has('social') || savedKey || accountDeleted) {
+    arrivedWithResult.current = true;
+  }
 
   const clearAccountDeleted = () => {
     dismissAccountDeletedNotice();
     setAccountDeleted(false);
   };
 
+  // Every way of signing in goes through here, so it also marks the form as in use.
   const clearMessages = () => {
+    setFormKept(true);
     setErrorKey(null);
     setReturnCode(null);
     setRejected(false);
@@ -227,6 +249,13 @@ export function LoginFlow({
   };
 
   // --- Handlers ---
+
+  const handleRecheck = async () => {
+    returnToFrom.current = true;
+    const outcome = await recheckSession();
+    if (outcome !== 'signed_in') returnToFrom.current = false;
+    return outcome;
+  };
 
   const handleSubmitCredentials = async ({ identifier, password }) => {
     clearMessages();
@@ -383,7 +412,6 @@ export function LoginFlow({
 
   const errorMessage = errorKey
     || (returnCode ? providerReturnMessage(t, returnCode, socialProviders) : null);
-  const savedKey = PASSWORD_SAVED_KEYS[location.state?.passwordSaved];
 
   // --- Render ---
 
@@ -405,6 +433,14 @@ export function LoginFlow({
         identifier={mfaState.identifier}
         onSuccess={handleMfaSuccess}
         onCancel={backToCredentials}
+      />
+    );
+  } else if (pageMode && sessionUnchecked && !formKept && !arrivedWithResult.current) {
+    view = (
+      <SessionUnchecked
+        reason={sessionUnchecked}
+        onRetry={handleRecheck}
+        onSignIn={() => setFormKept(true)}
       />
     );
   } else {
@@ -453,6 +489,7 @@ export function LoginFlow({
           // race the recovery-token fetch with a normal password POST.
           disabled={submitting || recoveryFetching || Boolean(providerTransition)}
           initialIdentifier={recoveryEmail || location.state?.email || ''}
+          onInput={() => setFormKept(true)}
         />
       </Frame>
     );

@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.25.0 - 2026-12-31
+
+- UCM-AUTH-32 (sign-in that could not be checked). Until now every failure of the first question "who is signed in" counted as nobody signed in, so a used-up request limit, a server error or a missing network showed a signed-in person the sign-in form. Now only **401 or 403** mean signed out. Every other failure means **not known**: `user` stays `null`, and the shared sign-in page shows «Gerade nicht erreichbar», or «Zu viele Anfragen» for 429, with «Nochmals versuchen» (once per press) and «Anmelden» to the form. A form in use and the page after a recovery link, a provider return, a saved password or a deleted account are not replaced. After a successful new attempt the person reaches `?next=`, otherwise the router state `from`, otherwise `/`. New values of `AuthContext`: `sessionUnchecked`, `recheckSession`. New texts in `de`, `en`, `fr`, `sw`: `Auth.SESSION_*`.
+  - **For app tests:** a test that lets the current-user question fail with a general error (no `response.status`) and expects the sign-in form now gets the message. Let it answer 401 or 403 instead. `checkKitIntegration` does this itself; apps change nothing for it.
+
 ## 5.24.1 - 2026-12-29
 
 - UCM-CHAT-43 (the speaker stands in the last line of the answer). The control for reading an answer aloud had a row of its own below the answer and left large gaps in the thread. It now stands at the right end of the last line; in a full line the last word wraps together with it. After a table, code or a quote it stands right below; with sources it stands at the right end of the sources row. While reading it is only the stop sign, without a word; its accessible name and its touch size are unchanged. The text `Chat.readAloudStopLabel` is gone. Apps have nothing to do.

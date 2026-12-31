@@ -5,7 +5,7 @@ import i18next from 'i18next';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 
 import apiClient from '../src/auth/apiClient';
-import { AuthContext } from '../src/auth/AuthContext';
+import { AuthContext, AuthProvider } from '../src/auth/AuthContext';
 import { checkKitIntegration } from '../src/testing/checkKitIntegration';
 import { uiCoreTranslations } from '../src/i18n/uiCoreTranslations';
 import { LoginPage } from '../src/pages/LoginPage';
@@ -73,6 +73,18 @@ describe('checkKitIntegration', () => {
       wrapper: makeWrapper(i18next),
       pages: [LoginPage],
     });
+
+    expect(findings).toEqual([]);
+  });
+
+  it('passes with the real AuthProvider, whose question who is signed in gets an answer', async () => {
+    const wrapper = ({ children }) => (
+      <I18nextProvider i18n={i18next}>
+        <AuthProvider>{children}</AuthProvider>
+      </I18nextProvider>
+    );
+
+    const { findings } = await checkKitIntegration({ i18n: i18next, wrapper });
 
     expect(findings).toEqual([]);
   });

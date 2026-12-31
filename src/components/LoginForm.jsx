@@ -15,6 +15,7 @@ export function LoginForm({
   errorId,               // The message saying so.
   disabled = false,
   initialIdentifier = '',
+  onInput,               // Somebody is typing into the fields.
 }) {
   const { t } = useTranslation();
 
@@ -47,7 +48,7 @@ export function LoginForm({
 
   // Prototype: inside the card every group is 16 px apart, also "Anmelden" and the row of providers.
   return (
-    <Box component="form" onSubmit={handleSubmit}>
+    <Box component="form" onSubmit={handleSubmit} onInput={onInput}>
       <Stack spacing={2}>
         <AboveLabelField
           label={t('Auth.EMAIL_LABEL')}

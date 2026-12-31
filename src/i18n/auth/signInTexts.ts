@@ -1,5 +1,41 @@
 // Texts of the sign-in, registration and password pages. Merged into `authTranslations`.
 export const signInTexts = {
+  "Auth.SESSION_UNREACHABLE_TITLE": {
+    "de": "Gerade nicht erreichbar",
+    "fr": "Injoignable pour le moment",
+    "en": "Not reachable right now",
+    "sw": "Haipatikani kwa sasa"
+  },
+  "Auth.SESSION_UNREACHABLE_TEXT": {
+    "de": "Wir konnten nicht prüfen, ob du angemeldet bist.",
+    "fr": "Nous n’avons pas pu vérifier si tu es connecté.",
+    "en": "We could not check whether you are signed in.",
+    "sw": "Hatukuweza kukagua kama umeingia."
+  },
+  "Auth.SESSION_LIMITED_TITLE": {
+    "de": "Zu viele Anfragen",
+    "fr": "Trop de requêtes",
+    "en": "Too many requests",
+    "sw": "Maombi mengi mno"
+  },
+  "Auth.SESSION_LIMITED_TEXT": {
+    "de": "Wir konnten nicht prüfen, ob du angemeldet bist. Versuche es später nochmals.",
+    "fr": "Nous n’avons pas pu vérifier si tu es connecté. Réessaie plus tard.",
+    "en": "We could not check whether you are signed in. Try again later.",
+    "sw": "Hatukuweza kukagua kama umeingia. Jaribu tena baadaye."
+  },
+  "Auth.SESSION_CHECKING": {
+    "de": "Wird geprüft",
+    "fr": "Vérification en cours",
+    "en": "Checking",
+    "sw": "Inakagua"
+  },
+  "Auth.SESSION_NOT_SIGNED_IN": {
+    "de": "Nicht angemeldet?",
+    "fr": "Pas connecté ?",
+    "en": "Not signed in?",
+    "sw": "Hujaingia?"
+  },
   "Auth.SIGN_IN_WITH_GOOGLE": {
     "de": "Mit Google anmelden",
     "fr": "Se connecter avec Google",
