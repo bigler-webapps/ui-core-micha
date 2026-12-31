@@ -68,5 +68,7 @@ Per `AGENTS.md` → Finalize. The completion report names the published version.
 
 ## Gate record
 
+Gate #1 approved by the operator 2026-12-31 (chat "AUTH-Aufgaben koordinieren", answer "Freigeben und starten" to the three packages): package UCM-CHAT-29, UCM-CHART-19, UCM-PRIM-3 with UCM-AUTH-31 and UCM-TEST-4, including its minor or patch release. It starts after UCM-AUTH-32 has landed.
+
 ## Completion
 
