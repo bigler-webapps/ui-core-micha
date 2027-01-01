@@ -4,7 +4,8 @@ import BottomNavigationAction from '@mui/material/BottomNavigationAction';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 
-const defaultZIndex = (theme) => theme.zIndex.drawer + 2;
+// Above the page content, below drawers and their backdrop.
+const defaultZIndex = (theme) => theme.zIndex.appBar;
 
 export const MOBILE_BOTTOM_NAV_ROOT_SX = {
   position: 'fixed',

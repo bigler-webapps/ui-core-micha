@@ -40,7 +40,9 @@ function OpenGrants({ offers }) {
     open();
     return () => { cancelled = true; };
   }, []);
-  return <div ref={root}><ChatGroupGrants chatId={1} api={chatApis[offers]} /></div>;
+  // ?fixture=readonly shows the view-only window.
+  const readOnly = new URLSearchParams(window.location.search).get('fixture') === 'readonly';
+  return <div ref={root}><ChatGroupGrants chatId={1} api={chatApis[offers]} readOnly={readOnly} /></div>;
 }
 
 function Consent({ offers }) {

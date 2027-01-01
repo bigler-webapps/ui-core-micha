@@ -72,3 +72,18 @@ Gate #1 approved by the operator 2027-01-01 (chat "AUTH-Aufgaben koordinieren", 
 
 ## Completion
 
+
+
+<!-- acceptance:begin -->
+Acceptance (tests, ; derived cause: none)
+
+| ID | Type | Status | Run time | Evidence | Reason |
+|---|---|---|---|---|---|
+| UCM-PRIM-3-T1 | T | pass | 2027-01-01 01:38 | .claude/scratch/acceptance-UCM-PRIM-3 @9460139+7452af07; scope frontend, 17 tests; wall 22.81s; reported test time 0.18s; files/classes: tests/MobileBottomNav.test.jsx 0.18s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+<!-- acceptance:end -->
+### Landing notes
+
+- Landed in package 5.26.0 with UCM-CHAT-29; review and dispositions are recorded there (no finding on this change).
+- Tests: `tests.py --wo UCM-PRIM-3`, 1 file, 17 tests green; T1 passed.
+- Apps on the default layer (jg-ferien, Cinevia, cockpit) get the change with their own pin bump.
+- Part B: accurate

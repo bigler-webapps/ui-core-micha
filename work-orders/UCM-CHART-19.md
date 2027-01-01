@@ -74,3 +74,18 @@ Gate #1 approved by the operator 2026-12-31 (chat "AUTH-Aufgaben koordinieren", 
 
 ## Completion
 
+
+
+<!-- acceptance:begin -->
+Acceptance (tests, ; derived cause: none)
+
+| ID | Type | Status | Run time | Evidence | Reason |
+|---|---|---|---|---|---|
+| UCM-CHART-19-T1 | T | pass | 2027-01-01 01:38 | .claude/scratch/acceptance-UCM-CHART-19 @9460139+0b403c34; scope frontend, 55 tests; wall 23.75s; reported test time 0.31s; files/classes: tests/ScatterChart.test.jsx 0.31s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup; wall 24.58s; reported test time 0.03s; files/classes: tests/chart-api-census.test.js 0.03s; startup is included in wall time and cannot be isolated; test times may overlap or exclude setup |  |
+<!-- acceptance:end -->
+### Landing notes
+
+- Landed in package 5.26.0 with UCM-CHAT-29; review and dispositions are recorded there.
+- Tests: `tests.py --wo UCM-CHART-19`, 2 files, 55 tests green; T1 passed.
+- Beyond the order text: a chart without any point no longer shows the library's untranslated "No data to display" (also for `series={[]}`); a text the app sets itself stays.
+- Part B: accurate

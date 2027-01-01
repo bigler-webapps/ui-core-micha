@@ -22,8 +22,12 @@ const EXTRA_SX ={ mt: 1 };
  * The settings of one chat: the button that opens them and their window. `settingsLabel` is the host's text for the button
  * (else "Settings"); `renderExtra({ close })` is an opt-in slot for a link at the end of the window; `onSupportChange(boolean)` tells
  * the caller whether the chat offers settings at all (the button shows nothing until it does).
+ * `readOnly` shows the server's current permissions with everything locked and one button that closes; nothing is sent.
+ * It is display only: the server decides what may be changed. `openRequest` (`{ id }`) asks to open the window, handled once
+ * per `id` after the settings support is known; `onOpenRequestHandled({ id, opened })` answers (`opened: false` when the chat
+ * has no settings; `true` also when the window is already open).
  */
-export default function ChatGroupGrants({ chatId, api, settingsLabel, renderExtra, onSupportChange }) {
+export default function ChatGroupGrants({ chatId, api, settingsLabel, renderExtra, onSupportChange, readOnly = false, openRequest, onOpenRequestHandled }) {
   const { t, i18n } = useTranslation();
   const language = i18n?.language;
   const [support, setSupport] = useState('loading');
@@ -38,6 +42,8 @@ export default function ChatGroupGrants({ chatId, api, settingsLabel, renderExtr
   const lastContext = useRef({ chatId, language });
   const supportCallback = useRef(onSupportChange);
   supportCallback.current = onSupportChange;
+  const supportChatId = useRef(null); // the chat that `support` answers for
+  const handledOpenRequest = useRef(undefined);
   useEffect(() => { supportCallback.current?.(support === 'supported'); }, [support]);
   useEffect(() => () => supportCallback.current?.(false), []);
 
@@ -55,6 +61,7 @@ export default function ChatGroupGrants({ chatId, api, settingsLabel, renderExtr
     let active = true;
     generation.current += 1;
     if (chatChanged) {
+      supportChatId.current = null;
       setOpen(false);
       setProjection(null);
       setSupport('loading');
@@ -63,9 +70,9 @@ export default function ChatGroupGrants({ chatId, api, settingsLabel, renderExtr
       load(true);
     } else {
       api.getGroupGrants(chatId, ...(language ? [{ language }] : [])).then((result) => {
-        if (active) { setSupport(result?.supported ? 'supported' : 'unsupported'); if (result?.supported) adopt(result); }
+        if (active) { supportChatId.current = chatId; setSupport(result?.supported ? 'supported' : 'unsupported'); if (result?.supported) adopt(result); }
       }).catch((error) => {
-        if (active) setSupport(error?.response?.status === 404 ? 'unsupported' : 'error');
+        if (active) { supportChatId.current = chatId; setSupport(error?.response?.status === 404 ? 'unsupported' : 'error'); }
       });
     }
     return () => { active = false; generation.current += 1; };
@@ -92,7 +99,21 @@ export default function ChatGroupGrants({ chatId, api, settingsLabel, renderExtr
       if (current === generation.current) setState('loadError');
     }
   };
+  const show = () => { setOpen(true); load(); };
   const close = () => { generation.current += 1; setOpen(false); setState('idle'); };
+  // The window's focus trap gives the focus back to the element that had it when the window opened.
+  useEffect(() => {
+    if (openRequest == null || openRequest.id === handledOpenRequest.current) return;
+    if (support === 'loading' || supportChatId.current !== chatId) return;
+    handledOpenRequest.current = openRequest.id;
+    const opened = support !== 'unsupported';
+    if (opened && !open) show();
+    onOpenRequestHandled?.({ id: openRequest.id, opened });
+  }, [openRequest?.id, support, chatId]);
+  // Read-only shows the server's state, and a stale one is outdated: read it again.
+  useEffect(() => {
+    if (readOnly && open && state === 'stale') load();
+  }, [readOnly, open, state]);
   const offersProposals = !!projection?.offers_proposals;
   const sentEffects = offersProposals ? normalizeEffects(effects) : normalizeEffects(projection?.effects);
   // Saving closes the window; a failed save keeps it open with the selection and the error.
@@ -115,9 +136,13 @@ export default function ChatGroupGrants({ chatId, api, settingsLabel, renderExtr
   };
   const edit = (setter) => (value) => { setter(value); setState('idle'); };
   if (support === 'loading' || support === 'unsupported') return null;
-  const locked = state === 'saving' || state === 'stale';
+  const locked = readOnly || state === 'saving' || state === 'stale';
+  // Read-only never shows the unsaved draft: the selection comes from the loaded projection.
+  const shown = readOnly && projection
+    ? { selected: enabledIds(projection), effects: normalizeEffects(projection.effects), objects: scopeSelections(projection.object_scopes) }
+    : { selected: draft, effects, objects };
   return <>
-    <Button color="inherit" startIcon={<TuneIcon />} title={t('Chat.settingsTitle')} sx={CHAT_GRANTS_TRIGGER_SX} onClick={() => { setOpen(true); load(); }}><Box component="span" sx={TRIGGER_TEXT_SX}>{settingsLabel || t('Chat.settings')}</Box></Button>
+    <Button color="inherit" startIcon={<TuneIcon />} title={t('Chat.settingsTitle')} sx={CHAT_GRANTS_TRIGGER_SX} onClick={show}><Box component="span" sx={TRIGGER_TEXT_SX}>{settingsLabel || t('Chat.settings')}</Box></Button>
     <Dialog open={open} onClose={close} aria-labelledby="chat-settings-title" fullWidth maxWidth="xs">
       <Box sx={TITLE_SX}>
         <DialogTitle component="h2" id="chat-settings-title" sx={TITLE_TEXT_SX}>{t('Chat.settingsTitle')}</DialogTitle>
@@ -126,12 +151,12 @@ export default function ChatGroupGrants({ chatId, api, settingsLabel, renderExtr
       <DialogContent dividers>
         {state === 'loading' ? <CircularProgress size={24} /> : null}
         {state === 'loadError' ? <Alert severity="error" action={<Button onClick={() => load()}>{t('Chat.retry')}</Button>}>{t('Chat.grantsLoadError')}</Alert> : null}
-        {state === 'saveError' ? <Alert severity="error" sx={CHAT_GRANTS_ALERT_SX}>{t('Chat.grantsSaveError')}</Alert> : null}
-        {state === 'stale' ? <Alert severity="warning" sx={CHAT_GRANTS_ALERT_SX} action={<Button onClick={() => load()}>{t('Chat.grantsReload')}</Button>}>{t('Chat.grantsStale')}</Alert> : null}
-        {projection && state !== 'loading' && state !== 'loadError' ? <GrantsBody variant="chat" groups={shownGroups(projection)} scopes={projection.object_scopes || []} selected={draft} setSelected={edit(setDraft)} effects={effects} setEffects={edit(setEffects)} offersProposals={offersProposals} objects={objects} setObjects={edit(setObjects)} disabled={locked} /> : null}
+        {!readOnly && state === 'saveError' ? <Alert severity="error" sx={CHAT_GRANTS_ALERT_SX}>{t('Chat.grantsSaveError')}</Alert> : null}
+        {!readOnly && state === 'stale' ? <Alert severity="warning" sx={CHAT_GRANTS_ALERT_SX} action={<Button onClick={() => load()}>{t('Chat.grantsReload')}</Button>}>{t('Chat.grantsStale')}</Alert> : null}
+        {projection && state !== 'loading' && state !== 'loadError' ? <GrantsBody variant="chat" groups={shownGroups(projection)} scopes={projection.object_scopes || []} selected={shown.selected} setSelected={edit(setDraft)} effects={shown.effects} setEffects={edit(setEffects)} offersProposals={offersProposals} objects={shown.objects} setObjects={edit(setObjects)} disabled={locked} /> : null}
         {renderExtra ? <Box sx={EXTRA_SX}>{renderExtra({ close })}</Box> : null}
       </DialogContent>
-      <DialogActions><Button onClick={close}>{t('Chat.cancel')}</Button><Button variant="contained" onClick={save} disabled={!projection || ['loading', 'loadError', 'saving', 'stale'].includes(state) || !draft.length || !sentEffects.length}>{t('Chat.save')}</Button></DialogActions>
+      <DialogActions>{readOnly ? <Button onClick={close}>{t('Chat.close')}</Button> : <><Button onClick={close}>{t('Chat.cancel')}</Button><Button variant="contained" onClick={save} disabled={!projection || ['loading', 'loadError', 'saving', 'stale'].includes(state) || !draft.length || !sentEffects.length}>{t('Chat.save')}</Button></>}</DialogActions>
     </Dialog>
   </>;
 }

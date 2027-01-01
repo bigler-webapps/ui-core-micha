@@ -16,6 +16,7 @@ import { issued, publicChoice, sameChoice, selectionHistory } from './managedSel
 import { chatPageFromServer, withServerChoice } from './serverChoice';
 import { usePendingChoices } from './usePendingChoices';
 import { readDictationStatus } from './dictationRules';
+import { useChatPermissionsRequest } from './useChatPermissionsRequest';
 
 const PENDING_ID = 'pending';
 const buildSendFrame = (message, getContext) => {
@@ -95,6 +96,11 @@ const validCatalogue = (value) => {
  * "Ask in a new chat" after a refused answer shows only where the app lets the person choose chats (not with `hideChatNavigation`).
  * `hideModelPicker` hides the model choice, including the action in the credit notice. Sends use the stored choice
  * or the server's default. `hideChatPermissions` hides the chat permissions control.
+ * `chatPermissionsReadOnly` (default false) shows the permissions window with everything locked and no "Speichern"; display
+ * only, the server decides what may be changed. `chatPermissionsRequest` (`{ id, chatId }`) opens the window of that chat,
+ * handled once per `id` and answered with `onChatPermissionsRequestHandled({ id, opened })`. It waits while the chat named by
+ * `activeChatId` or its settings support is loading; for another chat, a chat without settings, an archived chat or with
+ * `hideChatPermissions` it answers `opened: false` and is dropped.
  * `hideChatNavigation` hides the title, list and new-chat controls. Select the conversation with `activeChatId`.
  * `renderEmptyChat({ chat, send, canSend })` replaces the default empty state and keeps the composer at the bottom.
  * `send(text)` starts a turn when available and returns whether it started. Return `null` for the default empty state.
@@ -111,7 +117,7 @@ export const CHAT_WORKSPACE_HEADER_BUTTON_SX = { width: 44, height: 44, color: '
 const HEADER_TITLE_SX = { flex: 1, minWidth: 0, mx: 0.5, fontSize: 15, fontWeight: 600, lineHeight: 1.5 };
 export const CHAT_WORKSPACE_SIDE_PANEL_SX = { borderLeft: 1, borderColor: 'divider', minHeight: 0, overflow: 'auto', contain: 'strict' };
 
-export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloadedChats, sx, unavailableReasonText, sidePanel, sidePanelLabel, renderAnswerExtra, renderTurnError, renderComposerExtra, renderComposerContext, settingsLabel, renderSettingsExtra, renderHeaderAction, onAppFrame, onNavigate, activeChatId, onActiveChatChange, onComposeStart, composerPrefill, getSendContext, sendRequest, onSendRequestHandled, layout = 'viewport', compactBelow = 720, tokenBalance = null, usageToTokens, longChatTokens = 40000, isChatInUse, showReplyCaption = true, authorizationVersion, hideModelPicker = false, hideChatPermissions = false, hideChatNavigation = false, renderEmptyChat, composerPlaceholder, composerAriaLabel, appName }) {
+export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloadedChats, sx, unavailableReasonText, sidePanel, sidePanelLabel, renderAnswerExtra, renderTurnError, renderComposerExtra, renderComposerContext, settingsLabel, renderSettingsExtra, renderHeaderAction, onAppFrame, onNavigate, activeChatId, onActiveChatChange, onComposeStart, composerPrefill, getSendContext, sendRequest, onSendRequestHandled, layout = 'viewport', compactBelow = 720, tokenBalance = null, usageToTokens, longChatTokens = 40000, isChatInUse, showReplyCaption = true, authorizationVersion, hideModelPicker = false, hideChatPermissions = false, hideChatNavigation = false, renderEmptyChat, composerPlaceholder, composerAriaLabel, appName, chatPermissionsReadOnly = false, chatPermissionsRequest, onChatPermissionsRequestHandled }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const viewportNarrow = useMediaQuery(theme.breakpoints.down('md'));
@@ -744,6 +750,13 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
     answer(sent);
   }, [sendRequest, chat, activeChatId, socket.connected, running]);
 
+  const neverHasWindow = hideChatPermissions || ['error', 'unavailable', 'not_configured'].includes(status)
+    || ['unavailable', 'not_configured'].includes(problem);
+  const permissionsRequest = useChatPermissionsRequest({
+    request: chatPermissionsRequest, onHandled: onChatPermissionsRequestHandled, shownChatId: chat?.id, activeChatId, unloadableIds,
+    hasWindow: !neverHasWindow && Boolean(chat) && !isArchived && chat.id !== PENDING_ID, neverHasWindow,
+  });
+
   // Runs after the render that carries the prefilled draft; a counter, so the same text requested twice focuses twice.
   // A disabled input (connection down) cannot take focus, so the request stays pending until it is enabled again.
   useEffect(() => {
@@ -1022,7 +1035,7 @@ export function ChatWorkspace({ apiBase, wsUrl, api: apiOverrides, scope, preloa
             <ChatThread sx={centerEmptyChat ? { flex: '0 1 auto', contain: 'layout' } : undefined} emptyContent={emptyContent} turns={turns} chat={chat} renderAnswerExtra={answerExtra} renderTurnError={renderTurnError} tool={tool} notice={noticeFor()} hasOlder={Boolean(olderCursor)} olderBusy={olderBusy} onLoadOlder={loadOlder} onRetry={retry} onAskInNewChat={hideChatNavigation ? undefined : askInNewChat} readOnly={isArchived} summary={summary} onNavigate={onNavigate} onSources={setSourcesTurn} />
             {isArchived ? <Stack direction="row" alignItems="center" gap={1} sx={{ p: 2 }}><Chip size="small" label={t('Chat.archived')} /><Button size="small" onClick={() => updateChat(chat, { archived: false })}>{t('Chat.restore')}</Button></Stack> : null}
             {renderComposerExtra ? <Box key={chat.id}>{renderComposerExtra({ chat })}</Box> : null}
-            {!isArchived ? <ChatComposer key={`composer-${chat.id}`} permissions={!hideChatPermissions && chat.id !== PENDING_ID ? <ChatGroupGrants key={String(chat.id)} chatId={chat.id} api={api} settingsLabel={settingsLabel} onSupportChange={(supported) => reportGrantsSupport(chat.id, supported)} renderExtra={renderSettingsExtra ? ({ close }) => renderSettingsExtra({ chat, close }) : undefined} /> : null} hasPermissions={grantsOffered.chatId === chat.id && grantsOffered.supported} onComposeStart={composeStart} context={renderComposerContext?.({ chat })}
+            {!isArchived ? <ChatComposer key={`composer-${chat.id}`} permissions={!hideChatPermissions && chat.id !== PENDING_ID ? <ChatGroupGrants key={String(chat.id)} chatId={chat.id} api={api} settingsLabel={settingsLabel} readOnly={chatPermissionsReadOnly} {...permissionsRequest} onSupportChange={(supported) => reportGrantsSupport(chat.id, supported)} renderExtra={renderSettingsExtra ? ({ close }) => renderSettingsExtra({ chat, close }) : undefined} /> : null} hasPermissions={grantsOffered.chatId === chat.id && grantsOffered.supported} onComposeStart={composeStart} context={renderComposerContext?.({ chat })}
               placeholder={composerPlaceholder} ariaLabel={composerAriaLabel}
               dictation={dictationStatus ? { ...dictationStatus, chatId: chat.id, ready: chat.id !== PENDING_ID, appName, transcribe: (blob, options) => api.transcribeDictation(chat.id, blob, options) } : undefined}
               notice={longChat && !dismissedComposerNotices.has(`${chat.id}:long-chat`) ? {

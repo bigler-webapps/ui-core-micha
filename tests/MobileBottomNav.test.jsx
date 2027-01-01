@@ -109,6 +109,20 @@ describe('MobileBottomNav', () => {
     expect(onNavigate).toHaveBeenCalledWith('/second');
   });
 
+  it('lies below drawers by default and not below the app bar', () => {
+    const { container } = renderNav();
+    const layer = Number(getComputedStyle(container.firstElementChild).zIndex);
+
+    expect(layer).toBeLessThan(theme.zIndex.drawer);
+    expect(layer).toBeGreaterThanOrEqual(theme.zIndex.appBar);
+  });
+
+  it('keeps a layer set by the app', () => {
+    const { container } = renderNav({ zIndex: 1234 });
+
+    expect(getComputedStyle(container.firstElementChild).zIndex).toBe('1234');
+  });
+
   it('renders a positive badge only on its own destination', () => {
     renderNav({
       destinations: [

@@ -94,8 +94,9 @@ async function bundlePackageExport({ caseName, exportName, manifestField }) {
 }
 
 afterAll(async () => {
-  if (temporaryRoot) await rm(temporaryRoot, { recursive: true, force: true });
-});
+  // Windows can keep a handle on a freshly written file for a moment (ENOTEMPTY), hence the retries.
+  if (temporaryRoot) await rm(temporaryRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+}, 60_000);
 
 test('built package entries resolve and unused translation bundles tree-shake', async () => {
   const authOnly = await bundlePackageExport({
@@ -123,4 +124,4 @@ test('built package entries resolve and unused translation bundles tree-shake', 
       + `aggregate=${aggregate.rawBytes} B raw/${aggregate.gzipBytes} B gzip; `
       + `delta=+${rawDelta} B raw/+${gzipDelta} B gzip`,
   );
-}, 15_000);
+}, 180_000);

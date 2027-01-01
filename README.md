@@ -563,3 +563,15 @@ both lists together; when the status is not available their answers are discarde
 `django-core-micha` 3.3.0), `sendRequest` (`{ id, text }`, sends a message on the host's behalf) and
 `onSendRequestHandled({ id, sent })`. Since 4.2.0: `activeChatId`, `onActiveChatChange`, `composerPrefill` and
 `send(text)` / `canSend` in `renderAnswerExtra`.
+
+Since 5.26.0:
+
+- `chatPermissionsReadOnly` (default false): the permissions window shows the current permissions with everything locked;
+  its one bottom button closes it and nothing is sent to the server. This is display only, the server decides what may be
+  changed.
+- `chatPermissionsRequest` (`{ id, chatId }`) and `onChatPermissionsRequestHandled({ id, opened })`: opens the window of the
+  current chat from the app's own control, once per `id`. The focus returns to the element that had it. A request waits
+  while the chat named by `activeChatId` or its settings support is loading. Another chat, a chat without settings, an
+  archived chat and `hideChatPermissions` are answered `opened: false`.
+
+`ChatGroupGrants` on its own takes the same as `readOnly`, `openRequest` (`{ id }`) and `onOpenRequestHandled({ id, opened })`.

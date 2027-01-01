@@ -65,6 +65,23 @@ function makeMarkerSlot(seriesById, { sizeAccessor, chartMax, getPointStyle }) {
   };
 }
 
+const hasPoints = (item) => item.data?.length > 0;
+
+// The chart library builds a spatial index per series and refuses one with zero entries, so series without points are
+// not handed to it. Colour and generated id follow a series' position, so both come from the caller's order: the id
+// always (the marker looks its series up by it), the colour only when series are left out.
+function toDrawableSeries(series, palette) {
+  const identified = series.map((item, index) => ({ ...item, id: item.id ?? `auto-generated-id-${index}` }));
+  if (identified.every(hasPoints)) return identified;
+  return identified
+    .map((item, index) => ({ ...item, color: item.color ?? palette[index % palette.length] }))
+    .filter(hasPoints);
+}
+
+// A chart without any point shows its axes only: the library would print its untranslated "No data to display" over them.
+// A message the app sets itself (`slotProps.noDataOverlay`) stays.
+const NoDataOverlayOff = () => null;
+
 /**
  * A computed curve (allocation's Pareto envelope) drawn inside the chart's own live coordinate
  * space. Render as a `ScatterChart` child -- `useXScale`/`useYScale` only resolve inside the
@@ -133,6 +150,9 @@ export function ScatterReferenceLine({
  * does not invent one. A single series with no explicit `color` renders as one neutral mass:
  * undifferentiated data encodes no dimension, so it gets the role register's neutral tone
  * (`palette.js`'s `neutral`), never a series/KPI identity hue.
+ *
+ * A series without points (`data` missing or empty) is neither drawn nor listed in the legend; the other series keep
+ * their colours.
  *
  * `sizeAccessor(point) => number` turns on bubble mode: marker radius follows
  * `scaleBubbleRadius`, and every series' points are drawn largest-first so a small bubble is
@@ -264,17 +284,25 @@ export function ScatterChart({
       : series
   ), [series, sizeAccessor]);
 
+  const drawnSeries = useMemo(
+    () => toDrawableSeries(
+      orderedSeries,
+      typeof resolvedPalette === 'function' ? resolvedPalette(theme.palette.mode) : resolvedPalette,
+    ),
+    [orderedSeries, resolvedPalette, theme.palette.mode],
+  );
+
   // The marker's `dataIndex` refers to a position in whatever was actually handed to MUI --
-  // `orderedSeries` (post z-order sort), not the caller's original `series` -- so the lookup
+  // `drawnSeries` (post z-order sort), not the caller's original `series` -- so the lookup
   // table the marker closes over must be built from that SAME array, or a sorted bubble series
   // would resolve every point's style/radius against the wrong (pre-sort) index.
-  const orderedSeriesById = useMemo(
-    () => Object.fromEntries(orderedSeries.map((item) => [item.id, item])),
-    [orderedSeries],
+  const drawnSeriesById = useMemo(
+    () => Object.fromEntries(drawnSeries.map((item) => [item.id, item])),
+    [drawnSeries],
   );
   const markerSlot = useMemo(
-    () => makeMarkerSlot(orderedSeriesById, { sizeAccessor, chartMax, getPointStyle }),
-    [orderedSeriesById, sizeAccessor, chartMax, getPointStyle],
+    () => makeMarkerSlot(drawnSeriesById, { sizeAccessor, chartMax, getPointStyle }),
+    [drawnSeriesById, sizeAccessor, chartMax, getPointStyle],
   );
 
   return (
@@ -282,14 +310,14 @@ export function ScatterChart({
       <MuiScatterChart
         {...chartProps}
         height={layout.chartHeight}
-        series={orderedSeries.map((item) => ({ markerSize, ...item }))}
+        series={drawnSeries.map((item) => ({ markerSize, ...item }))}
         xAxis={layout.xAxis}
         yAxis={layout.yAxis}
         colors={resolvedPalette}
         grid={withGridDefaults(grid)}
         hideLegend={hideLegend}
         margin={layout.margin}
-        slots={{ marker: markerSlot }}
+        slots={{ marker: markerSlot, ...(slotProps?.noDataOverlay ? {} : { noDataOverlay: NoDataOverlayOff }) }}
         slotProps={withChartSlotDefaults(slotProps, legendPosition)}
       >
         {children}

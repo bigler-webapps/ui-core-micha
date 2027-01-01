@@ -2953,10 +2953,10 @@ export const authTranslations = {
     "sw": "Hakuna"
   },
   "MyAccount.PASSWORD_GOOGLE_ONLY": {
-    "de": "Du meldest dich mit Google an. Mit einem Passwort kommst du auch ohne Google ins Konto.",
-    "fr": "Tu te connectes avec Google. Avec un mot de passe, tu accèdes aussi à ton compte sans Google.",
-    "en": "You sign in with Google. With a password you can also get into your account without Google.",
-    "sw": "Unaingia kwa Google. Ukiwa na nenosiri, unaweza pia kuingia kwenye akaunti yako bila Google."
+    "de": "Dein Konto hat noch kein Passwort. Du kannst hier eines festlegen.",
+    "fr": "Ton compte n'a pas encore de mot de passe. Tu peux en définir un ici.",
+    "en": "Your account has no password yet. You can set one here.",
+    "sw": "Akaunti yako bado haina nenosiri. Unaweza kuweka moja hapa."
   },
   "MyAccount.FACTOR_ON": {
     "de": "An",

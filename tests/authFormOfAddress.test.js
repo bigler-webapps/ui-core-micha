@@ -43,7 +43,13 @@ describe('form of address in the sign-in and account texts', () => {
     }
   });
 
-  // The two tests above read them for du and tu.
+  it('names no provider in the text for an account without a password', () => {
+    for (const language of ['de', 'en', 'fr', 'sw']) {
+      expect(authTranslations['MyAccount.PASSWORD_GOOGLE_ONLY'][language], language).not.toMatch(/Google/i);
+    }
+  });
+
+  // The two tests at the top read them for du and tu.
   it('has the texts of account deletion in German, English, French and Swahili', () => {
     const added = Object.entries(authTranslations).filter(([key]) => (
       /^(MyAccount\.(DELETE_|ROW_DELETE|PROFILE_ROW)|Auth\.ACCOUNT_(DELET|ALREADY_DELETED))/.test(key)

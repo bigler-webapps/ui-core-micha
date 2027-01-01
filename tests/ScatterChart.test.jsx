@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
 import React from 'react';
 import i18next from 'i18next';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { ThemeProvider } from '@mui/material/styles';
 
 const scatterSpy = vi.hoisted(() => vi.fn(({ children }) => <div data-testid="mui-scatter">{children}</div>));
-vi.mock('@mui/x-charts/ScatterChart', () => ({ ScatterChart: scatterSpy }));
+const realChart = vi.hoisted(() => ({}));
+vi.mock('@mui/x-charts/ScatterChart', async (importOriginal) => {
+  realChart.ScatterChart = (await importOriginal()).ScatterChart;
+  return { ScatterChart: scatterSpy };
+});
 vi.mock('@mui/x-charts/hooks', () => ({
   useXScale: () => (v) => v * 10,
   useYScale: () => (v) => 100 - v * 10,
@@ -198,6 +202,73 @@ describe('ScatterChart per-point marker style (THEME-10)', () => {
 
     expect(square.container.querySelector('rect')).not.toBeNull();
     expect(diamond.container.querySelector('polygon')).not.toBeNull();
+  });
+});
+
+// The library itself refuses a series with zero points, so these render the real chart.
+describe('ScatterChart with series without points', () => {
+  const mocked = scatterSpy.getMockImplementation();
+  beforeAll(() => { scatterSpy.mockImplementation((props) => <realChart.ScatterChart {...props} />); });
+  afterAll(() => { scatterSpy.mockImplementation(mocked); });
+  afterEach(() => { cleanup(); vi.clearAllMocks(); });
+
+  const points = [{ x: 1, y: 1 }, { x: 2, y: 2 }];
+  const palette = ['#110000', '#002200'];
+  const chart = (series, props = {}) => withProviders(<ScatterChart width={600} palette={palette} series={series} {...props} />);
+  const marks = (container, id) => [...container.querySelectorAll(`g[data-series="${id}"] circle`)];
+
+  it.each([['empty', { data: [] }], ['missing', {}]])('draws the other series in its own colour when data is %s', (_name, empty) => {
+    const { container } = render(chart([{ id: 'a', label: 'Alpha', ...empty }, { id: 'b', label: 'Beta', data: points }]));
+    expect(marks(container, 'b').map((mark) => mark.getAttribute('fill'))).toEqual(['#002200', '#002200']);
+    expect(screen.queryByText('Alpha')).toBeNull();
+    expect(screen.getByText('Beta')).toBeTruthy();
+  });
+
+  it.each([
+    ['all series are empty', [{ id: 'a', data: [] }, { id: 'b' }]],
+    ['there is no series', []],
+  ])('keeps its axes and height when %s', (_name, series) => {
+    const { container } = render(chart(series));
+    expect(container.querySelector('.MuiChartsAxis-root')).not.toBeNull();
+    expect(container.querySelectorAll('g[data-series] circle')).toHaveLength(0);
+    expect(window.getComputedStyle(screen.getByTestId('scatter-chart-container')).height).toBe('400px');
+    expect(screen.queryByText('No data to display')).toBeNull();
+  });
+
+  it('keeps a text for the empty chart that the app sets itself', () => {
+    render(chart([{ id: 'a', data: [] }], { slotProps: { noDataOverlay: { message: 'Keine Werte' } } }));
+    expect(screen.getByText('Keine Werte')).toBeTruthy();
+  });
+
+  it('shows a series when its points arrive later, without changing the other colour', () => {
+    const view = render(chart([{ id: 'a', data: [] }, { id: 'b', data: points }]));
+    view.rerender(chart([{ id: 'a', data: points }, { id: 'b', data: points }]));
+    expect(marks(view.container, 'a').map((mark) => mark.getAttribute('fill'))).toEqual(['#110000', '#110000']);
+    expect(marks(view.container, 'b')[0].getAttribute('fill')).toBe('#002200');
+  });
+
+  it('keeps the point style of a series without id once the empty series before it gets points', () => {
+    const second = { data: [{ x: 1, y: 1 }, { x: 2, y: 2, open: true }] };
+    const props = { getPointStyle: (point) => ({ hollow: Boolean(point.open) }) };
+    const view = render(chart([{ data: [] }, second], props));
+    const fills = () => marks(view.container, 'auto-generated-id-1').map((mark) => mark.getAttribute('fill'));
+    expect(fills()).toEqual(['#002200', 'none']);
+    view.rerender(chart([{ data: points }, second], props));
+    expect(fills()).toEqual(['#002200', 'none']);
+  });
+
+  it('refers styles and clicks to the right point behind an empty series', () => {
+    const onItemClick = vi.fn();
+    const { container } = render(chart(
+      [{ data: [] }, { data: [{ x: 1, y: 1 }, { x: 2, y: 2, open: true }] }],
+      // By default the library picks the clicked point from the pointer position, which jsdom does not have.
+      { onItemClick, disableVoronoi: true, getPointStyle: (point) => ({ hollow: Boolean(point.open) }) },
+    ));
+    const [first, second] = marks(container, 'auto-generated-id-1');
+    expect(first.getAttribute('fill')).toBe('#002200');
+    expect(second.getAttribute('fill')).toBe('none');
+    fireEvent.click(second);
+    expect(onItemClick.mock.calls[0][1]).toMatchObject({ seriesId: 'auto-generated-id-1', dataIndex: 1 });
   });
 });
 

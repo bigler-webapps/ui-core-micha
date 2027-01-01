@@ -195,7 +195,7 @@ export function SectionNav({
   overviewItem,
   rememberedKey,
   headerOffset = 24,
-  // SHELL-3's bottom bar uses drawer + 2, so the drawer must stay above it.
+  // SHELL-3's bottom bar uses the app bar layer; the drawer must stay above it.
   zIndex = defaultZIndex,
   sidebarWidth = 280,
   children,

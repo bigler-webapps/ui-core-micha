@@ -43,7 +43,7 @@ function save(password) {
   fireEvent.click(screen.getByRole('button', { name: en('MyAccount.SAVE') }));
 }
 
-describe('a first password for an account opened with Google', () => {
+describe('a first password for an account without one', () => {
   it('says that there is none and sets one without asking for a current one', async () => {
     changePassword.mockResolvedValue({});
     open({ user: WITHOUT_PASSWORD, onRefresh: async () => ({ has_password: true }) });

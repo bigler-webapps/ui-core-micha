@@ -9,7 +9,7 @@ import { accountErrorText } from './accountErrorText';
 import { accountIdentity, accountOffers } from './accountState';
 
 /**
- * `hasPassword` false: the account was opened with Google and has none yet, so there is no current one to
+ * `hasPassword` false: the account has none yet, so there is no current one to
  * ask for. `onSaved` reads the user again; the form then turns into the one for changing it.
  */
 function PasswordForm({ hasPassword: accountHasPassword, onSaved }) {
