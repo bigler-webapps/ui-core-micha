@@ -9,13 +9,13 @@ WO-Format: 2
 - Today: webshop-guenter and Gustav each have their own cart and form. Neither knows an online payment.
 - Expected outcome, with a minor version:
   - **BILL27-01 Entry of its own.** The parts are offered under `ui-core-micha/shop`. An app that does not import it loads nothing of it except the texts, which belong to the main entry like those of the other parts.
-  - **BILL27-02 Cart.** A cart that survives a reload, with a limit per line set by the app, and the drawer of the prototype. Name, variant and price of a line come from the app. The button with the number of articles can be placed in the header of the app.
+  - **BILL27-02 Cart.** A cart that survives a reload, with a limit per line set by the app, and the drawer of the prototype. Name, variant and price of a line come from the app. The button with the number of articles can be placed in the header of the app. The cart remembers the reference of its last order, nothing personal. On the next visit it asks for the state once and is emptied when that order is paid, so that a customer who closed the page does not order twice.
   - **BILL27-03 Order form.** One page with contact, delivery, payment, note, summary and the button that names the amount, as in the prototype. Delivery and payment methods come from the server. The app describes the fields: its own ones in contact, delivery and address, and for each field whether it is shown and required, depending on the delivery. That covers both shops: phone only required with pickup or always; billing address never, with pickup, or with «Rechnungsadresse ist gleich» for shipping. With a single payment method there is no choice.
   - **BILL27-04 Amounts from the server.** Delivery price, surcharge, total and VAT are those the app's server returned for the current cart and choice; the page calculates none of them. While they are being fetched the button cannot be pressed. When the server answers an order with «amount changed», the page shows the new total and a message, and orders nothing until the button is pressed again.
   - **BILL27-05 Refusals.** Invalid fields, an article that is no longer available, shipping that is not possible and a disturbed online payment appear as in the prototype. Entered data and the cart are kept in every case.
   - **BILL27-06 Page after the payment.** The states pending, paid, not paid yet, expired and, for orders without online payment, received. The states of DCM-BILL-47 lead to them: `processing` is pending, `open` is not paid yet, `paid` is paid, `expired` and `cancelled` are expired. Number, lines, delivery, amounts and payment method come from the app's server, so that the page also works after a reload and in another browser. E-mail and address are shown only when the tab still knows them; otherwise a text without them stands there. «Bezahlen» opens the address from the state. Pending checks by itself and changes without a reload. It stops asking after a few minutes and then offers to check again. The cart is emptied only when the order is paid or was received without online payment.
   - **BILL27-07 Changing an order.** «Bestellung ändern» takes the unpaid order back through the app and returns to the form with data and cart. When it was paid in the meantime the page shows paid.
-  - **BILL27-10 One order per form.** Each form carries a key that stays the same through double clicks, repetitions and the way back from Stripe, and is sent with the order. After a changed form or cart the unpaid order is taken back first and a new key is used; also after an expiry. Two tabs are two orders.
+  - **BILL27-10 One order per form.** Each form carries a key that stays the same through double clicks, repetitions without an answer and the way back from Stripe, and is sent with the order. After every refusal a new key is used, because a refused order does not exist any more; a customer can then choose another payment method. After a changed form or cart the unpaid order is taken back first and a new key is used; also after an expiry. Two tabs are two orders.
   - **BILL27-08 VAT.** With a rate from the server the line «inkl. x % MWST» with the amount stands below the total. Without one no text of the package mentions VAT.
   - **BILL27-09 Look and use.** All colours, fonts and radii come from the theme of the app, also in its dark variant. Everything can be used with the keyboard and a screen reader: focus stays in the open drawer and returns afterwards, messages are announced, errors belong to their field.
 - Existing capabilities: theme, format and focus helpers of the subscription pages, safe links, texts in all languages, preview page, separate entries such as `./offline`.
@@ -24,7 +24,7 @@ WO-Format: 2
 - In scope: the outcomes above, texts in `de`, `de_informal`, `en`, `fr` and `sw`, preview scenes, tests, `README.md` with the contract for the apps, `CHANGELOG.md`, the version.
 - Contract: the app passes functions; the package knows no address of an app. Amounts are decimal text in CHF. The fields are named the same on both servers:
   - Price: `{lines: [{id, quantity}], delivery, payment}` answers `{lines: [{id, unit_price, total}], subtotal, deliveries: [{id, price, available, reason}], payments: [{id, available, surcharge}], free_from, shipping, surcharge, total, vat: {rate, amount} or null}`. `delivery` and `payment` may be null, as in the cart.
-  - Order: `{key, lines, delivery, payment, contact, address, billing_address, note, extra, total}` answers `{reference, url}`; `url` is null without online payment. The same key with the same content returns the same answer.
+  - Order: `{key, lines, delivery, payment, contact, address, billing_address, note, extra, total}` answers `{reference, url}`; `url` is null without online payment. The same key with the same content returns the same answer, also the refusal `payments_unavailable`.
   - Summary by reference: `{number, lines: [{name, variant, quantity, total}], delivery: {id, text, price}, payment, surcharge, total, vat}`.
   - State and taking back by reference, as in DCM-BILL-47.
   - Refusals: `{code, fields, line, price}` with `invalid`, `line_unavailable`, `shipping_not_possible`, `amount_changed` (with the new price), `payments_unavailable`, `key_reused`, `not_found`.
@@ -53,7 +53,7 @@ Adopted criteria: SHOP-01, SHOP-02, SHOP-03, SHOP-04, SHOP-05, SHOP-06, SHOP-07,
 Names, products, prices, tariffs, order numbers and times of the prototype are examples. Token delta: none — drawn from the themes of the two shops. The message for a changed amount (BILL27-04) and the offer to check again (BILL27-06) are not drawn; they use the message and button of the neighbouring states.
 
 ## Required evidence
-- UCM-BILL-27-T1 `tests/shopCart.test.jsx` (new): BILL27-02, SHOP-01, SHOP-02, focus and keyboard.
+- UCM-BILL-27-T1 `tests/shopCart.test.jsx` (new): BILL27-02 with the next visit after a paid and an unpaid order, SHOP-01, SHOP-02, focus and keyboard.
 - UCM-BILL-27-T2 `tests/shopCheckout.test.jsx` (new): BILL27-03 to -05, SHOP-04 to SHOP-07, SHOP-13 to SHOP-15, SHOP-18, for both configurations; BILL27-08 in cart and form with and without a rate; BILL27-10.
 - UCM-BILL-27-T3 `tests/shopResult.test.jsx` (new): BILL27-06 and -07, SHOP-08 to SHOP-12, SHOP-16, SHOP-17, every state of the core, a visit without data of the tab, BILL27-08 with and without a rate, the check of the payment address.
 - UCM-BILL-27-T4 `tests/shopTranslations.test.js` (new), `tests/packageEntries.test.js`, `tests/themeCompleteness.test.js`, `tests/i18nAggregate.test.js`: texts complete, entry, theme.
@@ -97,6 +97,8 @@ Launch evidence: <fill per the shared adapter>.
 Tier 3: general lenses, `ui_review` and `sec_review`, concurrently.
 
 WO review: claude-code/sonnet (native; Codex switched off, Opus refused by the hook WS-GOV-243) · 11 raised · 11 accepted
+
+Review of the concept of the whole package (`bigler-consult/work-orders/BCO-BILL-16-concept.md`): native reviewer/sonnet · 12 raised · 12 accepted, worked into the five orders on 2027-01-01.
 
 ## Verification
 
