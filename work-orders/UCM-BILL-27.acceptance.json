@@ -1,6 +1,15 @@
 {
   "version": 1,
   "wo": "UCM-BILL-27",
+  "environment": {
+    "mode": "local-stack",
+    "base_url": "http://127.0.0.1:5140",
+    "prototype_dir": "work-orders/assets",
+    "scope": "frontend"
+  },
+  "actors": {
+    "visitor": {}
+  },
   "criteria": [
     {
       "id": "UCM-BILL-27-T1",
@@ -33,8 +42,689 @@
       "select": [
         "tests/shopTranslations.test.js",
         "tests/packageEntries.test.js",
-        "tests/themeCompleteness.test.js"
+        "tests/themeCompleteness.test.js",
+        "tests/i18nAggregate.test.js"
       ]
+    },
+    {
+      "id": "V-gu-cart",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gu cart",
+      "criterion": "SHOP-01: The drawer shows each line with name, variant, line total, quantity control and remove action, then subtotal, shipping hint, \"Zur Kasse\" and \"Weiter einkaufen\". Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gu-cart#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gu&w=both&state=cart&vat=0&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihr Warenkorb"
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihr Warenkorb",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Ihr Warenkorb",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Ihr Warenkorb",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
+    },
+    {
+      "id": "V-gu-empty",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gu empty",
+      "criterion": "SHOP-02: The drawer says that the cart is empty and offers one way back to the products. It shows neither a total nor a checkout button. Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gu-empty#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gu&w=both&state=empty&vat=0&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihr Warenkorb ist noch leer."
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihr Warenkorb ist noch leer.",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Ihr Warenkorb ist noch leer.",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Ihr Warenkorb ist noch leer.",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
+    },
+    {
+      "id": "V-gu-form",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gu form",
+      "criterion": "SHOP-03: One page with contact, delivery, payment and note, an order summary with lines, delivery and total, and a button that names the amount. Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gu-form#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gu&w=both&state=form&vat=0&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Angaben"
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Angaben",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Ihre Angaben",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Ihre Angaben",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
+    },
+    {
+      "id": "V-gu-errors",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gu errors",
+      "criterion": "SHOP-04: A message stands above the form. Every invalid field has a marked border and its own text below it. Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gu-errors#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gu&w=both&state=errors&vat=0&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Angaben"
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Angaben",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Ihre Angaben",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Ihre Angaben",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
+    },
+    {
+      "id": "V-gu-stock",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gu stock",
+      "criterion": "SHOP-05: The message names the unavailable article and offers \"Warenkorb anpassen\". The entered data is still shown. Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gu-stock#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gu&w=both&state=stock&vat=0&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Angaben"
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Angaben",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Ihre Angaben",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Ihre Angaben",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
+    },
+    {
+      "id": "V-gu-noship",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gu noship",
+      "criterion": "SHOP-06: \"Versand\" is visibly unavailable with \"Zu schwer oder zu gross für den Versand\"; \"Abholung\" is selected. Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gu-noship#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gu&w=both&state=noship&vat=0&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Angaben"
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Angaben",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Ihre Angaben",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Ihre Angaben",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
+    },
+    {
+      "id": "V-gu-down",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gu down",
+      "criterion": "SHOP-07: A message stands in the payment section. Online payment is unavailable, invoice and cash can still be chosen. Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gu-down#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gu&w=both&state=down&vat=0&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Angaben"
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Angaben",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Ihre Angaben",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Ihre Angaben",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
+    },
+    {
+      "id": "V-gu-pending",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gu pending",
+      "criterion": "SHOP-08: The heading says that the payment is being checked, the text says not to pay again. Order lines and total are shown, without a payment button. Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gu-pending#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gu&w=both&state=pending&vat=0&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Zahlung wird geprüft"
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Zahlung wird geprüft",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Ihre Zahlung wird geprüft",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Ihre Zahlung wird geprüft",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
+    },
+    {
+      "id": "V-gu-paid",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gu paid",
+      "criterion": "SHOP-09: The heading says that the payment was received. Order number, lines, total, delivery and \"Online bezahlt\" are shown. Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gu-paid#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gu&w=both&state=paid&vat=0&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Zahlung ist eingegangen"
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Zahlung ist eingegangen",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Ihre Zahlung ist eingegangen",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Ihre Zahlung ist eingegangen",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
+    },
+    {
+      "id": "V-gu-open",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gu open",
+      "criterion": "SHOP-10: The heading says that the order is not paid yet. A time limit, a button with the amount and \"Bestellung ändern\" are shown. Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gu-open#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gu&w=both&state=open&vat=0&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Bestellung ist noch nicht bezahlt"
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Bestellung ist noch nicht bezahlt",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Ihre Bestellung ist noch nicht bezahlt",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Ihre Bestellung ist noch nicht bezahlt",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
+    },
+    {
+      "id": "V-gu-expired",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gu expired",
+      "criterion": "SHOP-11: The heading says that the order expired, the text that nothing was charged. \"Neu bestellen\" and the cart lines are shown. Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gu-expired#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gu&w=both&state=expired&vat=0&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Bestellung ist abgelaufen"
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Bestellung ist abgelaufen",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Ihre Bestellung ist abgelaufen",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Ihre Bestellung ist abgelaufen",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
+    },
+    {
+      "id": "V-gu-ordered",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gu ordered",
+      "criterion": "SHOP-12: The heading says that the order was received. \"Aufpreis Rechnung\" is its own line, the payment is shown as open. Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gu-ordered#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gu&w=both&state=ordered&vat=0&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Bestellung ist bei uns eingegangen"
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Bestellung ist bei uns eingegangen",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Ihre Bestellung ist bei uns eingegangen",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Ihre Bestellung ist bei uns eingegangen",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
+    },
+    {
+      "id": "V-gu-vat",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gu vat",
+      "criterion": "SHOP-13: Below the total stands \"inkl. x % MWST\" with the included amount. Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gu-vat#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gu&w=both&state=form&vat=1&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Angaben"
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Ihre Angaben",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Ihre Angaben",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Ihre Angaben",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
+    },
+    {
+      "id": "V-gs-form",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gs form",
+      "criterion": "SHOP-03: One page with contact, delivery, payment and note, an order summary with lines, delivery and total, and a button that names the amount. Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gs-form#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gs&w=both&state=form&vat=0&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Deine Angaben"
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Deine Angaben",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Deine Angaben",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Deine Angaben",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
+    },
+    {
+      "id": "V-gs-errors",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gs errors",
+      "criterion": "SHOP-04: A message stands above the form. Every invalid field has a marked border and its own text below it. Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gs-errors#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gs&w=both&state=errors&vat=0&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Deine Angaben"
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Deine Angaben",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Deine Angaben",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Deine Angaben",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
+    },
+    {
+      "id": "V-gs-down",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gs down",
+      "criterion": "SHOP-07: A message stands in the payment section. The button reads \"Nochmals versuchen\". Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gs-down#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gs&w=both&state=down&vat=0&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Deine Angaben"
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Deine Angaben",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Deine Angaben",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Deine Angaben",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
+    },
+    {
+      "id": "V-gs-paid",
+      "type": "V",
+      "actor": "visitor",
+      "state": "gs paid",
+      "criterion": "SHOP-09: The heading says that the payment was received. Order number, lines, total, delivery and \"Online bezahlt\" are shown. Colours, fonts and radii are those of the prototype.",
+      "route": "/?fixture=gs-paid#shop",
+      "widths": [
+        375,
+        1280
+      ],
+      "prototype": "shop-checkout-prototype.html#shop=gs&w=both&state=paid&vat=0&bare=1",
+      "setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Deine Zahlung ist eingegangen"
+        }
+      ],
+      "prototype_setup": [
+        {
+          "do": "expect",
+          "kind": "visible",
+          "text": "Deine Zahlung ist eingegangen",
+          "nth": 1
+        }
+      ],
+      "prototype_target_by_width": {
+        "375": {
+          "text": "Deine Zahlung ist eingegangen",
+          "nth": 1,
+          "capture": "[data-fr=\"375\"]"
+        },
+        "1280": {
+          "text": "Deine Zahlung ist eingegangen",
+          "nth": 2,
+          "capture": "[data-fr=\"1280\"]"
+        }
+      }
     }
   ]
 }
