@@ -68,5 +68,7 @@ Gate #1 approved by the operator 2026-12-31 (chat "AUTH-Aufgaben koordinieren", 
 
 2027-01-01, Operator: the package is raised to Tier 3 (chat "AUTH-Aufgaben koordinieren", answer "Ja" to the proposal to check it as Tier 3 like the package of DCM-CHAT-31), to match the register rows; review lenses are requirements, engineering, tests, ui_review and sec_review. UCM-AUTH-32 has landed (5.25.0), the package may start.
 
+Gate #1 approved by the operator 2027-01-01 (chat "AUTH-Aufgaben koordinieren", answer "Ja" to the start of the package with the check as Tier 3): this revision of the order, whose only change is the tier.
+
 ## Completion
 
