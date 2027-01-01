@@ -120,7 +120,7 @@ The diff under review holds the whole package. Beside UCM-CHAT-29 it carries the
 
 ### Notes of the Orchestrator
 
-- Open: the look at the locked window in the development page (`/?fixture=readonly#chat-grants-propose`) at 375 and 1280 pixels (Part C, Verification). The preview server needed an approval on the operator's computer that was not given; not done, not replaced by another route.
+- Look at the locked window (Part C, Verification), done 2027-01-01 after the release, on the published code: development page `/?fixture=readonly#chat-grants-propose` at 375 and 1280 pixels. Locked entries are recognisable, the switched-on ones keep their check mark and filled chip, nothing is cut off, the only button is "Schliessen". Observation, not a criterion: the white labels on the pale locked chips have low contrast.
 - The implementer (claude/sonnet, no shell) ran no test; all runs are the Orchestrator's.
 - Names of the new options (not fixed in Part A): `chatPermissionsReadOnly`, `chatPermissionsRequest` (`{ id, chatId }`), `onChatPermissionsRequestHandled({ id, opened })`; on `ChatGroupGrants`: `readOnly`, `openRequest`, `onOpenRequestHandled`.
 - `ScatterChart` without any point: the chart library's untranslated "No data to display" is switched off (UCM-CHART-19 outcome 2 and its non-goal "a text for empty charts"); a text the app sets in `slotProps.noDataOverlay` still shows. This also applies to `series={[]}`, which showed the library text before.
