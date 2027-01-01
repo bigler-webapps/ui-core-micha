@@ -1,6 +1,6 @@
 {
   "name": "@micha.bigler/ui-core-micha",
-  "version": "5.26.0",
+  "version": "5.27.0",
   "main": "dist/index.js",
   "module": "dist/index.js",
   "exports": {
@@ -10,6 +10,7 @@
     "./markdown": "./dist/entries/markdown.js",
     "./e2e": "./dist/entries/e2e.js",
     "./offline": "./dist/entries/offline.js",
+    "./shop": "./dist/entries/shop.js",
     "./offline-vite": "./dist/offline/shell/vitePlugin.js",
     "./offline-check": "./dist/testing/checkOfflineSetup.js"
   },

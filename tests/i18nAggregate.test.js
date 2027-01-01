@@ -29,6 +29,7 @@ import {
   externalAiTranslations as publicExternalAiTranslations,
   signInAdminTranslations as publicSignInAdminTranslations,
   sectionNavTranslations as publicSectionNavTranslations,
+  shopTranslations as publicShopTranslations,
   uiCoreTranslations,
   userMenuTranslations as publicUserMenuTranslations,
 } from '../src/index';
@@ -50,6 +51,7 @@ const PUBLIC_BUNDLES = {
   externalAiTranslations: publicExternalAiTranslations,
   signInAdminTranslations: publicSignInAdminTranslations,
   sectionNavTranslations: publicSectionNavTranslations,
+  shopTranslations: publicShopTranslations,
   userMenuTranslations: publicUserMenuTranslations,
 };
 

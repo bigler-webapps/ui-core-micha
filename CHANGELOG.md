@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.27.0 - 2027-01-01
+
+- UCM-BILL-27 (cart and checkout for webshops). New entry `@micha.bigler/ui-core-micha/shop`: a cart that survives a reload, its drawer and header button, a one-page order form and the page after the payment. The app passes the functions that talk to its server and describes its fields; all amounts come from the server. New texts `Shop.*` in `de`, `de_informal`, `en`, `fr`, `sw`, also exported as `shopTranslations` from the package root. Nothing else changes for apps that do not import the entry. Preview: `/?fixture=gu-form#shop`. Contract: see "Shop: cart and checkout" in the README.
+
 ## 5.26.0 - 2027-01-01
 
 - UCM-CHAT-29 (chat permissions view only, and opened by the app). `ChatWorkspace` takes `chatPermissionsReadOnly` (default false): the permissions window shows the current permissions of the server, all locked, with one button that closes it; no unsaved selection is shown and nothing is sent. It is display only; the server decides what may be changed. `chatPermissionsRequest` (`{ id, chatId }`) opens the window of the current chat from the app's own control, once per `id`, and `onChatPermissionsRequestHandled({ id, opened })` answers; the focus returns to the element that had it. A chat other than the current one, a chat without settings, an archived chat and `hideChatPermissions` are answered `opened: false`. `ChatGroupGrants` takes `readOnly`, `openRequest` (`{ id }`) and `onOpenRequestHandled({ id, opened })`. Preview: `?fixture=readonly` of `#chat-grants-propose`. Apps have nothing to do; without the new props everything stays as before.

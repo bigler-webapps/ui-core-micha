@@ -195,6 +195,8 @@ export { billingTranslations } from './i18n/billingTranslations';
 export { receiptsTranslations } from './i18n/receiptsTranslations';
 // Offline part: only its texts are exported here; the rest is in '@micha.bigler/ui-core-micha/offline'.
 export { offlineTranslations } from './i18n/offlineTranslations';
+// Shop part: only its texts are exported here; the rest is in '@micha.bigler/ui-core-micha/shop'.
+export { shopTranslations } from './i18n/shopTranslations';
 export { ReceiptCaptureCard } from './receipts/ReceiptCaptureCard';
 export { ReceiptReviewDialog } from './receipts/ReceiptReviewDialog';
 export { ReceiptPicker } from './receipts/ReceiptPicker';

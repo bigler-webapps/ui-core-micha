@@ -127,6 +127,14 @@ describe('package sub-path entries', () => {
     expect(crawl('src/entries/offline.js').visited.size).toBeGreaterThan(10);
   });
 
+  it('adds no shop code to the main entry except the texts', () => {
+    const relative = (file) => path.relative(root, file).replaceAll('\\', '/');
+    const files = [...crawl('src/index.js').visited].map(relative);
+    expect(files.filter((file) => file.startsWith('src/shop/') || file === 'src/entries/shop.js')).toEqual([]);
+    expect(files).toContain('src/i18n/shopTranslations.ts');
+    expect([...crawl('src/entries/shop.js').visited].map(relative)).toContain('src/shop/CheckoutPage.jsx');
+  });
+
   it('imports the main entry when optional peers are unavailable', async () => {
     const unavailable = () => { throw new Error('not installed'); };
     vi.resetModules();
@@ -164,6 +172,7 @@ describe('package sub-path entries', () => {
         'removeOfflineData', 'reportNetworkFailure', 'reportNetworkSuccess', 'saveContent', 'setOfflineAccount', 'startNetworkWatch', 'startQueueSync',
         'subscribeContent', 'subscribeQueue', 'useContentAge', 'useOnline', 'useWaitingCount',
       ]],
+      ['../src/entries/shop', ['CartButton', 'CartDrawer', 'CheckoutPage', 'OrderResultPage', 'SHOP_KIT_SX_REGISTRY', 'createShop', 'useShopCart']],
     ];
 
     vi.doMock('@mui/icons-material', iconsBarrelStub);
@@ -181,9 +190,9 @@ describe('package sub-path entries', () => {
   it('maps every sub-path in package.json to an emitted entry and declares the peers accordingly', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
     const { exports: exportsMap } = manifest;
-    expect(Object.keys(exportsMap).sort()).toEqual(['.', './charts', './chat', './e2e', './markdown', './offline', './offline-check', './offline-vite']);
+    expect(Object.keys(exportsMap).sort()).toEqual(['.', './charts', './chat', './e2e', './markdown', './offline', './offline-check', './offline-vite', './shop']);
     expect(exportsMap['.']).toBe('./dist/index.js');
-    for (const name of ['charts', 'chat', 'e2e', 'markdown', 'offline']) {
+    for (const name of ['charts', 'chat', 'e2e', 'markdown', 'offline', 'shop']) {
       expect(exportsMap[`./${name}`]).toBe(`./dist/entries/${name}.js`);
       // The build emits dist/<path>.js from src/<path>.js (tsconfig.build.json rootDir src).
       expect(fs.existsSync(path.join(root, 'src', 'entries', `${name}.js`))).toBe(true);

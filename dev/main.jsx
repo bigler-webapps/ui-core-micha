@@ -51,7 +51,7 @@ function FullViewport({ entry }) {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', px: 2 }}>
+      <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', px: entry.bare ? 0 : 2 }}>
         <Entry />
       </Box>
     </ThemeProvider>

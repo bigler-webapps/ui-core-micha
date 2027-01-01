@@ -11,6 +11,7 @@ import { offlineTranslations } from './offlineTranslations';
 import { onboardingTranslations } from './onboardingTranslations';
 import { privacyTranslations } from './privacyTranslations';
 import { sectionNavTranslations } from './sectionNavTranslations';
+import { shopTranslations } from './shopTranslations';
 import { userMenuTranslations } from './userMenuTranslations';
 
 export const uiCoreTranslations = {
@@ -27,6 +28,7 @@ export const uiCoreTranslations = {
   ...onboardingTranslations,
   ...privacyTranslations,
   ...sectionNavTranslations,
+  ...shopTranslations,
   ...userMenuTranslations,
 };
 

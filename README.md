@@ -422,6 +422,71 @@ would keep an old version and old content. Switch off through the server setting
 server then delivers `sw-offline-off.js`, which removes everything saved by itself, without the page and without
 unregistering (push stays subscribed). Only after the devices have taken that worker, files may be removed.
 
+## Shop: cart and checkout (opt-in, since 5.27.0)
+
+Entry `@micha.bigler/ui-core-micha/shop`: cart, drawer, header button, one-page order form and the page after the
+payment. The package knows no address of the app, calculates no amount and owns no routes.
+
+```jsx
+import {
+  createShop, CartButton, CartDrawer, CheckoutPage, OrderResultPage,
+} from '@micha.bigler/ui-core-micha/shop';
+
+export const shop = createShop({
+  id: 'honey',               // separates the stored cart and form of different shops
+  maxQuantity: 99,           // limit per line; a line may carry its own `max`
+  api: { getPrice, placeOrder, getSummary, getState, takeBack },
+});
+
+shop.add({ id, name, variant, price: '16.00' }, 1);                   // adds and opens the drawer
+<CartButton shop={shop} />                                            // in the app's header
+<CartDrawer shop={shop} onCheckout={toForm} onBrowse={toProducts} />  // once, next to the header
+<CheckoutPage shop={shop} fields={fields} billingAddress={{ withPickup, whenDifferent }}
+  defaultDelivery="pickup" deliveries={{ pickup: { description }, shipping: { description } }}
+  challenge={<RobotCheck />} legal={<LegalText />} submitDisabled={!robotToken}
+  onBack={toProducts} onPlaced={(reference) => toResult(reference)} />
+<OrderResultPage shop={shop} reference={reference} onCheckout={toForm} onBackToShop={toProducts} />
+```
+
+`useShopCart(shop)` gives `{ lines, count, open }`. The return address of the payment page is set by the app's server
+and must lead to a route that renders `OrderResultPage` with the order's reference.
+
+**Functions of the app** (all return promises; amounts are decimal text in CHF):
+
+| Function | Argument and answer |
+|---|---|
+| `getPrice` | `{lines:[{id,quantity}], delivery, payment}` (the last two `null` in the cart) → `{lines:[{id,unit_price,total}], subtotal, deliveries:[{id,price,available,reason}], payments:[{id,available,surcharge}], free_from, shipping, surcharge, total, vat:{rate,amount}\|null}` |
+| `placeOrder` | `{key, lines, delivery, payment, contact, address, billing_address, note, extra, total}` → `{reference, url}`; `url` is `null` without online payment. The same key with the same content must give the same answer. |
+| `getSummary(reference)` | `{number, lines:[{name,variant,quantity,total}], delivery:{id,text,price}, payment, surcharge, total, vat}` |
+| `getState(reference)` | `{status, url, expires_at}` with `processing`, `open`, `paid`, `expired` or `cancelled` |
+| `takeBack(reference)` | takes an unpaid order back; may answer `{status}`, otherwise the state is asked |
+
+Delivery ids are `pickup` and `shipping`; payment ids are `online`, `invoice` and `cash`. An order whose `payment` is
+not `online` counts as received.
+
+**Refusals** are thrown as an HTTP error with the body (`error.response.data`) or as the body itself:
+`{code, fields, line, price}` with the code `invalid` (`fields`: names), `line_unavailable` (`line`: id or `{id}`),
+`shipping_not_possible`, `amount_changed` (`price`: a new `getPrice` answer), `payments_unavailable`, `key_reused` or
+`not_found`. Anything else counts as "no answer": the next attempt repeats the order with the same key.
+`getState` and `takeBack` refuse with `not_found`, which ends the order; any other failure of the two, or an answer
+without a known `status`, changes nothing and places no order.
+
+**Fields** are `{name, section: 'contact'|'delivery'|'address', type, label, show, required, options, placeholder,
+missingText, invalidText, pattern, validate, width: 'half'|'full'|'third'|'twothirds', autoComplete, billing}`.
+`show`, `required`, `label`, `missingText` may be functions of the delivery, `options` and `placeholder` of the entered
+values. The names `first_name`, `last_name`, `email`, `phone`, `company`, `street`, `zip`, `city` are known and need no
+label; all other fields arrive in `extra`.
+
+**Payment page:** only `https://checkout.stripe.com` or the app's own host is opened.
+
+**Storage:** the cart (articles, the reference of the last order and short digests of the orders already paid) is kept
+in `localStorage` (`ucm.shop.<id>.cart`). Entered data is kept only in memory and in the tab's `sessionStorage`
+(`ucm.shop.<id>.order`) until the order is paid or received.
+
+**Look and texts:** colours, fonts and radii come from the app's theme. Sections of the form are flat; a theme turns
+them into cards with `components.UcmShopSection.styleOverrides.root`. Every text is a `Shop.*` key which the app may
+overwrite in its i18n resources. Robot check, legal links, product pages and header belong to the app.
+
 ## Dashboard primitives
 
 `StatTile` (a bordered KPI tile) and `SoftChip` (a soft tinted annotation/status chip, tones derived from `theme.palette[tone]`) live under `src/components/` and are exported from the package root.

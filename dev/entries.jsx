@@ -6,6 +6,7 @@ import { ChatGrantsEntry, ConsentProposeEntry, ConsentReadEntry } from './grants
 import { ModelPicker } from '../src/chat/ModelPicker';
 import { ReceiptCaptureCard } from '../src/receipts/ReceiptCaptureCard';
 import { billingEntries } from './billingEntries';
+import ShopEntry from './shopEntries';
 import AccountSelfEntry from './accountEntry';
 import SignInPagesEntry from './signInEntry';
 import ThemeFieldsEntry from './themeFieldsEntry';
@@ -1048,6 +1049,7 @@ function ReceiptsEntry() {
 
 export const entries = [
   ...billingEntries,
+  { id: 'shop', label: 'Shop / Checkout (?fixture=gu-form)', Component: ShopEntry, fullViewport: true, bare: true },
   { id: 'chat-grants-propose', label: 'Chat / Chat-Freigaben with access chips (PROP-V4)', Component: ChatGrantsEntry, fullViewport: true },
   { id: 'external-ai-consent-propose', label: 'External AI / Consent with proposals (PROP-V1, PROP-V2; ?fixture=picker opens the object list)', Component: ConsentProposeEntry, fullViewport: true },
   { id: 'external-ai-consent-read', label: 'External AI / Consent without proposals (PROP-V3)', Component: ConsentReadEntry, fullViewport: true },
