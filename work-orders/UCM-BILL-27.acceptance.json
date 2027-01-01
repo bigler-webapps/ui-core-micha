@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "wo": "UCM-BILL-27",
+  "criteria": [
+    {
+      "id": "UCM-BILL-27-T1",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/shopCart.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-BILL-27-T2",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/shopCheckout.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-BILL-27-T3",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/shopResult.test.jsx"
+      ]
+    },
+    {
+      "id": "UCM-BILL-27-T4",
+      "type": "T",
+      "scope": "frontend",
+      "select": [
+        "tests/shopTranslations.test.js",
+        "tests/packageEntries.test.js",
+        "tests/themeCompleteness.test.js"
+      ]
+    }
+  ]
+}
