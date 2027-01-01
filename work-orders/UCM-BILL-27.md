@@ -110,4 +110,6 @@ Review of the concept of the whole package (`bigler-consult/work-orders/BCO-BILL
 
 ## Gate record
 
+Gate #1 approved by the operator 2027-01-01 («Hier starten» in the handover dialog of the Expertenchat, with the release of version 5.27.0).
+
 ## Completion
