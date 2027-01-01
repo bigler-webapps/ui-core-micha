@@ -20,7 +20,7 @@ WO-Format: 2
 - Non-goals: other chart types, a text for empty charts, removing the protection in hram, a new version of the chart library.
 
 ## Tier · precondition / gate
-- Tier: 2 (new logic in a shared component). Effort: 2/10.
+- Tier: 3 (raised by the operator, see Gate record; the change itself has no Tier 3 surface). Effort: 2/10.
 - Package: UCM-CHAT-29, UCM-CHART-19 and UCM-PRIM-3 are one package: one session, one release. The Tier 1 entries UCM-AUTH-31 and UCM-TEST-4 join it.
 
 ## Risks
@@ -56,7 +56,7 @@ Follow `orchestrate-codex` and its `references/phase-dispatch.md`.
 
 ## Review routing
 
-Tier 2 with frontend: requirements, engineering, tests and `ui_review`, one round over the diff of the whole package.
+Tier 3 with frontend: requirements, engineering, tests, `ui_review` and `sec_review`, one round over the diff of the whole package.
 
 ## Verification
 
@@ -69,6 +69,8 @@ Per `AGENTS.md` → Finalize. The completion report names the published version.
 ## Gate record
 
 Gate #1 approved by the operator 2026-12-31 (chat "AUTH-Aufgaben koordinieren", answer "Freigeben und starten" to the three packages): package UCM-CHAT-29, UCM-CHART-19, UCM-PRIM-3 with UCM-AUTH-31 and UCM-TEST-4, including its minor or patch release. It starts after UCM-AUTH-32 has landed.
+
+2027-01-01, Operator: the package is raised to Tier 3 (chat "AUTH-Aufgaben koordinieren", answer "Ja" to the proposal to check it as Tier 3 like the package of DCM-CHAT-31), to match the register rows; review lenses are requirements, engineering, tests, ui_review and sec_review. UCM-AUTH-32 has landed (5.25.0), the package may start.
 
 ## Completion
 
